@@ -23,30 +23,30 @@ import theLabyrinthsOfLunacyLog from '@/locales/ru/theLabyrinthsOfLunacy.json'
 import gameBoard from '@/locales/ru/gameBoard/gameBoard'
 import xp from '@/locales/ru/xp.json'
 
-export default
-  { ...base
-  , ...event
-  , ...campaignLog
-  , ...gameBoard
-  , cards
-  , investigators
-  , label: { ...label, cards: cards["label"] }
-  , log
-  , xp
-  , nightOfTheZealot
-  , theDunwichLegacy
-  , thePathToCarcosa
-  , theForgottenAge
-  , returnToTheForgottenAge: theForgottenAge
-  , theCircleUndone
-  , theDreamEaters
-  , theInnsmouthConspiracy
-  , edgeOfTheEarth
-  , theScarletKeys
-  , theFeastOfHemlockVale
-  , theDrownedCity
-  , brethrenOfAsh
-  , ...homebrewMessages('ru')
-  , standalone
-  , theLabyrinthsOfLunacy: theLabyrinthsOfLunacyLog
-  }
+export default {
+  ...base,
+  ...event,
+  ...campaignLog,
+  ...gameBoard,
+  cards,
+  investigators,
+  label: { ...label, cards: cards['label'] },
+  log,
+  xp,
+  nightOfTheZealot,
+  theDunwichLegacy,
+  thePathToCarcosa,
+  theForgottenAge,
+  returnToTheForgottenAge: theForgottenAge,
+  theCircleUndone,
+  theDreamEaters,
+  theInnsmouthConspiracy,
+  edgeOfTheEarth,
+  theScarletKeys,
+  theFeastOfHemlockVale,
+  theDrownedCity,
+  brethrenOfAsh,
+  ...homebrewMessages('ru'),
+  standalone,
+  theLabyrinthsOfLunacy: theLabyrinthsOfLunacyLog,
+}

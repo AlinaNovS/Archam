@@ -83,6 +83,8 @@
   "chapter2Heading": "Chapter 2",
   "homebrewHeading": "Homebrew",
   "designedBy": "designed by {name}",
+  "notYetTranslated": "Not yet translated into Russian",
+  "partiallyLocalized": "Partially translated — campaign not fully finished",
   "sideStoriesHeading": "Side Stories",
   "challengeScenariosHeading": "Challenge Scenarios",
   "asIfAtBehavior": "\"As If\" At Behavior",
