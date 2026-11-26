@@ -12,6 +12,7 @@ const localeLoaders = {
   zh: () => import('@/locales/zh'),
   'zh-cn': () => import('@/locales/zh-cn'),
   de: () => import('@/locales/de'),
+  ru: () => import('@/locales/ru'),
 } satisfies Record<UiLocale, () => Promise<unknown>>
 
 export type SupportedLocale = keyof typeof localeLoaders
