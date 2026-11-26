@@ -40,6 +40,20 @@ async function bootstrap() {
     loadedMessages[current.locale] = current.messages
   }
 
+  // Russian (and other Slavic locales) need a 3-way one/few/many split
+  // plus a distinct zero form, unlike the English singular/plural default.
+  const ruPluralRule = (choice: number, choicesLength: number) => {
+    if (choice === 0) return 0
+    const teen = choice > 10 && choice < 20
+    const endsWithOne = choice % 10 === 1
+    if (choicesLength < 4) {
+      return (!teen && endsWithOne) ? 1 : 2
+    }
+    if (!teen && endsWithOne) return 1
+    if (!teen && choice % 10 >= 2 && choice % 10 <= 4) return 2
+    return choicesLength < 4 ? 2 : 3
+  }
+
   const i18n = VueI18n.createI18n({
     locale: currentLocale, // set locale
     fallbackLocale: 'en', // set fallback locale
@@ -52,7 +66,8 @@ async function bootstrap() {
     missing: (_locale, key) => {
       loadMissingScope(key)
     },
-    messages: loadedMessages
+    messages: loadedMessages,
+    pluralRules: { ru: ruPluralRule }
   })
 
   setI18n(i18n)
