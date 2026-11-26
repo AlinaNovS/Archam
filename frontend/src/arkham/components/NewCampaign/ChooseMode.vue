@@ -6,8 +6,15 @@ import { localizedScenarioName } from '@/arkham/scenarioNames'
 import { deckRequirementDescriptions } from '@/arkham/deckRestrictions'
 import { sideStoryGroup, campaignChapter, type Scenario, type Campaign } from '@/arkham/data'
 import { imgsrc, campaignBox, scenarioBox } from '@/arkham/helpers'
+import { currentLocale } from '@/locales/i18n'
+import { homebrewLocalizationStatuses, homebrewSlugOf } from '@/arkham/homebrewLocalization'
 
 const { t, te } = useI18n()
+const localizationStatuses = computed(() => homebrewLocalizationStatuses(currentLocale()))
+function localizationStatusOf(tag: string) {
+  const slug = homebrewSlugOf(tag)
+  return slug ? localizationStatuses.value[slug] : undefined
+}
 const dbCards = useDbCardStore()
 const campaignTitle = (campaign: Campaign) => te(`campaignNames.${campaign.id}`) ? t(`campaignNames.${campaign.id}`) : campaign.name
 function requirementsFor(scenario: Scenario): string[] {
@@ -214,6 +221,18 @@ function selectGameMode(mode: 'Campaign' | 'SideStory') {
         <span v-if="s.designer" class="designer-credit">
           {{ $t('create.designedBy', { name: s.designer }) }}
         </span>
+        <span
+          v-if="localizationStatusOf(s.campaign ?? s.id) === 'none'"
+          class="localization-status none"
+        >
+          {{ $t('create.notYetTranslated') }}
+        </span>
+        <span
+          v-else-if="localizationStatusOf(s.campaign ?? s.id) === 'partial'"
+          class="localization-status partial"
+        >
+          {{ $t('create.partiallyLocalized') }}
+        </span>
       </div>
     </div>
   </template>
@@ -249,6 +268,18 @@ function selectGameMode(mode: 'Campaign' | 'SideStory') {
           </div>
           <span v-if="c.designer" class="designer-credit">
             {{ $t('create.designedBy', { name: c.designer }) }}
+          </span>
+          <span
+            v-if="localizationStatusOf(c.id) === 'none'"
+            class="localization-status none"
+          >
+            {{ $t('create.notYetTranslated') }}
+          </span>
+          <span
+            v-else-if="localizationStatusOf(c.id) === 'partial'"
+            class="localization-status partial"
+          >
+            {{ $t('create.partiallyLocalized') }}
           </span>
         </div>
       </template>
@@ -646,6 +677,25 @@ input[type='radio']:checked + label {
   font-size: 12px;
   font-style: italic;
   letter-spacing: 0.04em;
+}
+
+.localization-status {
+  display: block;
+  margin-top: 4px;
+  line-height: 1.2;
+  text-align: center;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-weight: 600;
+}
+
+.localization-status.partial {
+  color: darkgoldenrod;
+}
+
+.localization-status.none {
+  color: rgba(206, 206, 206, 0.5);
 }
 
 .chapter-title {

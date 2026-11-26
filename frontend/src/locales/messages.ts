@@ -49,7 +49,8 @@ function normalizeIconPlaceholders<T>(value: T): T {
   if (Array.isArray(value)) return value.map(normalizeIconPlaceholders) as T
   if (value && typeof value === 'object') {
     const normalized: Record<string, unknown> = {}
-    for (const [key, entry] of Object.entries(value)) normalized[key] = normalizeIconPlaceholders(entry)
+    for (const [key, entry] of Object.entries(value))
+      normalized[key] = normalizeIconPlaceholders(entry)
     return normalized as T
   }
   return value

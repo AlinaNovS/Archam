@@ -7,19 +7,132 @@ import App from './App.vue'
 import router from './router'
 import api from '@/api'
 import { useUserStore } from '@/stores/user'
-import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome";
-import { library } from "@fortawesome/fontawesome-svg-core";
-import { faExpeditedssl } from "@fortawesome/free-brands-svg-icons";
-import { faCode, faFilter, faGear, faLayerGroup, faBan, faCircleExclamation, faGhost, faLocationDot, faSearch, faList, faImage, faAngleDown, faUndo, faTrash, faEye, faCopy, faExternalLink, faRefresh, faBook, faChevronLeft, faChevronRight, faBars, faTimes, faShieldHeart, faWrench, faPaperclip, faArrowLeft, faArrowUp, faStore, faTriangleExclamation, faShuffle, faTrophy, faDownload, faUpload, faCheckDouble, faFlask, faBug, faPen, faThumbsUp, faHourglassHalf, faCircleXmark, faCircleCheck, faClipboardCheck, faChartSimple, faRectangleList, faCircleQuestion, faBullhorn, faBoxArchive, faUserGear, faPlus, faLink, faLinkSlash, faUsers, faLock, faUnlock } from '@fortawesome/free-solid-svg-icons'
+import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
+import { library } from '@fortawesome/fontawesome-svg-core'
+import { faExpeditedssl } from '@fortawesome/free-brands-svg-icons'
+import {
+  faCode,
+  faFilter,
+  faGear,
+  faLayerGroup,
+  faBan,
+  faCircleExclamation,
+  faGhost,
+  faLocationDot,
+  faSearch,
+  faList,
+  faImage,
+  faAngleDown,
+  faUndo,
+  faTrash,
+  faEye,
+  faCopy,
+  faExternalLink,
+  faRefresh,
+  faBook,
+  faChevronLeft,
+  faChevronRight,
+  faBars,
+  faTimes,
+  faShieldHeart,
+  faWrench,
+  faPaperclip,
+  faArrowLeft,
+  faArrowUp,
+  faStore,
+  faTriangleExclamation,
+  faShuffle,
+  faTrophy,
+  faDownload,
+  faUpload,
+  faCheckDouble,
+  faFlask,
+  faBug,
+  faPen,
+  faThumbsUp,
+  faHourglassHalf,
+  faCircleXmark,
+  faCircleCheck,
+  faClipboardCheck,
+  faChartSimple,
+  faRectangleList,
+  faCircleQuestion,
+  faBullhorn,
+  faBoxArchive,
+  faUserGear,
+  faPlus,
+  faLink,
+  faLinkSlash,
+  faUsers,
+  faLock,
+  faUnlock,
+} from '@fortawesome/free-solid-svg-icons'
 import * as VueI18n from 'vue-i18n'
 import { loadLocaleMessages, normalizeLocale } from '@/locales/messages'
 import { setI18n } from '@/locales/i18n'
 import { preferredLanguage } from '@/locales/language'
-import mitt from 'mitt';
+import mitt from 'mitt'
 import { installChunkRecovery, reloadIfStaleChunk } from '@/chunkRecovery'
 import { hideAppLoading } from '@/appLoading'
 
-library.add(faCode, faFilter, faBan, faLocationDot, faCircleExclamation, faGhost, faSearch, faList, faImage, faAngleDown, faExpeditedssl, faUndo, faTrash, faEye, faCopy, faExternalLink, faRefresh, faBook, faChevronLeft, faChevronRight, faBars, faTimes, faShieldHeart, faWrench, faPaperclip, faArrowLeft, faArrowUp, faStore, faTriangleExclamation, faShuffle, faTrophy, faGear, faLayerGroup, faDownload, faUpload, faCheckDouble, faFlask, faBug, faPen, faThumbsUp, faHourglassHalf, faCircleXmark, faCircleCheck, faClipboardCheck, faChartSimple, faRectangleList, faCircleQuestion, faBullhorn, faBoxArchive, faUserGear, faPlus, faLink, faLinkSlash, faUsers, faLock, faUnlock)
+library.add(
+  faCode,
+  faFilter,
+  faBan,
+  faLocationDot,
+  faCircleExclamation,
+  faGhost,
+  faSearch,
+  faList,
+  faImage,
+  faAngleDown,
+  faExpeditedssl,
+  faUndo,
+  faTrash,
+  faEye,
+  faCopy,
+  faExternalLink,
+  faRefresh,
+  faBook,
+  faChevronLeft,
+  faChevronRight,
+  faBars,
+  faTimes,
+  faShieldHeart,
+  faWrench,
+  faPaperclip,
+  faArrowLeft,
+  faArrowUp,
+  faStore,
+  faTriangleExclamation,
+  faShuffle,
+  faTrophy,
+  faGear,
+  faLayerGroup,
+  faDownload,
+  faUpload,
+  faCheckDouble,
+  faFlask,
+  faBug,
+  faPen,
+  faThumbsUp,
+  faHourglassHalf,
+  faCircleXmark,
+  faCircleCheck,
+  faClipboardCheck,
+  faChartSimple,
+  faRectangleList,
+  faCircleQuestion,
+  faBullhorn,
+  faBoxArchive,
+  faUserGear,
+  faPlus,
+  faLink,
+  faLinkSlash,
+  faUsers,
+  faLock,
+  faUnlock,
+)
 
 installChunkRecovery()
 
@@ -28,7 +141,9 @@ async function bootstrap() {
   const naviLanguage = preferredLanguage(navigator.language || 'en')
   const currentLanguage = language ?? naviLanguage
   const currentLocale = normalizeLocale(currentLanguage)
-  if (!language) { localStorage.setItem('language', currentLanguage) }
+  if (!language) {
+    localStorage.setItem('language', currentLanguage)
+  }
 
   const loadedMessages: Record<string, any> = {}
   const fallback = await loadLocaleMessages('en')
@@ -46,7 +161,7 @@ async function bootstrap() {
     const teen = choice > 10 && choice < 20
     const endsWithOne = choice % 10 === 1
     if (choicesLength < 4) {
-      return (!teen && endsWithOne) ? 1 : 2
+      return !teen && endsWithOne ? 1 : 2
     }
     if (!teen && endsWithOne) return 1
     if (!teen && choice % 10 >= 2 && choice % 10 <= 4) return 2
@@ -59,7 +174,7 @@ async function bootstrap() {
     legacy: false,
     warnHtmlMessage: false,
     messages: loadedMessages,
-    pluralRules: { ru: ruPluralRule }
+    pluralRules: { ru: ruPluralRule },
   })
 
   setI18n(i18n)
@@ -76,10 +191,10 @@ async function bootstrap() {
   const vfm = createVfm()
   const emitter = mitt()
 
-  const app = createApp(App).
-    use(router).
-    use(pinia).
-    use(FloatingVue, {
+  const app = createApp(App)
+    .use(router)
+    .use(pinia)
+    .use(FloatingVue, {
       themes: {
         'stack-indicator-popover': {
           $extend: 'dropdown',
@@ -97,10 +212,10 @@ async function bootstrap() {
           $extend: 'dropdown',
         },
       },
-    }).
-    use(vfm).
-    use(i18n).
-    component("font-awesome-icon", FontAwesomeIcon)
+    })
+    .use(vfm)
+    .use(i18n)
+    .component('font-awesome-icon', FontAwesomeIcon)
 
   app.config.globalProperties.emitter = emitter
 
