@@ -1,0 +1,9 @@
+[
+  {
+    "id": ":bloodborne-city-of-the-unseen:001",
+    "name": "The Hunt Begins",
+    "campaign": ":bloodborne-city-of-the-unseen",
+    "standalone": false,
+    "i18n": "huntBegins"
+  }
+]
