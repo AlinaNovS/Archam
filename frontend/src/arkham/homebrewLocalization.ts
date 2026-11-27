@@ -11,10 +11,9 @@ const enModules = import.meta.glob('@homebrew/*/locales/en/*.json', { eager: tru
   unknown
 >
 
-const otherLocaleModules = import.meta.glob('@homebrew/*/locales/*/*.json', { eager: true }) as Record<
-  string,
-  unknown
->
+const otherLocaleModules = import.meta.glob('@homebrew/*/locales/*/*.json', {
+  eager: true,
+}) as Record<string, unknown>
 
 function slugOf(path: string): string | null {
   const m = path.match(/\/([^/]+)\/locales\/([^/]+)\/[^/]+\.json$/)
@@ -42,7 +41,9 @@ function countsFor(modules: Record<string, unknown>, locale?: string): Record<st
 const enCounts = countsFor(enModules)
 
 /** slug -> status, for the given UI locale. English itself is always 'full'. */
-export function homebrewLocalizationStatuses(locale: string): Record<string, HomebrewLocalizationStatus> {
+export function homebrewLocalizationStatuses(
+  locale: string,
+): Record<string, HomebrewLocalizationStatus> {
   const statuses: Record<string, HomebrewLocalizationStatus> = {}
   const localeCounts = locale === 'en' ? enCounts : countsFor(otherLocaleModules, locale)
   for (const [slug, enCount] of Object.entries(enCounts)) {
