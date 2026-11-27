@@ -2,8 +2,13 @@ import { useSiteSettingsStore } from '@/stores/site_settings'
 import { useSettings } from '@/stores/settings'
 import { reprintedArt, variantArt } from '@/arkham/artVariants'
 import { replaceHomebrewIcons } from '@/arkham/homebrewAssets'
-import { iconClasses, runePlaceholder, runeSegmentPattern, runeTokenPlaceholder } from '@/arkham/icons'
-import { ref, type Ref } from 'vue';
+import {
+  iconClasses,
+  runePlaceholder,
+  runeSegmentPattern,
+  runeTokenPlaceholder,
+} from '@/arkham/icons'
+import { ref, type Ref } from 'vue'
 import {
   cardArtReference,
   customCardArt,
@@ -21,13 +26,19 @@ interface ImageHelper {
 }
 
 const batchSize: number = 1000
-const defaultHelper: ImageHelper = { root: '', digests: new Set(), data: new Map(), loaded: ref(true) }
+const defaultHelper: ImageHelper = {
+  root: '',
+  digests: new Set(),
+  data: new Map(),
+  loaded: ref(true),
+}
 const imgHelper: Map<string, ImageHelper> = new Map<string, ImageHelper>([
   ['it', { root: 'ita', digests: new Set(), data: new Map(), loaded: ref(false) }],
   ['fr', { root: 'fr', digests: new Set(), data: new Map(), loaded: ref(false) }],
   ['es', { root: 'es', digests: new Set(), data: new Map(), loaded: ref(false) }],
   ['ko', { root: 'ko', digests: new Set(), data: new Map(), loaded: ref(false) }],
-  ['zh', { root: 'zh', digests: new Set(), data: new Map(), loaded: ref(false) }]
+  ['zh', { root: 'zh', digests: new Set(), data: new Map(), loaded: ref(false) }],
+  ['ru', { root: 'ru', digests: new Set(), data: new Map(), loaded: ref(false) }],
 ])
 
 const digestLoaders: Record<string, () => Promise<{ default: string[] }>> = {
@@ -36,9 +47,12 @@ const digestLoaders: Record<string, () => Promise<{ default: string[] }>> = {
   es: () => import('@/digests/es.json'),
   ko: () => import('@/digests/ko.json'),
   zh: () => import('@/digests/zh.json'),
+  ru: () => import('@/digests/ru.json'),
 }
 
-export async function checkImageExists(language: string = localStorage.getItem('language') || 'en') {
+export async function checkImageExists(
+  language: string = localStorage.getItem('language') || 'en',
+) {
   if (language === 'en' || !imgHelper.has(language)) return
 
   const helper = imgHelper.get(language) || defaultHelper
@@ -130,23 +144,23 @@ export function installLocalizedImageFallback() {
 }
 
 export function toCapitalizedWords(name: string) {
-  const words = name.match(/[A-Z]?[a-z']+|[A-Z]/g) || [];
-  return capitalize(words.map(lowercase).join(" "));
+  const words = name.match(/[A-Z]?[a-z']+|[A-Z]/g) || []
+  return capitalize(words.map(lowercase).join(' '))
 }
 
 export function toCamelCase(str: string) {
   return str
     .toLowerCase()
     .replace(/\s+(\w)/g, (_, letter) => letter.toUpperCase())
-    .replace(/\s+/g, '');
+    .replace(/\s+/g, '')
 }
 
 export function capitalize(word: string) {
-  return word.charAt(0).toUpperCase() + word.substring(1);
+  return word.charAt(0).toUpperCase() + word.substring(1)
 }
 
 export function lowercase(word: string) {
-  return word.charAt(0).toLowerCase() + word.substring(1);
+  return word.charAt(0).toLowerCase() + word.substring(1)
 }
 
 // Absolute, shareable URL for a router-resolved href. Combines the current origin
@@ -156,7 +170,7 @@ export function buildShareableUrl(resolvedHref: string): string {
   return window.location.origin + window.location.pathname + resolvedHref
 }
 
-export const baseUrl = import.meta.env.PROD ? "https://assets.arkhamhorror.app" : ''
+export const baseUrl = import.meta.env.PROD ? 'https://assets.arkhamhorror.app' : ''
 
 export function isLocalized(src: string) {
   const language = localStorage.getItem('language') || 'en'
@@ -191,9 +205,13 @@ export function imgsrc(src: string, ignoreVariants = false): string {
 
   const store = useSiteSettingsStore()
   const language = localStorage.getItem('language') || 'en'
-  const path = src.replace(/^\//, '').replace(/^cards\/(.+)\.avif$/, (_, art: string) =>
-    `cards/${reprintedArt(ignoreVariants ? art : variantArt(art, useSettings().useVariants))}.avif`
-  )
+  const path = src
+    .replace(/^\//, '')
+    .replace(
+      /^cards\/(.+)\.avif$/,
+      (_, art: string) =>
+        `cards/${reprintedArt(ignoreVariants ? art : variantArt(art, useSettings().useVariants))}.avif`,
+    )
   const fullPath = `${store.assetHost}/img/arkham/${path}`
 
   if (isLocalized(src)) {
@@ -294,27 +312,35 @@ export function pluralize(w: string, n: number) {
     case 'zh-cn': {
       return `${n}${w}${n == 1 ? '' : ''}`
     }
-    default: return `${n} ${w}${n == 1 ? '' : 's'}`
+    default:
+      return `${n} ${w}${n == 1 ? '' : 's'}`
   }
 }
 
 export function formatContent(body: string) {
-  return replaceIcons(body).
-    replace(/_([^_]*)_/g, '<strong>$1</strong>').
-    replace(/\*([^\*]*)\*/g, '<i>$1</i>').
-    // A footnote marker, pointing at the numbered note a `FootnoteEntry` prints
-    // at the foot of the same panel.
-    replace(/\[\^(\d+)\]/g, '<sup class="footnote-ref">$1</sup>').
-    replace(/{asterisk}/g, '*').
-    replace(/{underscore}/g, '_')
+  return (
+    replaceIcons(body)
+      .replace(/_([^_]*)_/g, '<strong>$1</strong>')
+      .replace(/\*([^\*]*)\*/g, '<i>$1</i>')
+      // A footnote marker, pointing at the numbered note a `FootnoteEntry` prints
+      // at the foot of the same panel.
+      .replace(/\[\^(\d+)\]/g, '<sup class="footnote-ref">$1</sup>')
+      .replace(/{asterisk}/g, '*')
+      .replace(/{underscore}/g, '_')
+  )
 }
 
 export function replaceIcons(body: string) {
-  return Object.entries(iconClasses).reduce(
-    (acc, [key, cls]) => acc.replaceAll(`{${key}}`, `<span class="${cls}"></span>`),
-    replaceHomebrewIcons(body),
-  ).replace(runePlaceholder, '<span class="rune-$1"></span>')
-    .replace(runeTokenPlaceholder, (_, letter: string) => `<span class="rune-${letter.toUpperCase()}"></span>`)
+  return Object.entries(iconClasses)
+    .reduce(
+      (acc, [key, cls]) => acc.replaceAll(`{${key}}`, `<span class="${cls}"></span>`),
+      replaceHomebrewIcons(body),
+    )
+    .replace(runePlaceholder, '<span class="rune-$1"></span>')
+    .replace(
+      runeTokenPlaceholder,
+      (_, letter: string) => `<span class="rune-${letter.toUpperCase()}"></span>`,
+    )
 }
 
 export type RuneSegment = { text: string; rune?: never } | { rune: string; text?: never }
@@ -339,43 +365,128 @@ export function splitRunes(body: string): RuneSegment[] {
   return segments
 }
 
-export type InvestigatorClass =
-  | "guardian"
-  | "seeker"
-  | "rogue"
-  | "mystic"
-  | "survivor"
-  | "neutral"
+export type InvestigatorClass = 'guardian' | 'seeker' | 'rogue' | 'mystic' | 'survivor' | 'neutral'
 
 export type CssClassFlags = Partial<Record<InvestigatorClass, true>>
 
 const CLASS_TO_CODES: Record<InvestigatorClass, Set<string>> = {
   guardian: new Set([
-    "01001", "01501", "02001", "03001", "04001", "05001", "06001", "07001",
-    "08001", "09001", "10001", "11001", "12001", "60101", "60151", "90024", "90059", "98004",
-    "98010",
+    '01001',
+    '01501',
+    '02001',
+    '03001',
+    '04001',
+    '05001',
+    '06001',
+    '07001',
+    '08001',
+    '09001',
+    '10001',
+    '11001',
+    '12001',
+    '60101',
+    '60151',
+    '90024',
+    '90059',
+    '98004',
+    '98010',
   ]),
   seeker: new Set([
-    "01002", "01502", "02002", "03002", "04002", "05002", "06002", "07002",
-    "08004", "09004", "10004", "11004", "11007", "12004", "60201", "60251", "90001", "90078",
-    "98007",
+    '01002',
+    '01502',
+    '02002',
+    '03002',
+    '04002',
+    '05002',
+    '06002',
+    '07002',
+    '08004',
+    '09004',
+    '10004',
+    '11004',
+    '11007',
+    '12004',
+    '60201',
+    '60251',
+    '90001',
+    '90078',
+    '98007',
   ]),
   rogue: new Set([
-    "01003", "01503", "02003", "03003", "04003", "05003", "06003", "07003",
-    "08007", "09008", "10009", "11011", "12007", "60301", "60351", "90008", "90062", "90084",
-    "98001",
+    '01003',
+    '01503',
+    '02003',
+    '03003',
+    '04003',
+    '05003',
+    '06003',
+    '07003',
+    '08007',
+    '09008',
+    '10009',
+    '11011',
+    '12007',
+    '60301',
+    '60351',
+    '90008',
+    '90062',
+    '90084',
+    '98001',
   ]),
   mystic: new Set([
-    "01004", "01504", "02004", "03004", "04004", "05004", "05006", "06004",
-    "07004", "08010", "09011", "10012", "11008", "11014", "12010", "60401", "60451", "90017",
-    "90049", "98016", "98019", "99001",
+    '01004',
+    '01504',
+    '02004',
+    '03004',
+    '04004',
+    '05004',
+    '05006',
+    '06004',
+    '07004',
+    '08010',
+    '09011',
+    '10012',
+    '11008',
+    '11014',
+    '12010',
+    '60401',
+    '60451',
+    '90017',
+    '90049',
+    '98016',
+    '98019',
+    '99001',
   ]),
   survivor: new Set([
-    "01005", "01505", "02005", "03005", "04005", "05005", "06005", "07005",
-    "08016", "09015", "10015", "11017", "12013", "60501", "60551", "90037", "90046", "98013",
+    '01005',
+    '01505',
+    '02005',
+    '03005',
+    '04005',
+    '05005',
+    '06005',
+    '07005',
+    '08016',
+    '09015',
+    '10015',
+    '11017',
+    '12013',
+    '60501',
+    '60551',
+    '90037',
+    '90046',
+    '98013',
   ]),
   neutral: new Set([
-    "03006", "04244", "05046", "05047", "05048", "05049", "09018", "89001", "90087",
+    '03006',
+    '04244',
+    '05046',
+    '05047',
+    '05048',
+    '05049',
+    '09018',
+    '89001',
+    '90087',
   ]),
 }
 
@@ -411,42 +522,45 @@ export function waitForImagesToLoad(callback: () => void) {
     if (loadedCount === totalImages) {
       callback()
     }
-  };
+  }
 
-  images.forEach(image => {
+  images.forEach((image) => {
     if (image.complete) {
       checkIfAllLoaded()
     } else {
       image.addEventListener('load', checkIfAllLoaded)
       image.addEventListener('error', checkIfAllLoaded)
     }
-  });
+  })
 }
 
 export function groupBy<T, K extends string | number | symbol>(
   array: T[],
-  getKey: (item: T) => K
+  getKey: (item: T) => K,
 ): Record<K, T[]> {
-  return array.reduce((result, item) => {
-    const key = getKey(item);
-    if (!result[key]) {
-      result[key] = [];
-    }
-    result[key].push(item);
-    return result;
-  }, {} as Record<K, T[]>);
+  return array.reduce(
+    (result, item) => {
+      const key = getKey(item)
+      if (!result[key]) {
+        result[key] = []
+      }
+      result[key].push(item)
+      return result
+    },
+    {} as Record<K, T[]>,
+  )
 }
 
 export function localizeArkhamDBBaseUrl() {
   const language = localStorage.getItem('language') || 'en'
 
-  const baseUrl = new URL('https://arkhamdb.com');
-  if (language === "en") return baseUrl.origin;
+  const baseUrl = new URL('https://arkhamdb.com')
+  if (language === 'en') return baseUrl.origin
   if (!['de', 'es', 'fr', 'it', 'ko', 'pl', 'po', 'ru', 'uk', 'zh'].includes(language))
-    return baseUrl.origin;
+    return baseUrl.origin
 
-  baseUrl.hostname = `${language}.${baseUrl.hostname}`;
-  return baseUrl.origin;
+  baseUrl.hostname = `${language}.${baseUrl.hostname}`
+  return baseUrl.origin
 }
 
 export function processArkhamBuildDeck<T extends { slots?: Record<string, number> }>(
