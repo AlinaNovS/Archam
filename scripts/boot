@@ -176,14 +176,6 @@ for ((i = 0; i < N; i++)); do
   case ",$WANT," in *",${KEYS[i]},"*) ENABLED[i]=1 ;; esac
 done
 
-# Slot number per key and per letter, as plain variables: handle_msg runs for
-# every line of build output, and a $(subshell) lookup there would fork
-# thousands of times during a cold build.
-for ((i = 0; i < N; i++)); do
-  eval "IDX_${KEYS[i]}=$i"
-  eval "IDX_${TOGGLE[i]}=$i"
-done
-
 idx_of() { # idx_of <key-or-letter> -> slot number, or nothing
   local want=$1 i
   for ((i = 0; i < N; i++)); do
@@ -481,6 +473,11 @@ region() {
   [ "$TTY" = 1 ] || return 0
   SCR_LINES=$(tput lines 2>/dev/null || echo 24)
   SCR_COLS=$(tput cols 2>/dev/null || echo 80)
+  # Anything but a number here would reach $(( )) below, and arithmetic on a
+  # word that is not a number is a fatal expansion error under `set -u` --
+  # the same family of error that was stopping the stack, two stages on.
+  case $SCR_LINES in '' | *[!0-9]*) SCR_LINES=24 ;; esac
+  case $SCR_COLS in '' | *[!0-9]*) SCR_COLS=80 ;; esac
   printf '\033[%d;%dr' $((HDR + 1)) "$SCR_LINES"
   printf '\033[%d;1H' $((HDR + 1))
 }
