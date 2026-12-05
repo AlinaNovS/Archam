@@ -127,6 +127,12 @@ together is the usual full-stack setup, so it has a target of its own:
 make dev.up
 ```
 
+`q` and a signal stop the servers; nothing else does. If boot's own status loop
+gives up — a bug in the script, a terminal that went away — it says so, leaves
+the three servers running, and writes their process groups to
+`tmp/dev/<key>.pgid`. Running it again takes them back over; `make dev.down`
+stops a stack left behind that way.
+
 Whenever the third edition frontend is part of the run, the API is given
 `THIRD_EDITION_URL=http://localhost:8081` — without it the backend does not
 know where that app is served and the home page hides the only link to it

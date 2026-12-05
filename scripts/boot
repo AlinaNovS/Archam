@@ -36,6 +36,8 @@
 #                                      # dev.up` runs
 #   scripts/boot --no-3ed              # leave the third edition frontend out
 #   scripts/boot --only api,web        # just those
+#   scripts/boot --stop                # stop a stack left running by an
+#                                      # earlier run (make dev.down)
 #   DEBUG=1 scripts/boot               # same as --debug
 #   API_TARGET=api.watch.test.entr.log scripts/boot   # same as --test
 #
@@ -84,8 +86,10 @@ LOG_DIR=${LOG_DIR:-$ROOT/tmp/dev}
 WANT=api,web,3ed
 WANT_TEST=
 WANT_DEBUG=
+MODE=run
 while [ $# -gt 0 ]; do
   case $1 in
+    --stop) MODE=stop ;;
     --no-3ed) WANT=api,web ;;
     --only) shift; WANT=${1:-} ;;
     --only=*) WANT=${1#--only=} ;;
@@ -207,6 +211,99 @@ cmd_for() { # the command line each service runs, as a single string
   esac
 }
 
+# ------------------------------------------------------- a stack left running
+#
+# boot stops its servers when it is asked to and leaves them alone when it is
+# not (see leave_running), so there has to be a way to find them afterwards:
+# each service's process group goes into tmp/dev/<key>.pgid when it starts.
+# The number on its own is not enough to kill on -- pids come round again, and
+# a stale file would aim a group kill at whatever inherited the number -- so
+# the group has to still look like the service before anything is sent to it.
+
+mkdir -p "$LOG_DIR" || die "cannot create $LOG_DIR"
+
+# One of these at a time. It used not to matter -- a second run died on the
+# busy port -- but a run now takes a stack it recognises back off whoever is
+# holding it, and the one thing that must not be is another boot: it would
+# see its servers stop, start them again, and the two would fight over the
+# ports. So a run says that it is here, and takes that back when it leaves.
+live_boot() { # the pid of another boot still running, or nothing
+  local f=$LOG_DIR/boot.pid p
+  [ -f "$f" ] || return 1
+  p=$(cat "$f" 2>/dev/null)
+  case $p in '' | *[!0-9]*) rm -f "$f"; return 1 ;; esac
+  [ "$p" = "$$" ] && return 1
+  if ! kill -0 "$p" 2>/dev/null ||
+    ! ps -o command= -p "$p" 2>/dev/null | grep -q boot; then
+    rm -f "$f"
+    return 1
+  fi
+  printf '%s\n' "$p"
+}
+
+group_looks_like() { # group_looks_like <slot> <pgid>
+  local i=$1 g=$2 cmds pat
+  cmds=$(ps -o command= -g "$g" 2>/dev/null) || return 1
+  [ -n "$cmds" ] || return 1
+  case ${KEYS[i]} in
+    api) pat='make|stack|arkham-api|entr' ;;
+    *) pat='node|npm|vite' ;;
+  esac
+  printf '%s\n' "$cmds" | grep -Eq "$pat"
+}
+
+recorded_pgid() { # recorded_pgid <slot> -- a live group of ours, or nothing
+  local i=$1 f=$LOG_DIR/${KEYS[i]}.pgid g mine
+  [ -f "$f" ] || return 1
+  g=$(cat "$f" 2>/dev/null)
+  case $g in '' | *[!0-9]*) rm -f "$f"; return 1 ;; esac
+  # Never this shell's own group. A stale file that named it -- the number
+  # having come round to the terminal or the make that is running us -- would
+  # turn the group kill below on ourselves, servers and all.
+  mine=$(ps -o pgid= -p $$ 2>/dev/null | tr -d ' ')
+  if [ -n "$mine" ] && [ "$g" = "$mine" ]; then
+    rm -f "$f"
+    return 1
+  fi
+  if ! kill -0 "$g" 2>/dev/null || ! group_looks_like "$i" "$g"; then
+    rm -f "$f"
+    return 1
+  fi
+  printf '%s\n' "$g"
+}
+
+stop_recorded() { # stop_recorded <slot> -- 0 if it stopped a group of ours
+  local i=$1 g n=0
+  g=$(recorded_pgid "$i") || return 1
+  kill -TERM -"$g" 2>/dev/null
+  while kill -0 "$g" 2>/dev/null && [ $n -lt 50 ]; do
+    sleep 0.1
+    n=$((n + 1))
+  done
+  kill -0 "$g" 2>/dev/null && kill -KILL -"$g" 2>/dev/null
+  # Same reason as stop_svc: the watch target detaches the server through
+  # backend/scripts/api-server.sh, and a supervisor that outlived the group
+  # kill would put the server straight back on the port.
+  if [ "${KEYS[i]}" = api ]; then
+    "$ROOT/backend/scripts/api-server.sh" stop >/dev/null 2>&1
+  fi
+  rm -f "$LOG_DIR/${KEYS[i]}.pgid"
+  return 0
+}
+
+if [ "$MODE" = stop ]; then
+  step "stopping a stack left running"
+  other=$(live_boot) &&
+    die "boot is still running (pid $other) and these servers are its -- press q there, or kill $other"
+  stopped=0
+  for ((i = N - 1; i >= 0; i--)); do
+    g=$(recorded_pgid "$i") || continue
+    stop_recorded "$i" && { ok "${KEYS[i]} stopped (pgid $g)"; stopped=1; }
+  done
+  [ "$stopped" = 1 ] || note "nothing of ours was running"
+  exit 0
+fi
+
 # ------------------------------------------------------------------ preflight
 
 step "checking prerequisites"
@@ -234,6 +331,20 @@ for ((i = 0; i < N; i++)); do
         die "${DIRS[i]#$ROOT/}/node_modules is missing -- run scripts/setup"
       ;;
   esac
+done
+
+other=$(live_boot) &&
+  die "boot is already running (pid $other) -- use that one, or press q there first"
+
+# A stack of ours that is still up -- boot's interface ended and the servers
+# were deliberately left alone -- is ours to take back rather than something
+# to start a second copy beside. Before the port check, because an api still
+# in the middle of a build holds nothing yet and is just as much in the way.
+for ((i = 0; i < N; i++)); do
+  [ "${ENABLED[i]}" = 1 ] || continue
+  ours=$(recorded_pgid "$i") || continue
+  warn "${KEYS[i]} is still up from an earlier run (pgid $ours) -- taking it back"
+  stop_recorded "$i"
 done
 
 # Both address families: a vite on [::1] and an arkham-api on 0.0.0.0 are
@@ -319,8 +430,13 @@ mkdir -p "$LOG_DIR" || die "cannot create $LOG_DIR"
 #   s <key> <phase> <note>   a state change
 #   x <key> <rc>             the server exited
 #
-# Writes are a line at a time and well under PIPE_BUF, so several servers
-# writing at once interleave whole lines rather than fragments.
+# Every write is one line and at most MAXMSG plus its short prefix, which is
+# inside PIPE_BUF -- 512 bytes on macOS, not the 4096 of Linux -- so several
+# servers writing at once interleave whole lines rather than fragments. That
+# limit is load-bearing rather than tidy: the kernel can split a write over
+# PIPE_BUF down the middle, and half a line arriving here as a line of its own
+# is what used to take the whole stack down (see handle_msg).
+MAXMSG=500
 
 BUS=$LOG_DIR/.bus
 rm -f "$BUS"
@@ -501,7 +617,7 @@ reader() {
   tail -n 0 -F "$log" 2>/dev/null | {
     local line text n m mod
     while IFS= read -r line; do
-      text=${line:0:2000}        # keep a bus write inside PIPE_BUF
+      text=${line:0:$MAXMSG}     # one write, inside PIPE_BUF: see the bus
       printf 'o\t%s\t%s\n' "$key" "$text" >&4
 
       case $key in
@@ -653,6 +769,9 @@ start_svc() {
   runner "$i" 4>&3 &
   PGID[i]=$!
   set +m
+  # So that a stack this run leaves behind can be found again: --stop reads
+  # these, and so does the next run's preflight.
+  printf '%s\n' "${PGID[i]}" > "$LOG_DIR/${KEYS[i]}.pgid"
   blog "${KEYS[i]} started (pgid ${PGID[i]})"
   say "   ${GREEN}+${RESET} ${KEYS[i]} started (pgid ${PGID[i]})"
 }
@@ -680,6 +799,7 @@ stop_svc() {
   [ "${KEYS[i]}" = api ] &&
     "$ROOT/backend/scripts/api-server.sh" stop >/dev/null 2>&1
   PGID[i]=
+  rm -f "$LOG_DIR/${KEYS[i]}.pgid"
   set_state "$i" stopped ""
   blog "${KEYS[i]} stopped"
   say "   ${YELLOW}-${RESET} ${KEYS[i]} stopped"
@@ -694,11 +814,36 @@ stop_all() {
 
 # ---------------------------------------------------------------- the messages
 
+# Nothing in here may trust the line it was handed. This is where the dev
+# stack had been dying once or twice a day, and it was never a crash:
+#
+#   key=${rest%%$'\t'*}; v=IDX_$key; i=${!v-}
+#
+# A bus line with no tab in it makes `key` the whole line, and `${!v-}` on a
+# name like `IDX_ -- second half` is not a lookup that comes back empty, it is
+# an error -- "invalid variable name". Bash answers a bad expansion in a script
+# by throwing away everything it is in the middle of, however deeply nested,
+# and carrying on at the next top-level command. That is not a `break`, so the
+# loop-inside-a-loop put there to absorb one never saw it, and the next
+# top-level command was the teardown: three healthy servers stopped, logged as
+# `QUIT=0 ... and no reason recorded` because nobody had asked for anything.
+#
+# So the key is compared against the services we have rather than spliced into
+# a variable name, and a line that is not one of ours is dropped. Three string
+# compares and no fork, which matters here: this runs for every line of a cold
+# build.
 handle_msg() {
-  local msg=$1 kind key rest phase note v i
+  local msg=$1 kind key rest phase note i j
+  case $msg in
+    *$'\t'*$'\t'*) ;;   # a kind, a key, and something after them
+    *) return 0 ;;
+  esac
   kind=${msg%%$'\t'*}; rest=${msg#*$'\t'}
   key=${rest%%$'\t'*}; rest=${rest#*$'\t'}
-  v=IDX_$key; i=${!v-}
+  i=
+  for ((j = 0; j < N; j++)); do
+    [ "$key" = "${KEYS[j]}" ] && { i=$j; break; }
+  done
   [ -n "$i" ] || return 0
   case $kind in
     # rest is the whole remainder, so a log line keeps any tabs of its own.
@@ -917,8 +1062,42 @@ cleanup() { # cleanup <reason>
   stop_all
   stop_readers
   exec 3>&-
-  rm -f "$BUS"
+  rm -f "$BUS" "$LOG_DIR/boot.pid"
   ok "done"
+}
+
+any_up() {
+  local i
+  for ((i = 0; i < N; i++)); do
+    [ -n "${PGID[i]}" ] && return 0
+  done
+  return 1
+}
+
+# The other way out, and the one that matters: boot stops, the servers do not.
+# Every exit used to stop them, so a bug anywhere in this file read as "the dev
+# stack keeps dying" -- the complaint all of this is about. There is nothing to
+# stop them for: each runs in a process group of its own, writes to a file
+# rather than to us, and is written down in tmp/dev/<key>.pgid, so the next run
+# reclaims it and `make dev.down` stops it.
+leave_running() { # leave_running <why>
+  [ "$CLEANED" = 1 ] && return 0
+  CLEANED=1
+  trap '' INT TERM HUP
+  set +m
+  screen_off
+  blog "left the servers running: $1"
+  step "boot is stopping -- the servers are not"
+  note "$1"
+  local i
+  for ((i = 0; i < N; i++)); do
+    [ -n "${PGID[i]}" ] || continue
+    ok "${KEYS[i]} is still up on :${PORTS[i]} (pgid ${PGID[i]}, ${LOG_DIR#$ROOT/}/${KEYS[i]}.log)"
+  done
+  note "'make dev.up' takes them over again; 'make dev.down' stops them"
+  stop_readers
+  exec 3>&-
+  rm -f "$BUS" "$LOG_DIR/boot.pid"
 }
 
 # $? and $BASH_COMMAND mean something only here, which is the whole reason this
@@ -931,7 +1110,13 @@ cleanup() { # cleanup <reason>
 # question is why the stack went away.
 on_exit() {
   local st=$? lastcmd=$BASH_COMMAND
-  cleanup "${EXIT_REASON:-died mid-command (status $st, running: $lastcmd)}"
+  if [ -n "$EXIT_REASON" ]; then
+    cleanup "$EXIT_REASON"
+  elif any_up; then
+    leave_running "boot died mid-command (status $st, running: $lastcmd)"
+  else
+    cleanup "died mid-command (status $st, running: $lastcmd)"
+  fi
 }
 
 # HUP as well, because a closed terminal should stop the stack the same way
@@ -951,6 +1136,8 @@ printf '\n'
 
 screen_on
 
+printf '%s\n' "$$" > "$LOG_DIR/boot.pid"
+
 for ((i = 0; i < N; i++)); do
   [ "${ENABLED[i]}" = 1 ] && start_svc "$i"
 done
@@ -968,6 +1155,7 @@ draw_header
 # trace behind it -- no key, no signal, no failing command, nothing on screen.
 STAGE=start
 LASTMSG=
+PARTIAL=
 
 main_loop() {
   while [ "$QUIT" = 0 ]; do
@@ -978,7 +1166,24 @@ main_loop() {
     # than on a sleep also means no child to report when a signal arrives.
     STAGE=drain
     drained=0
-    while IFS= read -r -t "$DRAIN_WAIT" -u 3 msg; do
+    while :; do
+      msg=
+      if ! IFS= read -r -t "$DRAIN_WAIT" -u 3 msg; then
+        # A timed-out read is not an empty one. `read -t` keeps whatever it had
+        # already taken out of the fifo, hands it over, and *then* reports
+        # failure -- so this is where the loop ends holding the first half of a
+        # line whose second half is still on its way. Reading that second half
+        # as a line of its own is how a fragment with no tab in it reached
+        # handle_msg, and that fragment is what stopped the stack. Keep the
+        # half instead, and put the next line on the end of it.
+        PARTIAL=$PARTIAL$msg
+        # Unless it never ends: a writer killed mid-line would otherwise make
+        # every line after it part of one growing fragment.
+        [ "${#PARTIAL}" -gt 8192 ] && PARTIAL=
+        break
+      fi
+      msg=$PARTIAL$msg
+      PARTIAL=
       LASTMSG=$msg
       handle_msg "$msg"
       drained=$((drained + 1))
@@ -1033,44 +1238,46 @@ main_loop() {
   done
 }
 
-# Something leaves that loop without being asked -- twice now, with QUIT still
-# 0, nothing in the log, no signal, and the shell alive enough to run the next
-# line afterwards. The next line used to stop three working servers, and that
-# was the whole of the damage: so it does not do that any more. The loop is
-# re-entered, loudly and counted, and only q, a signal, or twenty of these
-# stops anything.
+# Why this is a run of plain calls and not a loop.
 #
-# Two layers on purpose. A break that unwinds more levels than it asked for has
-# to be contained somewhere, and supervise is where: its loop is there to be
-# spent absorbing one, and the plain while under it is what gets us back in if
-# even that is unwound.
+# Three times the status loop ended with QUIT still 0 and nothing in the log,
+# and the line after it stopped three working servers. The containment put here
+# then -- the loop inside a loop inside a loop -- could not have held, because
+# what leaves the loop is not a `break`: a runtime expansion error makes bash
+# discard whatever it is running, at any depth, and carry on at the next
+# top-level command. handle_msg had the error that was doing it and is now
+# proof against it, but the same is true of every other error of that family,
+# so the recovery is shaped for one rather than against it.
+#
+# What such an unwind lands on is the next top-level command. So the recovery
+# is a run of them: each `again` re-enters the status loop, and an unwind out of
+# one lands on the line below. Nothing on these lines stops a server, and
+# neither does the end of them.
 SPINS=0
-LAST_SPIN=0
-spurious() {
-  # Counted only while they come in a burst. Twenty in a row means the loop
-  # cannot run and the stack should stop saying so; one an hour is the bug
-  # being absorbed, which is the whole point, and must not add up to a
-  # shutdown over a long session.
-  local now; now=$(date +%s)
-  [ $((now - LAST_SPIN)) -ge 60 ] && SPINS=0
-  LAST_SPIN=$now
-  SPINS=$((SPINS + 1))
-  blog "main loop left at stage=$STAGE, last bus line [${LASTMSG:0:120}] -- nobody asked; going round again (#$SPINS)"
-  warn "the status loop ended without being asked, at $STAGE -- the servers are untouched and it is going round again (#$SPINS)"
+again() { # again <n> -- back into the status loop, unless we were asked to stop
+  [ "$QUIT" = 0 ] || return 0
+  SPINS=$1
+  blog "status loop left at stage=$STAGE, last bus line [${LASTMSG:0:120}] -- nobody asked; going round again (#$1)"
+  warn "the status loop ended without being asked, at $STAGE -- the servers are untouched and it is going round again (#$1)"
   DIRTY=1
-  [ "$SPINS" -ge 20 ] && quitting "the main loop kept ending on its own ($SPINS times)"
+  main_loop
 }
 
-supervise() {
-  while [ "$QUIT" = 0 ]; do
-    main_loop
-    [ "$QUIT" = 0 ] && spurious
-  done
-}
+main_loop
+again 1
+again 2
+again 3
+again 4
+again 5
+again 6
+again 7
+again 8
 
-while [ "$QUIT" = 0 ]; do
-  supervise
-  [ "$QUIT" = 0 ] && spurious
-done
-
-cleanup "${EXIT_REASON:-stopped with QUIT=$QUIT at stage=$STAGE and no reason recorded}"
+# Asked for, so everything stops. Not asked for, so nothing does: boot's own
+# user interface giving up is no reason to take three servers with it, which is
+# the whole of the damage this file kept doing.
+if [ "$QUIT" != 0 ] || [ -n "$EXIT_REASON" ]; then
+  cleanup "${EXIT_REASON:-asked to stop}"
+else
+  leave_running "the status loop ended $SPINS times without being asked"
+fi

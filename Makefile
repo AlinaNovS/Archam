@@ -363,6 +363,11 @@ dev.up.no3ed:
 	@./scripts/boot --test --debug --no-3ed $(BOOT_ARGS)
 .PHONY: dev.up.no3ed
 
+## Stop a dev stack still running after boot's own interface stopped
+dev.down:
+	@./scripts/boot --stop
+.PHONY: dev.down
+
 ## Count lines of code
 count:
 	cloc . --include-lang=Haskell,TypeScript,Vue --exclude-dir=node_modules,dist,.stack-work --timeout=0
