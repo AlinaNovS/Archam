@@ -30,7 +30,6 @@
     <ModalsContainer />
   </template>
   <Toasts />
-  <footer><i18n-t keypath="footer.notice" tag="span" scope="global"><template #game><a href="https://www.fantasyflightgames.com/en/products/arkham-horror-the-card-game/" rel="noreferrer" target="_blank" tabindex="-1">{{ $t('footer.gameName') }}</a></template><template #ffg><a href="https://www.fantasyflightgames.com" rel="noreferrer" target="_blank" tabindex="-1">{{ $t('footer.ffg') }}</a></template></i18n-t> <router-link to="/about">{{$t('nav.about')}}.</router-link></footer>
 </template>
 
 <script lang="ts" setup>

@@ -92,8 +92,6 @@ const grunge = `url(${imgsrc('grunge.png')})`
         </section>
       </template>
 
-      <!-- A div, not a <footer>: base.css styles the bare element as the app's own
-           page footer (fixed to the viewport bottom, centred, 0.5em). -->
       <div class="fine-print">
         <p v-for="(note, i) in notes" :key="i" v-html="formatContent(note)"></p>
         <p>{{ $t('campaignLog.about.unofficial') }}</p>

@@ -142,9 +142,6 @@ const more = computed(() => props.total > props.cards.length || clipped.value)
   margin-inline: calc(-1 * var(--strip-pad));
 }
 
-/* A div, not a <footer>: `base.css` styles bare `footer` into the site's own
-   pinned credit line -- fixed to the bottom of the window, and hidden outright
-   on a portrait phone, which is where this went missing. */
 .more {
   align-items: center;
   display: flex;

@@ -245,10 +245,7 @@ const when = (iso: string) => new Date(iso).toLocaleDateString()
     </ul>
 
     <!-- Only two buttons: there is no page worth jumping to by number in a list
-         ordered by when somebody last touched something.
-
-         A div, not a `<footer>`: base.css styles that element as the page
-         footer, fixed to the bottom of the window wherever it appears. -->
+         ordered by when somebody last touched something. -->
     <div v-if="!loading && total > 0" class="pager">
       <button type="button" class="ghost" :disabled="page <= 1" @click="goTo(page - 1)">
         <font-awesome-icon icon="chevron-left" />

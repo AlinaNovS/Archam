@@ -734,9 +734,6 @@
     "logout": "Logout"
   },
   "footer": {
-    "notice": "{game} and all related content © {ffg}. This site is not produced, endorsed by or affiliated with FFG.",
-    "gameName": "Arkham Horror: The Card Game™",
-    "ffg": "Fantasy Flight Games (FFG)",
     "updateBrowser": "Please update your browser",
     "avifUnsupported": "Your browser does not support AVIF images. Please update your browser or switch to a different one."
   },
