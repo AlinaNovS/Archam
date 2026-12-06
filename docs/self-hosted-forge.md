@@ -66,11 +66,19 @@ KUBECONFIG=terraform/forgejo/kubeconfig kubectl -n forge get pods
 
 ## Moving the repository in
 
-Sign in as `admin_username`, create the repository (public — see below), and
-push:
+Sign in as `admin_username` — the **username**, not the email address; the
+address the account is created with is only a contact address, never a login.
+That account owns every repository created by hand, so its name is the one in
+every clone URL: set it to the name you want there (`halogenandtoast`, here)
+rather than accepting the `forge-admin` default. Renaming it afterwards works
+— site administration → the user, or
+`POST /api/v1/admin/users/<old>/rename` — but it moves every repository URL
+with it.
+
+Then create the repository and push:
 
 ```
-git remote add forge git@git.arkhamhorror.app:halogenandtoast/arkham-horror.git
+git remote add forge git@git.arkhamhorror.app:halogenandtoast/ArkhamHorror.git
 git push forge --mirror
 ```
 
@@ -80,15 +88,32 @@ two places, and everything still wired to GitHub — `haskell.yml`,
 `build-offline.yml`, the issue tracker, `gh`-based tooling — keeps working while
 the forge becomes the origin.
 
-## What needs no account at all
+## Nothing is readable without an account
 
-The repository is created public (`DEFAULT_PRIVATE=public`,
-`service.explore.REQUIRE_SIGNIN_VIEW=false`), so anyone can browse, `clone` and
-`pull` anonymously over HTTPS. That is the entire read side of what this forge
-is for, and it costs no identity work.
+`service.REQUIRE_SIGNIN_VIEW = true`, so the whole forge is behind the sign-in
+page. Verified against the live instance:
 
-Local sign-up is **off** (`DISABLE_REGISTRATION=true`). Accounts come from the
-game's own accounts over OIDC instead — see below — or by admin invitation.
+| anonymous request | |
+| --- | --- |
+| `/`, `/explore/repos`, `/explore/users`, any repository page | 303 → `/user/login` |
+| `/api/v1/…` | 403 |
+| `<repo>.git/info/refs` (clone over HTTPS) | 401 |
+| `/user/login`, `/api/healthz` | 200 |
+
+`/api/healthz` staying open is wanted, and the load balancer never needed a
+Forgejo URL anyway: DOKS health-checks kube-proxy on `10256/healthz`.
+
+Note what that setting does **not** do. It gates on *having an account*, and
+once the OIDC source below is live with auto-registration, every
+arkhamhorror.app player can get one. A repository that must stay unread is
+therefore **private** as well — which `DEFAULT_PRIVATE = "private"` now makes
+the default for anything newly created. A pre-existing repository keeps
+whatever visibility it was made with; change it in the repository's settings.
+
+Local sign-up is refused: `ALLOW_ONLY_EXTERNAL_REGISTRATION = true` with the
+button hidden, and `/user/sign_up` answers "Registration is disabled. Please
+contact your site administrator." Accounts come from the game's own accounts
+over OIDC instead — see below — or by admin invitation.
 
 ## Signing in with an arkhamhorror.app account
 
@@ -114,14 +139,20 @@ and switch auto-registration on, so a first login creates the Forgejo account:
 [oauth2_client]
 ENABLE_AUTO_REGISTRATION = true
 USERNAME = nickname
-ACCOUNT_LINKING = disabled
+ACCOUNT_LINKING = login
 UPDATE_AVATAR = false
 ```
 
 `USERNAME = nickname` is what maps `users.username` onto the Forgejo handle (the
-provider sends it as both `nickname` and `preferred_username`). `ACCOUNT_LINKING
-= disabled` is deliberate: the app does not verify email addresses, so linking an
-OIDC login to an existing account by email would be an account-takeover path.
+provider sends it as both `nickname` and `preferred_username`).
+
+`ACCOUNT_LINKING = login` matters for exactly one account: the admin. It is
+named after a game username (`halogenandtoast`), so the first OIDC login
+carrying that nickname has nowhere to auto-register — the name is taken.
+`login` is what lets the two be joined: Forgejo asks for that account's
+password once and attaches the OIDC identity to it. **Not** `auto`, which
+would link by email address alone, and the app does not verify email
+addresses — that would be an account-takeover path.
 
 `--admin-group admin` reads the `forgejo` claim, which the provider sets to
 `admin` for `users.admin`.
@@ -166,7 +197,7 @@ Keep building images on the Mac. `make v2-deploy` with a warm
 registry only changes where they are pushed:
 
 ```
-V2_IMAGE=git.arkhamhorror.app/halogenandtoast/arkham-horror make v2-deploy
+V2_IMAGE=git.arkhamhorror.app/halogenandtoast/ArkhamHorror make v2-deploy
 ```
 
 The cluster then needs a pull secret for that registry, and

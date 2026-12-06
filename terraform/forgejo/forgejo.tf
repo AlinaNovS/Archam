@@ -175,6 +175,14 @@ locals {
     gitea = {
       admin = {
         existingSecret = kubernetes_secret.admin.metadata[0].name
+
+        # The secret carries an email too, and the chart does not read it:
+        # only `username` and `password` are taken from there, so without
+        # this line the admin is created as gitea@local.domain. It is applied
+        # when the account is created and never again -- an existing admin's
+        # address has to be changed in the UI.
+        email = var.admin_email
+
         # Otherwise every apply writes the password in var.admin_password back
         # over whatever it was changed to in the UI.
         passwordMode = "initialOnlyNoReset"
@@ -217,14 +225,31 @@ locals {
           # The front door. Forgejo's stock home page is a pitch for Forgejo
           # ("A painless, self-hosted Git service") and this instance needs
           # none of it: var.landing_page sends an anonymous visitor straight
-          # to the sign-in page. Signed-in users still get their dashboard,
-          # and /explore and every repository URL stay open either way.
+          # to the sign-in page. Signed-in users still get their dashboard.
+          #
+          # This is cosmetic on its own -- what actually closes /explore and
+          # every repository URL is REQUIRE_SIGNIN_VIEW below.
           LANDING_PAGE = var.landing_page
         }
 
         database = local.database_config
 
         service = merge(local.registration_config, {
+          # The whole forge is behind the sign-in page: "any page or ... the
+          # API", in the documentation's words, and anonymous git-over-HTTPS
+          # with it. /explore stops listing repositories to strangers, which
+          # is what this was turned on for.
+          #
+          # It gates on having an ACCOUNT, not on being trusted. Once the
+          # OIDC source is live with auto-registration, every
+          # arkhamhorror.app player can get one -- so a repository that must
+          # stay unread is private as well (DEFAULT_PRIVATE below), not
+          # merely signed-in-only.
+          #
+          # The load balancer is unaffected: DOKS health-checks kube-proxy on
+          # 10256, never a Forgejo URL.
+          REQUIRE_SIGNIN_VIEW = true
+
           REGISTER_EMAIL_CONFIRM            = false
           ENABLE_NOTIFY_MAIL                = false
           DEFAULT_KEEP_EMAIL_PRIVATE        = true
@@ -242,10 +267,13 @@ locals {
         })
 
         repository = {
-          # Public, so browsing and cloning need no account at all: that is the
-          # whole read side of what this is for.
-          DEFAULT_PRIVATE             = "public"
-          DEFAULT_PUSH_CREATE_PRIVATE = false
+          # Private by default, which is the only setting that keeps a
+          # repository from every signed-in account once players can sign in.
+          # "Public" here would still be hidden from anonymous visitors by
+          # REQUIRE_SIGNIN_VIEW above -- it is the player accounts this
+          # guards against, not the public.
+          DEFAULT_PRIVATE             = "private"
+          DEFAULT_PUSH_CREATE_PRIVATE = true
           DEFAULT_BRANCH              = "main"
           DISABLE_HTTP_GIT            = false
 
@@ -285,10 +313,10 @@ locals {
           MINIO_USE_SSL  = true
         } : {}
 
-        # Anonymous browse and clone, which is the whole read side of what this
-        # is for. Everything that writes still needs an account.
+        # Redundant beside the global REQUIRE_SIGNIN_VIEW, and written out so
+        # this block cannot be read as the exception to it.
         "service.explore" = {
-          REQUIRE_SIGNIN_VIEW = false
+          REQUIRE_SIGNIN_VIEW = true
         }
 
         actions = {

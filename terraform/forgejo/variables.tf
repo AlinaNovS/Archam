@@ -59,7 +59,7 @@ variable "storage_size" {
 }
 
 variable "admin_username" {
-  description = "The initial Forgejo admin. Must be a legal Forgejo username, and must not collide with a player username you later map through OIDC."
+  description = "The initial Forgejo admin, and the owner of every repository created by hand -- so set it to the name the clone URLs should carry. Renaming it afterwards works, but moves those URLs. A player username mapped in later through OIDC collides with it unless oauth2_client ACCOUNT_LINKING lets the two be joined; see docs/self-hosted-forge.md."
   type        = string
   default     = "forge-admin"
 }

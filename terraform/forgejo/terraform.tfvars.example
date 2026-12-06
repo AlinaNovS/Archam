@@ -5,6 +5,10 @@
 
 do_token = ""
 
+# The account that owns the repositories, so make it the name you want in
+# every clone URL. Renaming it later is possible (site admin -> user, or
+# POST /api/v1/admin/users/<old>/rename) but it moves every repository URL.
+admin_username = "you"
 admin_email    = "you@example.com"
 admin_password = ""
 
