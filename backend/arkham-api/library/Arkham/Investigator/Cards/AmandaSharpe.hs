@@ -2,6 +2,7 @@ module Arkham.Investigator.Cards.AmandaSharpe (amandaSharpe) where
 
 import Arkham.Ability
 import Arkham.Card
+import Arkham.GameEnv (getCardMaybe)
 import Arkham.Helpers.Modifiers (ModifierType (..))
 import Arkham.Helpers.SkillTest
 import Arkham.Investigator.Cards qualified as Cards
@@ -63,12 +64,17 @@ instance RunMessage AmandaSharpe where
               handleTarget iid (attrs.ability 1) whispersFromTheDeep.id
       pure i
     HandleTargetChoice iid (isAbilitySource attrs 1 -> True) (CardIdTarget cid) -> do
-      -- The hand record, not the registry's: a card id that outlived a ResetGame has no
-      -- registry entry and `getCard` on it is a hard error that locks the game (#6129).
+      -- The hand record first, not the registry's: a card id that outlived a ResetGame has
+      -- no registry entry and `getCard` on it is a hard error that locks the game (#6129).
       -- 'PlaceUnderneath' also strips the hand by whole-record equality, so a drifted
       -- registry copy would leave the card in hand as well as underneath.
+      -- Obscure Studies routes its own card through here while it is in play rather than in
+      -- hand, so fall back to the registry -- `getCardMaybe`, which cannot error (#6149).
       hand <- field InvestigatorHand iid
-      case find ((== cid) . toCardId) hand of
+      mCard <- case find ((== cid) . toCardId) hand of
+        Just card -> pure (Just card)
+        Nothing -> getCardMaybe cid
+      case mCard of
         Nothing -> pure i
         Just card -> do
           placeUnderneath iid (only card)
