@@ -233,8 +233,9 @@ function rowsFor(
 const groups = computed(() => {
   const g = props.game
   const seq = (e: Record<string, unknown>) => {
-    const s = e.sequence as { step?: number, side?: string } | undefined
-    return s ? `${s.step ?? '?'}${s.side ?? ''}` : ''
+    // Acts decode their sequence to { number, side }, agendas to { step, side }.
+    const s = e.sequence as { number?: number, step?: number, side?: string } | undefined
+    return s ? `${s.number ?? s.step ?? '?'}${s.side ?? ''}` : ''
   }
   const owner = (e: Record<string, unknown>) => (e.owner as string) ?? ''
   return [
