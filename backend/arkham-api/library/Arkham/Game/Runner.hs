@@ -2220,7 +2220,21 @@ runGameMessage msg g = case msg of
     pushAll [BeforeCardCost iid NeedsAction windows' card.id, Do msg]
     pure g
   Do (PlayCard iid card' _mtarget _payment windows' True) -> do
-    card <- Lifted.fetchCard (toCardId card')
+    {- The registry is re-read so a mutation recorded on the card -- customizations,
+    'pcMutated', meta -- is honored rather than the queue's possibly stale copy. But it
+    is keyed by card id alone, so a state where one id names two different cards plays
+    whatever the registry holds instead of what the player chose. The multi-step undo
+    fixed in 81cb3ff7a0 produced exactly that: re-applied field-level patch ops left a
+    hand record carrying one card's id and another's card code, and the registry's card
+    was a *skill*, whose 'cdCost' of Nothing is 'UnpayableCost' -- 'InvalidState' on a
+    persisted question, which re-throws on every answer and kills the game (#6150).
+    Saves corrupted before that fix still hold such records, so prefer the player's own
+    card when the two records agree on neither code; a mutated or re-registered copy of
+    one physical card always still agrees on one of them. -}
+    fetched <- Lifted.fetchCard (toCardId card')
+    let sameCardCode = toCardCode fetched == toCardCode card'
+    let samePrinting = toOriginalCardCode fetched == toOriginalCardCode card'
+    let card = if sameCardCode || samePrinting then fetched else card'
     allModifiers <- mconcat <$> sequence [getModifiers card, getModifiers iid]
     let
       isFast = case card of
