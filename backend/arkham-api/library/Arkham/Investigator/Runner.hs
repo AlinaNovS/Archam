@@ -832,6 +832,14 @@ runInvestigatorMessage msg a@InvestigatorAttrs {..} = runQueueT $ case msg of
     -- (#6109). This is the last point setup owns the deck, so collapse them here.
     let deduped = nubOrdOn toCardId (unDeck investigatorDeck)
     shuffled <- shuffle deduped
+    -- Hand is empty here: `ForInvestigators ResetGame` rebuilds the investigator, and
+    -- SetupInvestigators is gated on the same skipInvestigatorSetup flag as that reset. A
+    -- record that survived anyway holds a CardId whose registry entry ResetGame wiped --
+    -- an extra card nobody dealt, dragged into the opening hand and `excludeFromMulligan`,
+    -- and a hard `getCard` error waiting for whoever touches it (#6129). Everything a
+    -- scenario legitimately places goes through genPlayerCard or LoadDeck, both of which
+    -- register, so filtering on the registry drops only the survivors.
+    hand' <- filterM (fmap isJust . getCardMaybe . toCardId) investigatorHand
     -- A CannotPutIntoPlay modifier (e.g. a campaign-wide restriction) keeps a
     -- card that would otherwise start in play in the deck instead.
     setupModifiers <- getModifiers a
@@ -945,7 +953,7 @@ runInvestigatorMessage msg a@InvestigatorAttrs {..} = runQueueT $ case msg of
          | card <- startingInPlayCards
          ]
       <> [TakeStartingResources investigatorId]
-    pure $ a & (deckL .~ Deck deck''') & bondedCardsL .~ bondedCards
+    pure $ a & (deckL .~ Deck deck''') & (handL .~ hand') & bondedCardsL .~ bondedCards
   ReturnToHand iid (AssetTarget aid) | iid == investigatorId -> handleReturnToHand a iid aid
   ReturnToHand iid (EventTarget aid) | iid == investigatorId -> handleReturnToHandV2 a iid aid
   ReturnToHand iid (CardIdTarget cardId) | iid == investigatorId -> handleReturnToHandV3 a iid cardId

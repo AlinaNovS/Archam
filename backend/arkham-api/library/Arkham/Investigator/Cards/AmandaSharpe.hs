@@ -2,7 +2,6 @@ module Arkham.Investigator.Cards.AmandaSharpe (amandaSharpe) where
 
 import Arkham.Ability
 import Arkham.Card
-import Arkham.GameEnv
 import Arkham.Helpers.Modifiers (ModifierType (..))
 import Arkham.Helpers.SkillTest
 import Arkham.Investigator.Cards qualified as Cards
@@ -64,9 +63,16 @@ instance RunMessage AmandaSharpe where
               handleTarget iid (attrs.ability 1) whispersFromTheDeep.id
       pure i
     HandleTargetChoice iid (isAbilitySource attrs 1 -> True) (CardIdTarget cid) -> do
-      card <- getCard cid
-      placeUnderneath iid (only card)
-      pure $ AmandaSharpe $ attrs & setMeta @(Maybe CardId) (Just cid)
+      -- The hand record, not the registry's: a card id that outlived a ResetGame has no
+      -- registry entry and `getCard` on it is a hard error that locks the game (#6129).
+      -- 'PlaceUnderneath' also strips the hand by whole-record equality, so a drifted
+      -- registry copy would leave the card in hand as well as underneath.
+      hand <- field InvestigatorHand iid
+      case find ((== cid) . toCardId) hand of
+        Nothing -> pure i
+        Just card -> do
+          placeUnderneath iid (only card)
+          pure $ AmandaSharpe $ attrs & setMeta @(Maybe CardId) (Just cid)
     UseThisAbility iid (isSource attrs -> True) 2 -> do
       let meta = toResult @(Maybe CardId) attrs.meta
       withSkillTest \sid -> do
@@ -80,8 +86,10 @@ instance RunMessage AmandaSharpe where
       pure i
     DoStep 1 (UseThisAbility iid (isSource attrs -> True) 2) -> do
       for_ (toResult @(Maybe CardId) attrs.meta) \cardId -> do
-        card <- getCard cardId
-        whenM (getIsCommittable iid card) $ commitCard iid card
+        -- Ability 1 put it there, so read it back from underneath rather than the registry,
+        -- which a ResetGame survivor is missing from entirely (#6129).
+        for_ (find ((== cardId) . toCardId) (investigatorCardsUnderneath attrs)) \card ->
+          whenM (getIsCommittable iid card) $ commitCard iid card
       pure i
     ElderSignEffect iid | attrs `is` iid -> do
       withSkillTest \sid -> do
