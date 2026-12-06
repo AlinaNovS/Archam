@@ -24,13 +24,14 @@
     }
   },
   "label": {
-    "chooseWhoReadsActII": "Choose who will read Act II of The King in Yellow",
-    "doneChoosingWhoReadsActII": "Done choosing who will read Act II",
+    "chooseWhetherToReadActII": "Will you read Act II of The King in Yellow?",
+    "readActII": "Read Act II",
+    "doNotReadActII": "Do not read Act II",
+    "someoneMustReadActII": "At least one investigator must read Act II \u2014 choose who reads it",
     "above": "Place Above",
     "below": "Place Below",
     "right": "Place to the Right",
-    "left": "Place to the Left",
-    "doneReadingActII": "Done having investigators read Act II"
+    "left": "Place to the Left"
   },
   "remembered": {
     "youOpenedASecretPassageway": "You opened a secret passageway."

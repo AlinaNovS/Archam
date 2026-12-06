@@ -177,6 +177,15 @@ setupThePallidMask attrs = do
     ]
   whenReturnTo $ addAdditionalReferences ["52048b"]
 
+{- | One investigator reads Act II of The King in Yellow: the random basic
+Madness or Pact weakness and the 2 bonus experience both go to them.
+-}
+readActII :: ReverseQueue m => ScenarioAttrs -> InvestigatorId -> m ()
+readActII attrs iid = do
+  gainXp iid attrs (scenarioI18n $ ikey "resolutions.xp.bonus") 2
+  recordSetInsert ReadActII [unInvestigatorId iid]
+  searchCollectionForRandom iid attrs $ BasicWeaknessCard <> mapOneOf CardWithTrait [Madness, Pact]
+
 instance RunMessage ThePallidMask where
   runMessage msg s@(ThePallidMask attrs) = runQueueT $ scenarioI18n $ case msg of
     PreScenarioSetup -> scope "intro" do
@@ -254,21 +263,13 @@ instance RunMessage ThePallidMask where
         NoResolution -> do
           twice $ addChaosToken ElderThing
           resolutionWithXp "noResolution" $ allGainXp' attrs
+          -- "Each investigator must choose whether or not to read Act II", so each
+          -- seat gets its own ask; the DoStep after them enforces "at least one".
           if length investigators == 1
-            then do
-              gainXp lead attrs "resolutions.xp.bonus" 2
-              recordSetInsert ReadActII [unInvestigatorId lead]
-              searchCollectionForRandom lead attrs
-                $ BasicWeaknessCard
-                <> mapOneOf CardWithTrait [Madness, Pact]
-            else chooseSome1M lead "doneReadingActII" do
-              questionLabeled "chooseWhoReadsActII"
-              targets investigators \iid -> do
-                gainXp lead attrs "resolutions.xp.bonus" 2
-                recordSetInsert ReadActII [unInvestigatorId iid]
-                searchCollectionForRandom iid attrs
-                  $ BasicWeaknessCard
-                  <> mapOneOf CardWithTrait [Madness, Pact]
+            then readActII attrs lead
+            else do
+              for_ investigators \iid -> forInvestigator iid (ScenarioSpecific "readActII" Null)
+              doStep 1 (ScenarioSpecific "readActII" Null)
         Resolution 1 -> do
           twice $ addChaosToken Cultist
           resolutionWithXp "resolution1" $ allGainXp' attrs
@@ -280,6 +281,21 @@ instance RunMessage ThePallidMask where
         _ -> error "Invalid resolution"
 
       endOfScenario
+      pure s
+    ForInvestigator iid (ScenarioSpecific "readActII" _) -> do
+      chooseOneM iid do
+        questionLabeled "chooseWhetherToReadActII"
+        labeled "readActII" $ readActII attrs iid
+        labeled "doNotReadActII" nothing
+      pure s
+    DoStep 1 (ScenarioSpecific "readActII" _) -> do
+      readers <- getRecordSet ReadActII
+      when (null readers) do
+        lead <- getLead
+        investigators <- allInvestigators
+        chooseOneM lead do
+          questionLabeled "someoneMustReadActII"
+          targets investigators (readActII attrs)
       pure s
     RequestedPlayerCard iid source mcard _ | isSource attrs source -> do
       for_ mcard $ addCampaignCardToDeck iid DoNotShuffleIn
