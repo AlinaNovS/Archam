@@ -59,6 +59,7 @@ jv7Hyades =
       , cdHealth = health 3
       , cdCardTraits = setFromList [AI, Machine]
       , cdKeywords = setFromList [Keyword.Aloof, Keyword.Alert]
+      , cdVictoryPoints = Just 0
       }
 
 lr02Hali :: CardDef
@@ -347,6 +348,7 @@ yourOtherSelf =
     , cdEvade = evadeStar
     , cdHealth = healthStar
     , cdCardTraits = setFromList [Virtual, Humanoid, Elite]
+    , cdVictoryPoints = Just 0
     }
 
 daemonOfNis :: CardDef

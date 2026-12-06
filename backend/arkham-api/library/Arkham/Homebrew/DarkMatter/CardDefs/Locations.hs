@@ -395,6 +395,7 @@ aHidingPlace =
 aMutiny :: CardDef
 aMutiny =
   scanIcons [Triangle, Diamond]
+    $ victory 0
     $ location
       ":dark-matter:171"
       "A Mutiny"
@@ -406,6 +407,7 @@ aMutiny =
 adriftInSpace :: CardDef
 adriftInSpace =
   scanIcons [Trefoil, Equals]
+    $ victory 0
     $ location
       ":dark-matter:172"
       "Adrift in Space"
