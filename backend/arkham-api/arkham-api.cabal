@@ -10072,6 +10072,7 @@ test-suite spec
       Arkham.Game.LeadInvestigatorSpec
       Arkham.Game.PendingGameOptionsSpec
       Arkham.Game.ResetGameSpec
+      Arkham.Game.UndoStepsSpec
       Arkham.GameSpec
       Arkham.Helpers.CostSpec
       Arkham.Helpers.EnemySpec

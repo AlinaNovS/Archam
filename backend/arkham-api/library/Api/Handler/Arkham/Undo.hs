@@ -7,6 +7,9 @@ module Api.Handler.Arkham.Undo (
   putApiV1ArkhamGameUndoRoundR,
   putApiV1ArkhamGameUndoStepR,
   putApiV1ArkhamGameRedoR,
+
+  -- * Exposed for testing
+  stepsToRevert,
 ) where
 
 import Api.Arkham.Epic (getGameUndoFloor, lookupGameEvent, revertEpicDeltasForGameStep)
@@ -27,6 +30,7 @@ import Control.Monad.Except
 import Control.Monad.Random (getRandom)
 import Data.Aeson.KeyMap qualified as KM
 import Data.Aeson.Patch
+import Data.List.Extra (nubOrdOn)
 import Data.Text qualified as T
 import Data.Time.Clock
 
@@ -715,6 +719,26 @@ stepBackToGameStep targetStep mSeq userId gameId = do
               ]
     ExceptT $ stepBackToRawStep userId gameId rawGame targetStep
 
+{- | The step rows a multi-step undo reverts, newest first: strictly above
+@toStep@, at or below the cursor, and each at most once.
+
+The cursor bound is the load-bearing half. An undo no longer deletes the steps
+it reverts -- they are a redo's way back -- so until 'Api.Arkham.Redo.discardRedo'
+drops them they sit above the cursor already reverted. Folding one into the undo
+patch applies its reversal a second time, and 'patchValueWithRecovery' skips the
+ops that no longer fit rather than failing, so the damage is silent: an @add@
+back into an array duplicates its value. That is how an act deck came to hold
+the same act card twice (#6148).
+
+The query bounds this too. This is the guard a later change to the query cannot
+quietly drop, and it is what 'Arkham.Game.UndoStepsSpec' pins.
+-}
+stepsToRevert :: (a -> Int) -> Int -> Int -> [a] -> [a]
+stepsToRevert stepOf toStep cursor =
+  nubOrdOn stepOf . sortOn (Down . stepOf) . filter keep
+ where
+  keep x = let n = stepOf x in n > toStep && n <= cursor && n /= 0
+
 {- | The shared body: revert every step above @requestedStep@. Caller is
 responsible for having locked the game and fetched the raw game state.
 
@@ -748,7 +772,7 @@ stepBackToRawStep userId gameId rawGame requestedStep = runExceptT do
   -- contiguous, so @step > rawStep - n@ is exactly the newest n), but when the
   -- floor clamps @toStep@ up it correctly reverts ONLY the steps above the floor,
   -- keeping the reverted patch, the persisted steps, and @toStep@ consistent.
-  steps <- lift $ select do
+  stepRows <- lift $ select do
     steps <- from $ table @ArkhamStep
     where_ $ steps.arkhamGameId ==. val gameId
     where_ $ steps.step >. val toStep
@@ -763,6 +787,7 @@ stepBackToRawStep userId gameId rawGame requestedStep = runExceptT do
     where_ $ steps.step !=. val 0
     orderBy [desc steps.step]
     pure steps
+  let steps = stepsToRevert ((.step) . entityVal) toStep (arkhamGameRawStep rawGame) stepRows
 
   removed <- lift do
     -- Move the game cursor. The steps above it are NOT deleted: they are what a
