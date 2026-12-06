@@ -208,13 +208,8 @@ variable "app_invite_only" {
     sign-up link disappears and the form says registration is closed instead of
     failing on submit.
 
-    It also closes the door on dormant accounts: from INVITE_ONLY_DORMANT_FROM
-    onwards, a session may only begin or resume for an account seen in the last
-    INVITE_ONLY_DORMANT_AFTER_MONTHS months (6 by default; both are
-    `app_secrets` keys to change, like ARCHIVE_AFTER_MONTHS). Logging in and
-    resuming a session on a stored token both count as being seen, so an account
-    in continuous use never goes stale, and before that start date nothing is
-    refused -- it only records. A game in progress is untouched -- this is not
+    New accounts only. An account that already exists signs in as usual however
+    long it has been away, and a game in progress is untouched -- this is not
     maintenance mode.
 
     A typed variable rather than an `app_secrets` key so the switch is legible

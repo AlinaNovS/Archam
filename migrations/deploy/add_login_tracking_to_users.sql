@@ -17,34 +17,29 @@
 
 BEGIN;
 
--- When the site is invite only, a session may only begin or resume for an
--- account seen within `INVITE_ONLY_DORMANT_AFTER_MONTHS` months (6 by default):
--- a closed server keeps the players it has rather than holding the door for
--- every account that ever existed. Enforcement does not start until
--- `INVITE_ONLY_DORMANT_FROM`, so a week of ordinary traffic corrects the
--- estimate below before anyone is turned away. With invite only off, neither
--- column is read.
+-- When each account last signed in, and when it was last in use at all.
+-- Recorded only; nothing is gated on either column.
 --
--- Two columns because they answer different questions. `last_seen_at` is what
--- the cutoff is measured against, and it moves on `GET /api/v1/whoami` as well:
--- a login token here carries no `exp`, so an account in daily use can go years
--- without authenticating again and must not go stale while it is being played.
--- `last_login_at` moves only on `POST /api/v1/authenticate`, which is the one
--- that answers "when did somebody last actually sign in to this account".
+-- Two columns because they answer different questions. `last_seen_at` moves on
+-- `GET /api/v1/whoami` as well as on a login: a login token here carries no
+-- `exp`, so an account in daily use can go years without authenticating again,
+-- and "last signed in" would read as abandoned for a player who never stopped
+-- playing. `last_login_at` moves only on `POST /api/v1/authenticate`, which is
+-- the one that answers "when did somebody last actually sign in to this
+-- account".
 ALTER TABLE users
   ADD COLUMN IF NOT EXISTS last_login_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   ADD COLUMN IF NOT EXISTS last_seen_at TIMESTAMPTZ NOT NULL DEFAULT now();
 
 -- Nothing recorded either of these before this migration, so the `now()`
--- default would give every account six free months and the policy would do
--- nothing until mid-2027. Seed instead from any timestamp in the database that
--- is evidence of the account being used, and take the most recent one. Every
--- such row required an authenticated session to create, so the same estimate is
--- the best available answer for both columns.
+-- default would claim every account was active today. Seed instead from any
+-- timestamp in the database that is evidence of the account being used, and
+-- take the most recent one. Every such row required an authenticated session to
+-- create, so the same estimate is the best available answer for both columns.
 --
--- An account with no such row keeps `now()`: no evidence of dormancy either,
--- and locking out somebody who registered last week and has not started a game
--- yet is the one outcome worth avoiding here.
+-- An account with no such row keeps `now()`: there is no evidence either way,
+-- and somebody who registered last week and has not started a game yet should
+-- not read as the longest-absent account on the server.
 --
 -- `seen_at <= now()` drops the timestamps that point forward rather than back
 -- (an unrevoked key's `expires_at`, a token refresh deadline), and a password
