@@ -3276,6 +3276,7 @@ runInvestigatorMessage msg a@InvestigatorAttrs {..} = runQueueT $ case msg of
         ( \UsedAbility {..} ->
             abilityLimitType (abilityLimit usedAbility) `notElem` [Just PerRound, Just PerPhase, Just PerTurn]
         )
+      & (usedAbilitiesL %~ filter (not . isMovementLimit . (.limitType)))
   EndUpkeep -> do
     pure
       $ a
@@ -3287,10 +3288,14 @@ runInvestigatorMessage msg a@InvestigatorAttrs {..} = runQueueT $ case msg of
       & usedAbilitiesL
       %~ filter (\UsedAbility {..} -> abilityLimitType (abilityLimit usedAbility) /= Just PerPhase)
   EndRound -> do
+    -- No movement spans a round, and nothing but that movement's own
+    -- ResolvedMovement clears its bucket, so a record that outlived it would
+    -- disable its ability for the rest of the game (#6148).
     pure
       $ a
       & usedAbilitiesL
       %~ filter (\UsedAbility {..} -> abilityLimitType (abilityLimit usedAbility) /= Just PerRound)
+      & (usedAbilitiesL %~ filter (not . isMovementLimit . (.limitType)))
       & (usedAdditionalActionsL .~ mempty)
   {- A "once per window" bucket cannot outlive the window it was recorded in, so every seat
   drops its PerWindow records here, not just the one whose turn it was.

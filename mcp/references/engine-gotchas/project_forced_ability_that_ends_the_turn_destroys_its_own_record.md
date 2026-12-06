@@ -88,9 +88,31 @@ trailing `Do (CheckWindows ws)` exists to re-derive it.
 - `PerDepthLevel` (`ScenarioCountIncrementBy CurrentDepth`): neither Bright Canyon's nor
   Dark Young Host's handler changes the depth.
 - `PerSpawn` (`EnemySpawned`, scoped to that enemy) and `PerMove`/`PerMovement`
-  (`ResolvedMovement`, scoped to that movement): no card re-spawns the same enemy from
-  inside its own spawn window, and an `Enters` forced is stamped `PerMovement` with the
-  live movement id, which a nested move's `ResolvedMovement` does not match.
+  (`ResolvedMovement`, scoped to that movement; plus an unscoped purge at `EndRound` and
+  `EndSetup`, see below): no card re-spawns the same enemy from inside its own spawn
+  window, and an `Enters` forced is stamped `PerMovement` with the live movement id, which
+  a nested move's `ResolvedMovement` does not match.
+
+**A movement-scoped record outlives its movement, and that used to be forever (#6148).**
+`ResolvedMovement` matches one movement id, so a record whose movement never reaches it is
+never cleared -- and since every Forced default is a `GroupLimit`
+([[project_forced_ability_defaults_are_group_limits]]), one such record silences the
+ability for **every seat** for the rest of the game. Where Doom Awaits' Act 2 prints
+`forced $ Enters #when You "Sentinel Peak"`; a record left on one investigator meant the
+act could never advance, whoever walked in, and no amount of stepping back out and in
+again helped. `EndRound` and `EndSetup` now drop every `PerMove`/`PerMovement` record
+unconditionally (`isMovementLimit`, `Arkham/Ability/Limit.hs`), on the same reasoning
+`ec62fb1646` used for `PerWindow` at `EndTurn`: no movement spans a round.
+
+Unlike the `EndTurn` purge this one needs no `expiredPerWindowRecord` guard, because a
+movement can never be mid-resolution when it runs: `EndRoundWindow` is a **separate
+message queued ahead of** `EndRound` (`Game/Runner.hs:3394`,
+`pushAllEnd [EndRoundWindow, EndRound]`) and its window checks are pushed in front, so an
+end-of-round forced move resolves completely first. `EndSetup` is likewise the message
+that ends setup. **Do not widen `ResolvedMovement`'s filter to drop every movement-scoped
+record** -- `1f8b3b427b` deliberately narrowed it to the one id, because a nested move
+(Safeguard, A Pocket in Time, Nexus of N'kai) resolves inside the outer move and would
+otherwise release the outer move's record while its `Moves` windows are still queued.
 
 Worth remembering about the guard itself: `queuedWindowChecks` does not unwrap
 `PhaseStep`, so the phase-boundary `CheckWindows [mkWhen FastPlayerWindow]` blocks are

@@ -1,9 +1,13 @@
 module Arkham.Investigator.RunnerSpec (spec) where
 
+import Arkham.Ability
+import Arkham.Act (Act, lookupAct)
+import Arkham.Act.CardDefs.TheDunwichLegacy.WhereDoomAwaits qualified as Acts
 import Arkham.Agenda.CardDefs.TheDunwichLegacy.LostInTimeAndSpace qualified as Agendas
 import Arkham.CampaignLogKey (CampaignLogKey (HomebrewCampaignLogKey))
 import Arkham.Classes.HasGame (getGame)
 import Arkham.Entities qualified as Entities
+import Arkham.Helpers.Ability (getCanAffordUse)
 import Arkham.Investigator.Cards qualified as Investigators
 import Arkham.Matcher (InvestigatorMatcher (InvestigatorWithId), investigatorWithRecord)
 import Arkham.Movement
@@ -16,6 +20,15 @@ realAgenda def = do
   card <- genCard def
   let agenda' = lookupAgenda (AgendaId (toCardCode card)) 1 (toCardId card)
   overTest $ entitiesL . Entities.agendasL %~ insertEntity agenda'
+
+realAct :: CardDef -> TestAppT Act
+realAct def = do
+  card <- genCard def
+  case lookupAct (ActId (toCardCode card)) 2 (toCardId card) of
+    Left _ -> fail "could not build act"
+    Right act' -> do
+      overTest $ entitiesL . Entities.actsL %~ insertEntity act'
+      pure act'
 
 spec :: Spec
 spec = describe "Investigator.Runner" do
@@ -87,7 +100,41 @@ spec = describe "Investigator.Runner" do
     self.location `shouldReturn` Just (toId dest)
     shownQuestion <- show . gameQuestion <$> getGame
     shownQuestion `shouldContain` "02312"
+
+  -- \| Regression for #6148.
+  --
+  --  Ascending the Hill's Forced defaults to GroupLimit PerMove 1, rewritten to
+  --  PerMovement <id> when the use is recorded. Only that movement's own
+  --  ResolvedMovement cleared the bucket, so a record whose movement never resolved was
+  --  permanent -- and a GROUP limit, so it silenced the act for every seat and the act
+  --  could never advance, whoever walked onto Sentinel Peak.
+  --
+  it "releases a movement-scoped group limit at the end of the round" . gameTest $ \self -> do
+    other <- addInvestigator Investigators.rolandBanks
+    ability <- sentinelPeakForced
+    orphaned <- MovementId <$> liftIO nextRandom
+    updateInvestigator self $ usedAbilitiesL .~ [orphanedUse self orphaned ability]
+
+    getCanAffordUse (toId other) ability [] `shouldReturn` False
+    run EndRound
+    getCanAffordUse (toId other) ability [] `shouldReturn` True
  where
+  sentinelPeakForced = do
+    act' <- realAct Acts.ascendingTheHillV3
+    case getAbilities act' of
+      [ability] -> pure ability
+      abilities -> fail $ "expected one act ability, got " <> show (length abilities)
+  orphanedUse self movementId ability =
+    UsedAbility
+      { usedAbility = ability & abilityLimitL .~ GroupLimit (PerMovement movementId) 1
+      , usedAbilityInitiator = toId self
+      , usedAbilityWindows = []
+      , usedTimes = 1
+      , usedDepth = 0
+      , usedAbilityTraits = mempty
+      , usedThisWindow = False
+      , usedAbilityTarget = Nothing
+      }
   afterMoves self from dest movement =
     CheckWindows
       [ Window.mkAfter

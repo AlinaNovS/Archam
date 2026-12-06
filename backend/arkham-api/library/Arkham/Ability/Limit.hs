@@ -46,3 +46,11 @@ data AbilityLimitType
 
 $(deriveJSON defaultOptions ''AbilityLimitType)
 $(deriveJSON defaultOptions ''AbilityLimit)
+
+isMovementLimitType :: AbilityLimitType -> Bool
+isMovementLimitType PerMove = True
+isMovementLimitType (PerMovement _) = True
+isMovementLimitType _ = False
+
+isMovementLimit :: Maybe AbilityLimitType -> Bool
+isMovementLimit = maybe False isMovementLimitType
