@@ -530,7 +530,11 @@ watch(processing, (busy) => {
 // what stops the passage from being answered a second time meanwhile.
 const storyAnswerPending = ref(false)
 const oldQuestion = ref<Record<string, Question> | null>(null)
-const skipAllPending = ref<Set<string>>(new Set())
+/* The seats a Skip All run has still to answer, each against a fingerprint of
+ * what it was being asked when the button was pressed -- see 'continueSkipAll'
+ * for why a run keyed on the seat alone does not stay inside its own window. */
+const skipAllPending = ref<Map<string, string>>(new Map())
+const skipAllWindow = ref<string | null>(null)
 /* A newly arrived trigger window has to be visible before a key can decline it.
  * Space advances apply-results and lone forced prompts too, so one held key --
  * there is no auto-repeat on a keydown listener to stop it -- or a habitual
@@ -1263,10 +1267,56 @@ function isReactionType(type: AbilityType): boolean {
   }
 }
 
-function windowOffersObjective(g: Arkham.Game, pid: string) {
-  return ArkhamGame.choices(g, pid).some(
-    (c) => c.tag === Message.MessageType.ABILITY_LABEL && isPerishableObjective(c.ability.type),
+/* Which perishable objectives one seat is being offered, by ability identity.
+ * The same act advance is published to every seat at once, so these keys
+ * collide across seats on purpose -- that collision is what tells us a skip is
+ * survivable. */
+function perishableObjectiveKeys(g: Arkham.Game, pid: string): string[] {
+  return ArkhamGame.choices(g, pid).flatMap((c) =>
+    c.tag === Message.MessageType.ABILITY_LABEL && isPerishableObjective(c.ability.type)
+      ? [`${c.ability.cardCode ?? ''}:${c.ability.index}`]
+      : [],
   )
+}
+
+/* True when closing this seat's window is the last chance at one of the
+ * objectives in it -- no other seat still being asked offers the same one.
+ *
+ * "The investigators may advance" goes to every seat, so skipping the first
+ * three costs nothing: the advance is still sitting in the fourth window, and
+ * a cancelled Skip All leaves it there. Confirming on the first seat therefore
+ * asked where the answer did not matter and, having latched the run's
+ * permission, stayed silent on the seat where it did -- one press, one "yes",
+ * four windows gone and the act unadvanceable for the round. */
+function skipDiscardsLastObjective(g: Arkham.Game, pid: string): boolean {
+  const mine = perishableObjectiveKeys(g, pid)
+  if (mine.length === 0) return false
+  const elsewhere = new Set(
+    Object.keys(g.question)
+      .filter((other) => other !== pid)
+      .flatMap((other) => perishableObjectiveKeys(g, other)),
+  )
+  return mine.some((key) => !elsewhere.has(key))
+}
+
+/* What one seat is being asked, closely enough to tell one trigger window from
+ * the next. Abilities are identified rather than merely counted, because two
+ * windows in a row routinely offer the same number of choices. */
+function questionFingerprint(g: Arkham.Game, pid: string): string {
+  return ArkhamGame.choices(g, pid)
+    .map((c) =>
+      c.tag === Message.MessageType.ABILITY_LABEL
+        ? `${c.tag}#${c.ability.cardCode ?? ''}:${c.ability.index}`
+        : c.tag,
+    )
+    .join(',')
+}
+
+/* The board-level half of the same question. `FastPlayerWindow` is published
+ * under several phase steps -- after resolving attacks and at the start of
+ * upkeep both show it -- so the step is what separates them. */
+function windowFingerprint(g: Arkham.Game): string {
+  return `${g.phaseStep?.tag ?? ''}:${g.phaseStep?.contents ?? ''}`
 }
 
 function skipTriggerEntries(g: Arkham.Game): SkipTriggerEntry[] {
@@ -1280,13 +1330,15 @@ function skipTriggerEntries(g: Arkham.Game): SkipTriggerEntry[] {
         playerId: pid,
         choiceIdx: idx,
         investigatorId: choice.investigatorId,
-        objective: windowOffersObjective(g, pid),
+        objective: skipDiscardsLastObjective(g, pid),
       })
     }
   }
-  // Chaff first: Skip All clears the ordinary windows before it reaches one
-  // worth stopping at, so the confirmation lands on the objective rather than
-  // on whichever seat the question map happened to list first.
+  // Survivable skips first: Skip All clears every window it can give back
+  // before it reaches the one it cannot, so the confirmation lands on the seat
+  // that actually loses the objective rather than on whichever the question
+  // map happened to list first. The run re-reads this between sends, so a seat
+  // that was survivable becomes the last holder once its peers have gone.
   return [...result.filter((e) => !e.objective), ...result.filter((e) => e.objective)]
 }
 
@@ -1640,37 +1692,76 @@ function confirmSkipObjective() {
   run?.()
 }
 
+function endSkipAll() {
+  skipAllPending.value = new Map()
+  skipAllWindow.value = null
+  skipAllObjectiveConfirmed.value = false
+}
+
 function cancelSkipObjective() {
   pendingSkipConfirm.value = null
   // A cancelled Skip All stops where it stands: the seats still holding the
   // objective keep their windows, so the advance is still there to take.
-  skipAllPending.value = new Set()
-  skipAllObjectiveConfirmed.value = false
+  endSkipAll()
 }
 
 /* Send this skip, or park it behind the confirmation first. */
 function sendSkipOrConfirm(entry: SkipTriggerEntry, viaSkipAll: boolean) {
-  const send = () => {
-    if (viaSkipAll) skipAllObjectiveConfirmed.value = true
-    sendSkipFor(entry.playerId, entry.choiceIdx)
-  }
+  const send = () => sendSkipFor(entry.playerId, entry.choiceIdx)
   if (!entry.objective || (viaSkipAll && skipAllObjectiveConfirmed.value)) {
     send()
     return
   }
-  pendingSkipConfirm.value = send
+  /* Latched by a real confirmation only. A seat with nothing to lose used to
+   * set it on the way past, and with those ordered first that pre-authorised
+   * every objective later in the same run -- the guard never spoke up in any
+   * window where one seat's trigger was ordinary. */
+  pendingSkipConfirm.value = () => {
+    if (viaSkipAll) skipAllObjectiveConfirmed.value = true
+    send()
+  }
 }
 
+/* One press of Skip All answers the window it was pressed in, and nothing
+ * after it.
+ *
+ * The run used to hold seat ids alone and end only once no pending seat had a
+ * skip button in front of it. But answering the last seat of one window is
+ * what opens the next, and the engine reopens trigger windows on the same
+ * seats several times a round -- so the run never ran out of work. In #6139 a
+ * single press drained eleven windows in a row: after resolving attacks, the
+ * start of upkeep, and then the end of the round, where it skipped all four
+ * seats' act Objective. The player pressed the button three windows earlier.
+ *
+ * So a seat leaves the run when its skip is sent, and the run stops as soon as
+ * the board moves on or a seat is asked something other than what it was asked
+ * at press time. Both only ever cut a run short: nothing is skipped that the
+ * player did not have in front of them. */
 function continueSkipAll() {
   if (skipAllPending.value.size === 0) return
   if (!game.value) return
   if (pendingSkipConfirm.value) return
-  const next = authorizedSkipTriggerEntries(game.value).find((e) => skipAllPending.value.has(e.playerId))
-  if (!next) {
-    skipAllPending.value = new Set()
-    skipAllObjectiveConfirmed.value = false
+  const g = game.value
+
+  if (skipAllWindow.value !== null && windowFingerprint(g) !== skipAllWindow.value) {
+    endSkipAll()
     return
   }
+
+  /* A seat with no question of its own right now is left alone rather than
+   * judged: `sendSkipFor` blanks the whole map for the round-trip. */
+  const pending = new Map(
+    [...skipAllPending.value].filter(
+      ([pid, fingerprint]) => !g.question[pid] || questionFingerprint(g, pid) === fingerprint,
+    ),
+  )
+  const next = authorizedSkipTriggerEntries(g).find((e) => pending.has(e.playerId))
+  if (!next) {
+    endSkipAll()
+    return
+  }
+  pending.delete(next.playerId)
+  skipAllPending.value = pending
   sendSkipOrConfirm(next, true)
 }
 
@@ -1695,9 +1786,14 @@ function skipAllTriggers() {
     return
   }
 
-  const entries = authorizedSkipTriggerEntries(game.value)
+  const g = game.value
+  const entries = authorizedSkipTriggerEntries(g)
   if (entries.length === 0) return
-  skipAllPending.value = new Set(entries.map((e) => e.playerId))
+  // entries[0] is sent (or confirmed) right below, so the run holds the rest.
+  skipAllPending.value = new Map(
+    entries.slice(1).map((e) => [e.playerId, questionFingerprint(g, e.playerId)]),
+  )
+  skipAllWindow.value = windowFingerprint(g)
   skipAllObjectiveConfirmed.value = false
   sendSkipOrConfirm(entries[0], true)
 }
@@ -2875,7 +2971,7 @@ function skipWouldDiscardObjective(idx: number) {
   if (!g || !pid) return false
   const choice = ArkhamGame.choices(g, pid)[idx]
   if (choice?.tag !== Message.MessageType.SKIP_TRIGGERS_BUTTON) return false
-  return windowOffersObjective(g, pid)
+  return skipDiscardsLastObjective(g, pid)
 }
 
 // Callbacks
