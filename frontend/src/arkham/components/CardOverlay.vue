@@ -31,6 +31,7 @@ import {
   type WireModifier,
 } from '@/arkham/modifierDisplay'
 import { useDbCardStore, ArkhamDBCard } from '@/stores/dbCards'
+import { translateTrait } from '@/arkham/cardDetails'
 
 /* =============================================================================
  * Constants, basic helpers, and caches
@@ -1296,8 +1297,106 @@ const getCardFlavor = (dbCard: ArkhamDBCard, needBack: boolean): string | null =
   return t ? replaceText(t) : null
 }
 
+/* Raw on purpose: `customizationPanelText` writes the player's own check marks
+ * and choices into it first -- including `[skill]` tokens -- and `replaceText`
+ * runs over the result. */
 const getCardCustomizationText = (dbCard: ArkhamDBCard): string | null =>
-  (!card.value || isLocalized(card.value)) ? null : replaceText(dbCard.customization_text || '')
+  (!card.value || isLocalized(card.value)) ? null : (dbCard.customization_text || '')
+
+/* -----------------------------------------------------------------------------
+ * The localized customization panel's own check marks
+ *
+ * `customization_text` is ArkhamDB's printed sheet: one line per customization
+ * row, led by that row's empty boxes, with `_____` where the player writes a
+ * choice. It describes the PRINTED card, so on its own every box is empty and
+ * every blank is blank, whatever the player has paid for -- which is all a
+ * non-English player ever saw (#6135). English reads the ticks drawn over the
+ * sheet image instead (`parsedTicks`) and never renders this panel at all,
+ * which is why nothing filled it in.
+ *
+ * Line `i` is customization `i`: the text's lines and `cdCustomizations`' keys
+ * are both in the card's printed order, the ordering the engine's
+ * `customizationIndex` and the `TICK_TABLE` rows already assume.
+ * -------------------------------------------------------------------------- */
+
+const EMPTY_BOX = '\u25a1'
+const FILLED_BOX = '\u2611' // keeps the box, so a part-paid row still reads "2 of 3"
+
+// Wire values, as `SKILL_TABLE_09079` above spells them.
+const CHOSEN_SKILL_TOKEN: Record<string, string> = {
+  SkillWillpower: '[willpower]',
+  SkillIntellect: '[intellect]',
+  SkillCombat: '[combat]',
+  SkillAgility: '[agility]',
+}
+
+/** What the player wrote on a row: a trait, a skill icon, or a named card.
+ * ChosenIndex is left out -- it is a position, not a name, and the one card
+ * that uses it (Summoned Servitor's Dominance) has its ring drawn on the sheet. */
+const chosenValues = (choices: Array<{ tag: ChoiceTag; contents: string }>): string[] =>
+  choices.flatMap((choice) => {
+    switch (choice.tag) {
+      case 'ChosenTrait':
+        return [translateTrait(choice.contents)]
+      case 'ChosenSkill':
+        return [CHOSEN_SKILL_TOKEN[choice.contents] ?? choice.contents]
+      case 'ChosenCard':
+        // The engine sends the English title (Decklist's `parseCardCodes` calls
+        // `toTitle`), so look the printing up to say it in the player's language.
+        return [store.getDbCardByRealName(choice.contents)?.name || choice.contents]
+      default:
+        return []
+    }
+  })
+
+const BLANK_RE = /_{3,}/g
+const CJK_RE = /[\u3000-\u303f\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\uff00-\uffef]/
+/* An ideographic comma between values, and no space after a full-width colon:
+ * CJK punctuation carries its own spacing, so the Latin forms read as a gap. */
+const listSeparator = (line: string) => (CJK_RE.test(line) ? '\u3001' : ', ')
+
+/** Write `values` into the line's blanks, in order. More values than blanks
+ * means the surplus joins the last one -- Grizzled prints a single `_____` on
+ * its first row but holds two chosen traits. No blank at all (Living Ink's
+ * "Chosen skill:", The Raven Quill's "Named [[Tome]] or [[Spell]] asset:")
+ * means they go on the end. */
+const fillBlanks = (line: string, values: string[]): string => {
+  if (values.length === 0) return line
+  const sep = listSeparator(line)
+  const blanks = line.match(BLANK_RE)?.length ?? 0
+  if (blanks === 0) {
+    // de's "Gewählte Fertigkeit: " already ends in a space, so trim before
+    // deciding whether to add one.
+    const base = line.replace(/\s+$/, '')
+    const gap = sep !== ', ' && /[\uff1a:]$/.test(base) ? '' : ' '
+    return `${base}${gap}${values.join(sep)}`
+  }
+  let next = 0
+  return line.replace(BLANK_RE, () => {
+    const taken = next === blanks - 1 ? values.slice(next) : values.slice(next, next + 1)
+    next += 1
+    return taken.length > 0 ? taken.join(sep) : '_____'
+  })
+}
+
+const customizationPanelText = computed<string>(() => {
+  const text = dbCardCustomizationText.value
+  if (!text) return ''
+
+  const rows = new Map<number, [number, Array<{ tag: ChoiceTag; contents: string }>]>()
+  for (const [row, entry] of customizations.value ?? []) rows.set(row, entry)
+
+  const lines = text.split('\n').map((line, row) => {
+    const [count, choices] = rows.get(row) ?? [0, []]
+    let left = count
+    const marked = left > 0
+      ? line.replaceAll(EMPTY_BOX, () => (left-- > 0 ? FILLED_BOX : EMPTY_BOX))
+      : line
+    return fillBlanks(marked, chosenValues(choices))
+  })
+
+  return replaceText(lines.join('\n'))
+})
 
 const applyDbCard = (dbCard: ArkhamDBCard, needBack: boolean, tabooSuffix: string | undefined) => {
   const name = getCardName(dbCard, needBack)
@@ -1591,14 +1690,14 @@ watchEffect(() => {
 
     <div
       class="card-data card-data-customization"
-      v-if="dbCardCustomizationText"
+      v-if="customizationPanelText"
       :class="{ [`faction-${dbCardFactionCode || 'neutral'}`]: true }"
     >
       <div class="card-data-header">
         <p v-if="dbCardName"><b>{{ dbCardName }}</b></p>
       </div>
       <div class="card-data-body">
-        <p v-html="dbCardCustomizationText"></p>
+        <p v-html="customizationPanelText"></p>
       </div>
     </div>
 
