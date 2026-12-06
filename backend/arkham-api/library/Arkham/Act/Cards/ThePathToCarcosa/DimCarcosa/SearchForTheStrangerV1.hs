@@ -18,7 +18,8 @@ searchForTheStrangerV1 = act (2, A) SearchForTheStrangerV1 Cards.searchForTheStr
 
 instance HasModifiersFor SearchForTheStrangerV1 where
   getModifiersFor (SearchForTheStrangerV1 a) = do
-    modifySelect a (EnemyWithTitle "The Main in the Pallid Mask") [CannotBeDefeated]
+    modifySelect a (enemyIs Enemies.theManInThePallidMask) [CannotBeDefeated]
+    modifySelect a Anyone [CannotDiscoverClues]
 
 instance HasAbilities SearchForTheStrangerV1 where
   getAbilities (SearchForTheStrangerV1 a) =
