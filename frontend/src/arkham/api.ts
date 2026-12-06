@@ -280,10 +280,27 @@ export interface ReportLogEntry {
   createdAt: string
 }
 
+/* A report that this one's text points at, by number.
+ *
+ * `#6136` in a body means the tracker -- it meant that on the issues this
+ * replaced, and the import kept every number so it would go on meaning it. A
+ * body is drawn as text and never as markup, so the server says which of the
+ * numbers in it are reports this reader can open, and only those become links.
+ * The title and status ride along for the hover: a bare number tells a reader
+ * nothing. */
+export interface ReportRef {
+  number: number
+  title: string
+  status: ReportStatus
+}
+
 export interface ReportDetail {
   report: Report
   body: string
   log: ReportLogEntry[]
+  /* The reports the body and the replies point at, as far as this viewer can
+   * see them. */
+  references: ReportRef[]
 }
 
 export interface ReportsPage {

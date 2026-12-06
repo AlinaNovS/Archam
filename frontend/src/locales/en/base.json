@@ -2345,6 +2345,7 @@
     "hiddenFlag": "Hidden",
     "news": "Something has happened since you last looked",
     "duplicateOf": "Duplicate of #{number}",
+    "reference": "{title} \u2014 {status}",
     "searchPlaceholder": "Search titles and descriptions",
     "previous": "Previous",
     "next": "Next",

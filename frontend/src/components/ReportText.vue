@@ -17,13 +17,20 @@
  * An image this site stored is the other exception, and it is still not markup:
  * the address is matched against where uploads go, and nothing else is ever
  * drawn in place -- see `@/reportImages`.
+ *
+ * `#6136` is the third: a reference to another report, which is what it meant
+ * on the issues this tracker replaced. Which numbers are reports this reader
+ * can open is the server's answer, in `references` -- a number nobody filed, or
+ * one only its author and an admin may read, stays the text somebody typed
+ * rather than becoming a link to a 404.
  */
 import { computed } from 'vue'
+import type { ReportRef } from '@/arkham/api'
 import { isLink, isReportImage, REPORT_URL_PATTERN } from '@/reportImages'
 
-const props = defineProps<{ text: string }>()
+const props = defineProps<{ text: string; references?: ReportRef[] }>()
 
-type Piece = { kind: 'text' | 'link' | 'image'; value: string }
+type Piece = { kind: 'text' | 'link' | 'image'; value: string } | { kind: 'ref'; ref: ReportRef }
 
 /* A run of lines quoted to the same depth, or a run of unquoted ones. Depth is
  * flattened to a number rather than nested blocks: the indent is drawn from it,
@@ -34,6 +41,12 @@ type Block = { depth: number; pieces: Piece[] }
 /* `> ` as people type it, including the `>>` of a quote inside a quote and the
  * few spaces an editor may have left in front. */
 const QUOTE_MARKER = /^ {0,3}>[ \t]?/
+
+/* `#6136`, and nothing that only looks like it: digits straight after a hash
+ * that opens the word. `in #6136` is a reference; the `#2` of `sha#2` or of
+ * `##2` is part of something else somebody wrote. URLs are taken out of the
+ * text before this ever sees it, so a fragment is never matched. */
+const REFERENCE_PATTERN = /(?<![\w#])#(\d{1,9})\b/g
 
 const MAX_QUOTE_DEPTH = 4
 
@@ -47,14 +60,41 @@ const strip = (line: string): { depth: number; rest: string } => {
   return { depth, rest }
 }
 
+const referenced = computed(
+  () => new Map((props.references ?? []).map((ref) => [ref.number, ref])),
+)
+
+/* The references in one run of plain text, as pieces. Everything between them
+ * is still text, including a `#12` that is not a report: `referenced` decides,
+ * and what it does not know is left alone. */
+const withReferences = (text: string): Piece[] => {
+  const pieces: Piece[] = []
+  let at = 0
+
+  for (const match of text.matchAll(REFERENCE_PATTERN)) {
+    const ref = referenced.value.get(Number(match[1]))
+    if (!ref) continue
+    const start = match.index ?? 0
+    if (start > at) pieces.push({ kind: 'text', value: text.slice(at, start) })
+    pieces.push({ kind: 'ref', ref })
+    at = start + match[0].length
+  }
+
+  if (at < text.length) pieces.push({ kind: 'text', value: text.slice(at) })
+  return pieces
+}
+
 const piecesOf = (text: string): Piece[] =>
   text
     .split(REPORT_URL_PATTERN)
     .filter((part) => part !== '')
-    .map((part) => ({
-      kind: isReportImage(part) ? 'image' : isLink(part) ? 'link' : 'text',
-      value: part,
-    }))
+    .flatMap((part): Piece[] =>
+      isReportImage(part)
+        ? [{ kind: 'image', value: part }]
+        : isLink(part)
+          ? [{ kind: 'link', value: part }]
+          : withReferences(part),
+    )
 
 const blocks = computed<Block[]>(() => {
   const runs: { depth: number; lines: string[] }[] = []
@@ -108,6 +148,15 @@ const blocks = computed<Block[]>(() => {
           rel="noreferrer noopener"
           target="_blank"
         >{{ piece.value }}</a>
+        <RouterLink
+          v-else-if="piece.kind === 'ref'"
+          class="ref"
+          :to="{ name: 'Report', params: { number: piece.ref.number } }"
+          :title="$t('reports.reference', {
+            title: piece.ref.title,
+            status: $t(`reports.status.${piece.ref.status}`, piece.ref.status),
+          })"
+        >#{{ piece.ref.number }}</RouterLink>
         <template v-else>{{ piece.value }}</template>
       </template>
     </component>
@@ -140,6 +189,14 @@ a {
   color: var(--guardian);
   text-decoration: underline;
   text-underline-offset: 2px;
+}
+
+/* A reference is a word in a sentence, so it keeps the text's weight and only
+   the link color -- a number set apart from the words around it reads as a
+   button. */
+.ref {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 /* A block, not a word in the sentence: an image on the text's own baseline

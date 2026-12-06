@@ -280,7 +280,7 @@ const tableUrl = computed(() => {
 
         <div class="main">
           <article class="body box">
-            <ReportText :text="detail.body" />
+            <ReportText :text="detail.body" :references="detail.references" />
           </article>
 
           <!-- No heading over an empty thread: "Conversation / nothing yet" is a
@@ -315,7 +315,7 @@ const tableUrl = computed(() => {
                       <font-awesome-icon icon="trash" />
                     </button>
                   </header>
-                  <ReportText :text="entry.body ?? ''" />
+                  <ReportText :text="entry.body ?? ''" :references="detail.references" />
                 </template>
               </li>
             </ol>

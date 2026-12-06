@@ -60,7 +60,7 @@ import Api.ImageUpload (defaultAssetHost, maxImageBytes, storeImage)
 import Base.Mail (sendPlainTextEmail)
 import Data.Aeson qualified as Aeson
 import Data.ByteString.Lazy qualified as BSL
-import Data.Char (isAlphaNum)
+import Data.Char (isAlphaNum, isDigit)
 import Data.Map.Strict qualified as Map
 import Data.Text qualified as T
 import Data.Time.Clock
@@ -270,8 +270,9 @@ data ReportRow = ReportRow
   { reportRowId :: ReportId
   , reportRowNumber :: Int
   , reportRowProduct :: Text
-  -- ^ Which game it is about, so a list that spans both -- "my reports" -- can
-  -- say which board a row belongs to.
+  {- ^ Which game it is about, so a list that spans both -- "my reports" -- can
+  say which board a row belongs to.
+  -}
   , reportRowKind :: Text
   , reportRowTitle :: Text
   , reportRowStatus :: Text
@@ -362,11 +363,39 @@ instance ToJSON ReportLogEntry where
   toJSON = genericToJSON $ aesonOptions $ Just "reportLogEntry"
   toEncoding = genericToEncoding $ aesonOptions $ Just "reportLogEntry"
 
+{- | A report that another one's text points at.
+
+@#6136@ in a body means the tracker, which is what it meant on the issues this
+replaced -- the import kept every number so that it would go on meaning it. The
+client draws a body as text and never as markup, so the numbers it may turn into
+links are resolved here rather than guessed at there: a number nobody ever filed
+is not a link, nor is a hidden report this reader cannot open, and the page
+learns that for the whole conversation in one query instead of asking per
+number.
+
+The title and status come along because a link to a bare number tells a reader
+nothing: the page has them for a hover without opening the report.
+-}
+data ReportRef = ReportRef
+  { reportRefNumber :: Int
+  , reportRefTitle :: Text
+  , reportRefStatus :: Text
+  }
+  deriving stock Generic
+
+instance ToJSON ReportRef where
+  toJSON = genericToJSON $ aesonOptions $ Just "reportRef"
+  toEncoding = genericToEncoding $ aesonOptions $ Just "reportRef"
+
 -- | One report in full: the row, its opening post, and its log.
 data ReportDetail = ReportDetail
   { reportDetailReport :: ReportRow
   , reportDetailBody :: Text
   , reportDetailLog :: [ReportLogEntry]
+  , reportDetailReferences :: [ReportRef]
+  {- ^ The reports this one's body and replies point at, as far as this viewer
+  can see them.
+  -}
   }
   deriving stock Generic
 
@@ -820,7 +849,8 @@ fileReport userId post resolveAttachment = do
   markSeen userId reportId now
   viewer <- getViewer
   row <- single viewer (Entity reportId report)
-  pure $ ReportDetail row body []
+  refs <- references viewer (Entity reportId report) []
+  pure $ ReportDetail row body [] refs
 
 newtype CommentPost = CommentPost {commentPostBody :: Text}
 
@@ -1593,10 +1623,16 @@ requireReport viewer number = do
   case mReport of
     Nothing -> notFound
     Just entity@(Entity _ report)
-      | not (reportHidden report) -> pure entity
-      | viewer.admin -> pure entity
-      | reportAuthorId report == Just viewer.userId -> pure entity
+      | canSee viewer (reportHidden report) (reportAuthorId report) -> pure entity
       | otherwise -> notFound
+
+{- | Whether this viewer may read a report at all, from the two fields that
+decide it: 'requireReport' asks it about the one in the URL, and 'references'
+filters a list of rows with the same rule rather than a second copy of it.
+-}
+canSee :: Viewer -> Bool -> Maybe UserId -> Bool
+canSee viewer hidden authorId =
+  not hidden || viewer.admin || authorId == Just viewer.userId
 
 {- | The game to attach, and what to copy off it.
 
@@ -1649,7 +1685,70 @@ detail :: Viewer -> Entity Report -> Handler ReportDetail
 detail viewer entity@(Entity reportId report) = do
   row <- single viewer entity
   log' <- reportLog reportId
-  pure $ ReportDetail row (reportBody report) log'
+  refs <- references viewer entity log'
+  pure $ ReportDetail row (reportBody report) log' refs
+
+{- | The reports a body and its replies point at by number.
+
+Resolved against what this viewer may read, so a hidden report is no more a link
+here than it is a page: see 'requireReport'. The report's own number is dropped
+-- a link to the page you are on is not one -- and the set is capped, since the
+cost is a query over whatever somebody chose to type.
+-}
+references :: Viewer -> Entity Report -> [ReportLogEntry] -> Handler [ReportRef]
+references viewer (Entity _ report) log' = do
+  let
+    numbers =
+      take maxReferences
+        . filter (/= reportNumber report)
+        . ordNub
+        . concatMap referencedNumbers
+        $ reportBody report
+        : mapMaybe reportLogEntryBody log'
+  if null numbers
+    then pure []
+    else do
+      rows <- runDB $ select do
+        r <- from $ table @Report
+        where_ $ r.number `in_` valList numbers
+        {- Projected rather than fetched: a report row carries its whole body,
+        and a reference wants five columns of it. -}
+        pure (r.number, r.title, r.status, r.hidden, r.authorId)
+      pure
+        [ ReportRef number title status
+        | (Value number, Value title, Value status, Value hidden, Value authorId) <- rows
+        , canSee viewer hidden authorId
+        ]
+
+{- | How many references one report can resolve.
+
+A body is length-capped and a conversation is not, and the numbers are read off
+text somebody else wrote, so there is a limit. Well past what a real report
+holds: the point is that the list is bounded, not that it is short.
+-}
+maxReferences :: Int
+maxReferences = 100
+
+{- | The numbers a piece of text points at, as @#6136@.
+
+Only digits straight after the @#@, and only a plausible number of them: an id
+of forty figures is not a report. Whether a number is one is left to the query
+-- this is a scan over typed text, and the tracker is what says what exists.
+Deliberately looser than what the client will draw as a link, which also wants
+the @#@ to open a word: resolving a number nobody will link costs one row, and
+the two rules disagreeing the other way would cost a link.
+-}
+referencedNumbers :: Text -> [Int]
+referencedNumbers text = case T.breakOn "#" text of
+  (_, "") -> []
+  (_, marked) ->
+    let (digits, rest) = T.span isDigit (T.drop 1 marked)
+     in [ n
+        | not (T.null digits)
+        , T.length digits <= 9
+        , Just n <- [readMaybe (T.unpack digits)]
+        ]
+          <> referencedNumbers rest
 
 -- | The communication log, oldest first, which is how a conversation reads.
 reportLog :: ReportId -> Handler [ReportLogEntry]
@@ -1927,7 +2026,8 @@ checkedProduct :: Text -> Handler Text
 checkedProduct raw = do
   let product' = T.toLower (T.strip raw)
   unless (product' `elem` reportProducts)
-    $ invalidArgs ["Unknown product: " <> product' <> ". Use one of " <> T.intercalate ", " reportProducts]
+    $ invalidArgs
+      ["Unknown product: " <> product' <> ". Use one of " <> T.intercalate ", " reportProducts]
   pure product'
 
 checkedStatus :: Text -> Handler Text
