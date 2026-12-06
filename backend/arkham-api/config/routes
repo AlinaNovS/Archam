@@ -1,5 +1,17 @@
 /health HealthR GET
 /error ErrorR GET
+
+-- OpenID Connect, so the accounts here can sign in to things that are not here
+-- (docs/oidc-provider.md). At the root rather than under /api because the
+-- issuer is the origin itself and discovery has a fixed, well-known path --
+-- which is also why prod.nginxconf and frontend/vite.config.js both route
+-- these five to the backend. The consent screen is a frontend route
+-- (/sso/consent), reached by a redirect from the authorize endpoint below.
+/.well-known/openid-configuration OpenIdConfigurationR GET
+/oauth2/jwks OAuth2JwksR GET
+/oauth2/authorize OAuth2AuthorizeR GET
+/oauth2/token OAuth2TokenR POST
+/oauth2/userinfo OAuth2UserInfoR GET
 /api ApiP:
   /auth/arkham-build/callback ApiAuthArkhamBuildCallbackR GET
   /v1 ApiV1P:
@@ -9,6 +21,10 @@
       / ApiV1PasswordResetsR POST
       /#PasswordResetId ApiV1PasswordResetR PUT
     /whoami ApiV1CurrentUserR GET
+    -- What the consent screen asks about and what it answers with: the browser
+    -- is authenticated here the ordinary way, so the OIDC flow needs no second
+    -- notion of a session.
+    /oauth2/consent ApiV1OAuth2ConsentR GET POST
     /settings ApiV1SettingsR PUT
     /account ApiV1AccountR DELETE
     /api-keys ApiV1ApiKeysP:

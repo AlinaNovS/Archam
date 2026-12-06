@@ -52,6 +52,16 @@ export default [
     meta: { requiresAuth: true, title: "Arkham Horror: Report" },
   },
   {
+    /* The single sign-on consent screen. `requiresAuth`, which is the whole
+       point: the backend's /oauth2/authorize sends the browser here, and being
+       signed in to this app -- through the ordinary sign-in page, coming back
+       by nextUrl -- is what the relying party is being told about. */
+    path: '/sso/consent',
+    name: 'SsoConsent',
+    component: () => import('@/views/SsoConsent.vue'),
+    meta: { requiresAuth: true, title: "Arkham Horror: Sign In" },
+  },
+  {
     path: '/admin',
     component: () => import('@/arkham/components/Admin/UI.vue'),
     meta: { requiresAuth: true, requiresAdmin: true },

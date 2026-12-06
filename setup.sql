@@ -716,6 +716,25 @@ CREATE SEQUENCE public.notifications_id_seq
 ALTER SEQUENCE public.notifications_id_seq OWNED BY public.notifications.id;
 
 --
+-- Name: oauth2_grants; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.oauth2_grants (
+    id uuid DEFAULT public.uuid_generate_v4() NOT NULL,
+    kind character varying NOT NULL,
+    digest character varying NOT NULL,
+    client_id character varying NOT NULL,
+    user_id bigint NOT NULL,
+    scopes character varying DEFAULT ''::character varying NOT NULL,
+    redirect_uri character varying,
+    nonce character varying,
+    code_challenge character varying,
+    expires_at timestamp with time zone NOT NULL,
+    used_at timestamp with time zone,
+    created_at timestamp with time zone NOT NULL
+);
+
+--
 -- Name: password_resets; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -1106,6 +1125,20 @@ ALTER TABLE ONLY public.arkham_third_edition_tables
 
 ALTER TABLE ONLY public.notifications
     ADD CONSTRAINT notifications_pkey PRIMARY KEY (id);
+
+--
+-- Name: oauth2_grants oauth2_grants_digest_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.oauth2_grants
+    ADD CONSTRAINT oauth2_grants_digest_key UNIQUE (digest);
+
+--
+-- Name: oauth2_grants oauth2_grants_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.oauth2_grants
+    ADD CONSTRAINT oauth2_grants_pkey PRIMARY KEY (id);
 
 --
 -- Name: password_resets password_resets_pkey; Type: CONSTRAINT; Schema: public; Owner: -
@@ -1516,6 +1549,12 @@ CREATE INDEX idx_reports_status ON public.reports USING btree (status);
 CREATE INDEX log_entries_game_id ON public.arkham_log_entries USING btree (arkham_game_id);
 
 --
+-- Name: oauth2_grants_expires_at_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX oauth2_grants_expires_at_idx ON public.oauth2_grants USING btree (expires_at);
+
+--
 -- Name: steps_game_step_idx; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1815,6 +1854,13 @@ ALTER TABLE ONLY public.arkham_third_edition_tables
     ADD CONSTRAINT arkham_third_edition_tables_host_id_fkey FOREIGN KEY (host_id) REFERENCES public.users(id) ON DELETE CASCADE;
 
 --
+-- Name: oauth2_grants oauth2_grants_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.oauth2_grants
+    ADD CONSTRAINT oauth2_grants_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
+
+--
 -- Name: password_resets password_resets_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1937,3 +1983,4 @@ INSERT INTO public.arkham_schema_migrations (name) VALUES ('add_awaiting_respons
 INSERT INTO public.arkham_schema_migrations (name) VALUES ('add_product_to_reports') ON CONFLICT DO NOTHING;
 INSERT INTO public.arkham_schema_migrations (name) VALUES ('arkham_game_redos') ON CONFLICT DO NOTHING;
 INSERT INTO public.arkham_schema_migrations (name) VALUES ('add_table_to_reports') ON CONFLICT DO NOTHING;
+INSERT INTO public.arkham_schema_migrations (name) VALUES ('oauth2_grants') ON CONFLICT DO NOTHING;

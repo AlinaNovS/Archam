@@ -13,7 +13,16 @@ module Settings where
 
 import Control.Exception qualified as Exception
 import Data.Aeson
-  (FromJSON(..), Result(..), Value, fromJSON, withObject, (.!=), (.:), (.:?))
+  ( FromJSON(..)
+  , Result(..)
+  , Value(..)
+  , encode
+  , fromJSON
+  , withObject
+  , (.!=)
+  , (.:)
+  , (.:?)
+  )
 import Data.ByteString.Char8 qualified as BS8
 import Data.FileEmbed (embedFile)
 import Data.String.Conversions.Monomorphic (toStrictByteString)
@@ -24,6 +33,7 @@ import Data.Yaml.Config (applyEnvValue)
 import Database.Persist.Postgresql (PostgresConf(..))
 import Network.Wai.Handler.Warp (HostPreference)
 import Network.Mail.Mailtrap (Token)
+import Auth.OIDC (OidcClient, parseClients)
 import Relude
 import URI.ByteString
   ( Authority(..)
@@ -130,6 +140,30 @@ data AppSettings = AppSettings
     -- ^ Compared by arkham.build as an exact string against what an
     -- administrator registered, and sent again at the token exchange, so it is
     -- configured rather than derived from the request.
+    , appOidcIssuer :: Text
+    -- ^ The @iss@ of every token this server signs, and the base a relying
+    -- party's discovery document is read from. It must be exactly the origin
+    -- the client reaches -- a trailing slash or a @www.@ that does not match is
+    -- an issuer mismatch, which is a login that fails with nothing wrong.
+    , appOidcSigningKey :: Maybe Text
+    -- ^ The RSA private key, as a JWK, that id tokens are signed with
+    -- (@scripts\/gen-oidc-key.sh@ writes one). Unset -- the default, and so the
+    -- case in development until somebody sets it -- means the provider is off:
+    -- every OIDC endpoint 404s, because a deployment with no key cannot answer
+    -- an authorization request and should not look as though it could.
+    , appOidcClients :: [OidcClient]
+    -- ^ The relying parties, from @OIDC_CLIENTS@ as a JSON array. Empty is the
+    -- quiet default and also turns the provider off. Malformed JSON stops the
+    -- server rather than silently leaving nobody able to sign in.
+    , appOidcRequiredFeature :: Maybe Text
+    -- ^ A word that must appear in @users.features@ before an account may sign
+    -- in to a relying party. Unset means any account may.
+    --
+    -- This is the spam gate. Everything the forge exists to offer for reading
+    -- needs no account at all, so the only thing an account buys is the ability
+    -- to write -- pull requests, issues, forks -- and this is where that is
+    -- decided, in the server that knows who people are, rather than in the
+    -- forge, which would have to be told.
     , appMaintenanceToken :: Maybe Text
     -- ^ Shared secret for the maintenance switch
     -- ("Api.Handler.Arkham.Maintenance"). Unset means the endpoint does not
@@ -267,6 +301,16 @@ instance FromJSON AppSettings where
                     then "http://localhost:8080/api/auth/arkham-build/callback"
                     else "https://arkhamhorror.app/api/auth/arkham-build/callback")
                 mRedirectUri
+        appOidcIssuer <-
+          fromMaybe (if dev then "http://localhost:8080" else "https://arkhamhorror.app")
+            . nonEmpty'
+            <$> o
+            .:? "oidc-issuer"
+        appOidcSigningKey <- jsonishText <$> o .:? "oidc-signing-key"
+        rawOidcClients <- jsonishText <$> o .:? "oidc-clients"
+        appOidcClients <-
+          either (fail . toString) pure . parseClients $ fromMaybe "" rawOidcClients
+        appOidcRequiredFeature <- nonEmpty' <$> o .:? "oidc-required-feature"
         appMaintenanceToken <- nonEmpty' <$> o .:? "maintenance-token"
         appArchiveBucket <- nonEmpty' <$> o .:? "archive-bucket"
         appArchiveSweepEnabled <- o .:? "archive-sweep" .!= False
@@ -281,6 +325,22 @@ instance FromJSON AppSettings where
 
 nonEmpty' :: Maybe Text -> Maybe Text
 nonEmpty' = (>>= \t -> if T.null (T.strip t) then Nothing else Just (T.strip t))
+
+{- | A setting whose value is itself JSON.
+
+'applyEnvValue' parses an environment variable as YAML before the settings
+parser ever sees it, so JSON in one arrives already decoded: @OIDC_CLIENTS=[{...}]@
+is an 'Array' and a JWK is an 'Object', neither of which is the 'Text' that was
+written. Both forms have to be accepted -- config/settings.yml writes a quoted
+string, the environment writes the structure -- so a non-string is re-encoded
+back to the JSON text the caller meant.
+-}
+jsonishText :: Maybe Value -> Maybe Text
+jsonishText = \case
+  Nothing -> Nothing
+  Just Null -> Nothing
+  Just (String t) -> nonEmpty' (Just t)
+  Just v -> Just . decodeUtf8 $ encode v
 
 -- | Raw bytes at compile time of @config/settings.yml@
 configSettingsYmlBS :: ByteString

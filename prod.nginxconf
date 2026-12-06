@@ -238,6 +238,43 @@ http {
         add_header P3P 'CP="ALL DSP COR PSAa PSDa OUR NOR ONL UNI COM NAV"';
     }
 
+    # The OpenID Connect provider (Api.Handler.OAuth2), which is how the forge
+    # at git.arkhamhorror.app signs people in with their game account. At the
+    # root rather than under /api because a relying party builds these paths
+    # out of the issuer, and the issuer is this site's own origin.
+    #
+    # The consent screen is not here: that is a route of the SPA
+    # (/#/sso/consent), served by `location /` like every other route. All this
+    # covers is the four endpoints a relying party fetches for itself, plus the
+    # discovery document it starts from.
+    #
+    # ^~ for the same reason /api needs it: the regex locations above must not
+    # intercept it.
+    location = /.well-known/openid-configuration {
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header Host $http_host;
+        proxy_redirect off;
+        proxy_pass_request_headers      on;
+        proxy_pass http://localhost:3002;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_http_version 1.1;
+    }
+
+    location ^~ /oauth2 {
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header Host $http_host;
+        # The whole of the client's authentication at the token endpoint, and
+        # of the access token's at userinfo. Written down for the same reason
+        # /mcp writes it down: a stray blanking of it anywhere above would turn
+        # every exchange into a 401 with nothing to say why.
+        proxy_set_header Authorization $http_authorization;
+        proxy_redirect off;
+        proxy_pass_request_headers      on;
+        proxy_pass http://localhost:3002;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_http_version 1.1;
+    }
+
     # The custom-card MCP server (start.sh, loopback :8420). ^~ for the same
     # reason /api needs it: the regex locations above must not intercept it.
     #

@@ -491,6 +491,21 @@ instance Yesod App where
   -- Routes not requiring authentication.
   isAuthorized HealthR _ = pure Authorized
   isAuthorized ErrorR _ = pure Authorized
+  -- The OpenID Connect provider ("Api.Handler.OAuth2"). Each of these carries
+  -- its own credential and checks it itself, and none of them can be reached
+  -- at all unless a signing key and a client are configured:
+  --
+  -- discovery and the key set are public by definition; authorize is where an
+  -- unauthenticated browser lands, and all it does is validate the request and
+  -- redirect to the consent screen, which is itself behind the account's own
+  -- token (ApiV1OAuth2ConsentR, below); token authenticates the relying party
+  -- by its client secret; userinfo authenticates the access token it was
+  -- given.
+  isAuthorized OpenIdConfigurationR _ = pure Authorized
+  isAuthorized OAuth2JwksR _ = pure Authorized
+  isAuthorized OAuth2AuthorizeR _ = pure Authorized
+  isAuthorized OAuth2TokenR _ = pure Authorized
+  isAuthorized OAuth2UserInfoR _ = pure Authorized
   isAuthorized (ApiP api) _ = case api of
     -- The OAuth callback arrives as a browser redirect with no credentials of
     -- its own; what it may do comes from the state it carries.

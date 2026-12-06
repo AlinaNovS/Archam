@@ -166,6 +166,22 @@ export default defineConfig({
         changeOrigin: true,
         secure: false,
         ws: false
+      },
+      // The OpenID Connect provider. Root paths, like prod.nginxconf sends
+      // them: a relying party builds them out of the issuer. /sso/consent is
+      // deliberately absent -- the consent screen is a route of this app, and
+      // the router is hash-based, so it never reaches the server as a path.
+      "^/oauth2": {
+        target: "http://127.0.0.1:3002",
+        changeOrigin: true,
+        secure: false,
+        ws: false
+      },
+      "^/\\.well-known/openid-configuration": {
+        target: "http://127.0.0.1:3002",
+        changeOrigin: true,
+        secure: false,
+        ws: false
       }
     }
   }

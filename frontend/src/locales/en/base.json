@@ -2506,5 +2506,23 @@
   },
   "toasts": {
     "dismiss": "Dismiss"
+  },
+  "sso": {
+    "loading": "Checking what is being asked\u2026",
+    "title": "Sign in to {client}",
+    "lead": "{client} is asking to use your Arkham Horror account to sign you in.",
+    "detailAccount": "Account",
+    "detailEmail": "Email",
+    "detailRole": "Role",
+    "roleAdmin": "Administrator",
+    "roleMember": "Member",
+    "note": "Only what is listed above is shared, and only with this one application. Your password is never sent to it.",
+    "approve": "Continue",
+    "approving": "Signing in\u2026",
+    "decline": "Cancel",
+    "goHome": "Back to the game",
+    "loadFailed": "Could not check the sign-in request. Try again from the application that sent you here.",
+    "approveFailed": "Could not complete the sign-in. Try again from the application that sent you here.",
+    "badRequestTitle": "This sign-in request cannot be used"
   }
 }

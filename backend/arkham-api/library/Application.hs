@@ -103,6 +103,7 @@ import Text.Regex.Posix ((=~))
 -- Don't forget to add new modules to your cabal file!
 
 import Api.Handler.ApiKeys
+import Api.Handler.OAuth2
 import Api.Handler.Arkham.Achievements
 import Api.Handler.Arkham.Admin.Archives
 import Api.Handler.Arkham.Admin.CustomCardSets

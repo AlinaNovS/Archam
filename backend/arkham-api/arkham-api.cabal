@@ -61,6 +61,7 @@ library
       Api.Handler.Arkham.PublishedCardSets
       Api.Handler.Arkham.Replay
       Api.Handler.Arkham.Undo
+      Api.Handler.OAuth2
       Api.Handler.ThirdEdition
       Api.ImageUpload
       Application
@@ -9522,6 +9523,7 @@ library
       Auth.ApiKey
       Auth.Feature
       Auth.JWT
+      Auth.OIDC
       Base.Api.Handler.Account
       Base.Api.Handler.Authentication
       Base.Api.Handler.CurrentUser
@@ -9551,6 +9553,7 @@ library
       Entity.Arkham.GameOutcome
       Entity.Arkham.GameRaw
       Entity.Arkham.LogEntry
+      Entity.Arkham.OAuth2Grant
       Entity.Arkham.Player
       Entity.Arkham.PublishedCardSet
       Entity.Arkham.Redo

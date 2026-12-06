@@ -94,3 +94,27 @@ invite-only-dormant-after-months: "_env:INVITE_ONLY_DORMANT_AFTER_MONTHS:6"
 # recorded, and ordinary traffic replaces the estimate with a fact. Unset
 # enforces immediately.
 invite-only-dormant-from: "_env:INVITE_ONLY_DORMANT_FROM:2026-12-03T00:00:00Z"
+
+# This server as an OpenID Connect provider, so that the accounts here can sign
+# in to things that are not here -- the self-hosted forge first (see
+# docs/self-hosted-forge.md and docs/oidc-provider.md).
+#
+# `oidc-signing-key` unset -- the default, and so the case in development and in
+# the offline package -- turns the whole provider off: every endpoint 404s. The
+# same goes for an empty `oidc-clients`. A deployment that has not been given a
+# key and a relying party is not an authorization server and should not look
+# like one.
+#
+# The key is an RSA private key as a JWK, from scripts/gen-oidc-key.sh. In
+# production it belongs in terraform's `app_secrets` map, whose keys become env
+# var names, and it is read at container start like everything else there.
+oidc-issuer: "_env:OIDC_ISSUER:"
+oidc-signing-key: "_env:OIDC_SIGNING_KEY:"
+# A JSON array: [{"id": "...", "secret": "...", "name": "...", "redirectUris": ["..."]}]
+# Redirect URIs are compared as exact strings, so they must match what the
+# relying party was configured with character for character.
+oidc-clients: "_env:OIDC_CLIENTS:"
+# A word that must be present in users.features before an account may sign in
+# to a relying party. Unset means every account may; see Settings for why this
+# is the gate that matters.
+oidc-required-feature: "_env:OIDC_REQUIRED_FEATURE:"
