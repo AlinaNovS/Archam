@@ -22,9 +22,12 @@ snakePit =
     $ location SnakePit Cards.snakePit 1 (PerPlayer 1)
     & setConnectsTo (setFromList [LeftOf, RightOf])
 
+-- "After *you* put Snake Pit into play by exploring successfully" -- `LocationEntersPlay`
+-- carries no `Who`, so this landed on an arbitrary seat and cancelled that seat's
+-- movement rather than the explorer's. #6128
 instance HasAbilities SnakePit where
   getAbilities (SnakePit a) =
-    extendRevealed1 a $ mkAbility a 1 $ forced $ LocationEntersPlay #after (be a)
+    extendRevealed1 a $ mkAbility a 1 $ forced $ Explored #after You Anywhere (SuccessfulExplore $ be a)
 
 instance RunMessage SnakePit where
   runMessage msg l@(SnakePit attrs) = runQueueT $ case msg of
