@@ -22,7 +22,7 @@ instance HasModifiersFor AscendingTheHillV3 where
     modifySelect attrs Anywhere [NonTraitRestrictedModifier Altered CannotPlaceClues]
 
 instance HasAbilities AscendingTheHillV3 where
-  getAbilities (AscendingTheHillV3 x) = [mkAbility x 1 $ forced $ Enters #when You "Sentinel Peak"]
+  getAbilities (AscendingTheHillV3 x) = [mkAbility x 1 $ Objective $ forced $ Enters #when You "Sentinel Peak"]
 
 instance RunMessage AscendingTheHillV3 where
   runMessage msg a@(AscendingTheHillV3 attrs) = runQueueT $ case msg of
