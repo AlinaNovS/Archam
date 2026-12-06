@@ -1139,12 +1139,23 @@ instance RunMessage ChaosBag where
         replaceToken _needle _new [] = []
         replaceToken needle new (token : rest) | chaosTokenFace token == needle = token {Arkham.ChaosToken.Types.chaosTokenFace = new} : rest
         replaceToken needle new (token : rest) = token : replaceToken needle new rest
+        hasFace face = any ((== face) . chaosTokenFace)
+        -- a face with no supply is minted on demand, so it is always available
+        newFaceAvailable = isNothing (chaosTokenFacePool newFace) || hasFace newFace chaosBagTokenPool
 
-      -- if we are replacing with a token in the token pool, we need to change its face too
-      pure
-        $ c
-        & (chaosTokensL %~ replaceToken originalFace newFace)
-        & (tokenPoolL %~ replaceToken newFace originalFace)
+      -- A swap is an exchange: the token leaving the bag goes back to its supply and the
+      -- one arriving comes out of it, so both halves happen or neither does. A pooled face
+      -- whose supply is spent has nothing to give, and a bag holding none of the original
+      -- face has nothing to give back; either way the untaken half used to run on its own
+      -- and the supply grew past its 10 (#6137).
+      if not (hasFace originalFace chaosBagChaosTokens) || not newFaceAvailable
+        then pure c
+        else
+          -- if we are replacing with a token in the token pool, we need to change its face too
+          pure
+            $ c
+            & (chaosTokensL %~ replaceToken originalFace newFace)
+            & (tokenPoolL %~ replaceToken newFace originalFace)
     SealChaosToken token ->
       pure
         $ c
