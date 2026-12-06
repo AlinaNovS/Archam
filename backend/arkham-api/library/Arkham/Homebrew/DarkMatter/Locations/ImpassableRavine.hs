@@ -3,7 +3,7 @@ module Arkham.Homebrew.DarkMatter.Locations.ImpassableRavine (impassableRavine) 
 import Arkham.Ability
 import Arkham.GameValue
 import Arkham.Helpers.Modifiers (ModifierType (..), modifySelect)
-import Arkham.Helpers.Story (readStory)
+import Arkham.Helpers.Story (readSetAsideStory)
 import Arkham.Homebrew.DarkMatter.CardDefs.Locations qualified as Cards
 import Arkham.Homebrew.DarkMatter.CardDefs.Stories qualified as Stories
 import Arkham.Homebrew.DarkMatter.Helpers (flipToOtherSide)
@@ -48,7 +48,7 @@ instance HasAbilities ImpassableRavine where
 instance RunMessage ImpassableRavine where
   runMessage msg l@(ImpassableRavine attrs) = runQueueT $ case msg of
     UseThisAbility iid (isSource attrs -> True) 1 -> do
-      readStory iid attrs.id Stories.lostExpedition
+      readSetAsideStory iid Stories.lostExpedition
       pure l
     Flip iid _ (isTarget attrs -> True) -> do
       flipToOtherSide iid attrs

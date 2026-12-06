@@ -51,6 +51,18 @@ readStory investigator a storyDef = do
   storyCard <- fetchCard storyDef
   push $ ReadStory (asId investigator) storyCard ResolveIt (Just $ toTarget a)
 
+{- | Read a set-aside story card: one that is /not/ printed on the other side of
+anything in play. It takes no target, so nothing announces a
+'Window.FlipLocation' and the story is focused in the browser like any other
+targetless story, instead of taking a location's placement and rendering as
+that location's flipped side.
+-}
+readSetAsideStory
+  :: (ReverseQueue m, ToId investigator InvestigatorId) => investigator -> CardDef -> m ()
+readSetAsideStory investigator storyDef = do
+  storyCard <- fetchCard storyDef
+  push $ ReadStory (asId investigator) storyCard ResolveIt Nothing
+
 readStoryWithPlacement
   :: (ReverseQueue m, Flippable a, Targetable a, ToId investigator InvestigatorId)
   => investigator

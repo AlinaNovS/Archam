@@ -2,7 +2,7 @@ module Arkham.Homebrew.DarkMatter.Locations.LabyrinthsOfTasylock (labyrinthsOfTa
 
 import Arkham.Ability
 import Arkham.GameValue
-import Arkham.Helpers.Story (readStory)
+import Arkham.Helpers.Story (readSetAsideStory)
 import Arkham.Homebrew.DarkMatter.CardDefs.Locations qualified as Cards
 import Arkham.Homebrew.DarkMatter.CardDefs.Stories qualified as Stories
 import Arkham.Homebrew.DarkMatter.Helpers (flipToOtherSide)
@@ -43,7 +43,7 @@ instance RunMessage LabyrinthsOfTasylock where
       assignHorror iid (attrs.ability 1) 1
       pure l
     UseThisAbility iid (isSource attrs -> True) 2 -> do
-      readStory iid attrs.id Stories.forYouAlone
+      readSetAsideStory iid Stories.forYouAlone
       pure l
     Flip iid _ (isTarget attrs -> True) -> do
       flipToOtherSide iid attrs

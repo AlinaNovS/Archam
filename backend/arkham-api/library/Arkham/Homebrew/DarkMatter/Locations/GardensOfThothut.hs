@@ -3,7 +3,7 @@ module Arkham.Homebrew.DarkMatter.Locations.GardensOfThothut (gardensOfThothut) 
 import Arkham.Ability
 import Arkham.GameValue
 import Arkham.Helpers.Modifiers (ModifierType (..), modifySelf)
-import Arkham.Helpers.Story (readStory)
+import Arkham.Helpers.Story (readSetAsideStory)
 import Arkham.Homebrew.DarkMatter.CardDefs.Locations qualified as Cards
 import Arkham.Homebrew.DarkMatter.CardDefs.Stories qualified as Stories
 import Arkham.Homebrew.DarkMatter.Helpers (flipToOtherSide)
@@ -43,7 +43,7 @@ instance HasAbilities GardensOfThothut where
 instance RunMessage GardensOfThothut where
   runMessage msg l@(GardensOfThothut attrs) = runQueueT $ case msg of
     UseThisAbility iid (isSource attrs -> True) 1 -> do
-      readStory iid attrs.id Stories.delights
+      readSetAsideStory iid Stories.delights
       pure l
     Flip iid _ (isTarget attrs -> True) -> do
       flipToOtherSide iid attrs

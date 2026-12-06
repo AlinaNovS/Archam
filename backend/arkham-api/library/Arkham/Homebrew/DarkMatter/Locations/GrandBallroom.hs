@@ -2,7 +2,7 @@ module Arkham.Homebrew.DarkMatter.Locations.GrandBallroom (grandBallroom) where
 
 import Arkham.Ability
 import Arkham.GameValue
-import Arkham.Helpers.Story (readStory)
+import Arkham.Helpers.Story (readSetAsideStory)
 import Arkham.Homebrew.DarkMatter.CardDefs.Locations qualified as Cards
 import Arkham.Homebrew.DarkMatter.CardDefs.Stories qualified as Stories
 import Arkham.Homebrew.DarkMatter.Helpers (flipToOtherSide)
@@ -32,7 +32,7 @@ instance HasAbilities GrandBallroom where
 instance RunMessage GrandBallroom where
   runMessage msg l@(GrandBallroom attrs) = runQueueT $ case msg of
     UseThisAbility iid (isSource attrs -> True) 1 -> do
-      readStory iid attrs.id Stories.arrivalOfTheKing
+      readSetAsideStory iid Stories.arrivalOfTheKing
       pure l
     Flip iid _ (isTarget attrs -> True) -> do
       flipToOtherSide iid attrs
