@@ -25,7 +25,13 @@ instance HasAbilities BrokenReality where
     [ mkAbility a 1
         $ forced
         $ FlipLocation #after Anyone (maybe Nowhere LocationWithId a.attached.location)
-    , restricted a 2 (youExist $ InvestigatorWithClues $ atLeast 1)
+    , restricted
+        a
+        2
+        ( youExist
+            $ at_ (LocationWithTreachery $ TreacheryWithId a.id)
+            <> InvestigatorWithClues (atLeast 1)
+        )
         $ actionAbilityWithCost (ClueCost $ Static 1)
     ]
 
