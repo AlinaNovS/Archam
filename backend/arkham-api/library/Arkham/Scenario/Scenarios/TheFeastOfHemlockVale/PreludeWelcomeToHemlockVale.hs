@@ -297,6 +297,9 @@ instance RunMessage PreludeWelcomeToHemlockVale where
       pure s
     EndOfScenario _mNextCampaignStep -> do
       lift clearQueue
+      -- bless/curse do not carry past a cleanup, and the day's scenario skips the
+      -- investigator rebuild that would otherwise have released them
+      pushAll [RemoveAllChaosTokens #bless, RemoveAllChaosTokens #curse]
       -- we do not want to adjust the hand
       -- Lifted.eachInvestigator (`Lifted.forTarget` msg)
       forTarget GameTarget msg

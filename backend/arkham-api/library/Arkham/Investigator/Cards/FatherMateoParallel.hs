@@ -28,7 +28,7 @@ instance HasAbilities FatherMateoParallel where
           1
           ( DuringTurn You
               <> exists (affectsOthers $ at_ YourLocation <> not_ (InvestigatorWithSealedChaosToken #bless))
-              <> ChaosTokenCountIs #bless (atLeast 1)
+              <> ChaosTokenCountIs (OnlyInBag #bless) (atLeast 1)
           )
           (FastAbility Free)
     , selfAbility_ a 2
@@ -70,12 +70,16 @@ instance RunMessage FatherMateoParallel where
       chooseOrRunTargetM iid investigators $ handleTarget iid (attrs.ability 1)
       pure i
     HandleTargetChoice iid (isAbilitySource attrs 1 -> True) (InvestigatorTarget iid') -> do
-      tokens <- select $ ChaosTokenFaceIs #bless
-      focusChaosTokens tokens \unfocus -> do
-        chooseTargetM iid tokens \t -> do
-          push $ SealChaosToken t
-          push $ SealedChaosToken t (Just iid) (toTarget iid')
-          push unfocus
+      -- sealing searches the chaos bag, and fails if the token is not in it. A token
+      -- revealed or set aside in a skill test is out of the bag and on its way to the
+      -- token pool, so sealing it both breaks the rule and strands the token (#6136).
+      tokens <- select $ OnlyInBag #bless
+      when (notNull tokens) do
+        focusChaosTokens tokens \unfocus -> do
+          chooseTargetM iid tokens \t -> do
+            push $ SealChaosToken t
+            push $ SealedChaosToken t (Just iid) (toTarget iid')
+            push unfocus
       pure i
     UseCardAbility iid (isSource attrs -> True) 2 (wouldRevealChaosToken -> iid') _ -> do
       selectOne (SealedOnInvestigator (InvestigatorWithId iid') #bless) >>= \case
@@ -104,7 +108,7 @@ instance RunMessage FatherMateoParallel where
         $ attrs
         & setMetaKey "father_mateo_pending" (filter (/= drawnToken) $ pendingTokens attrs)
     ElderSignEffect (is attrs -> True) -> do
-      hasBless <- selectAny $ ChaosTokenFaceIs #bless
+      hasBless <- selectAny $ OnlyInBag #bless
       if hasBless
         then liftRunMessage (Do $ UseCardAbility attrs.id (toSource attrs) 1 [] NoPayment) i
         else pure i

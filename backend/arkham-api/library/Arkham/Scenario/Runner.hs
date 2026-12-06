@@ -592,6 +592,9 @@ runScenarioAttrs msg a@ScenarioAttrs {..} = runQueueT $ case msg of
   EndOfScenario mNextCampaignStep -> do
     -- Do not update without updating Hemlock Preludes
     clearQueue
+    -- bless/curse do not carry between scenarios, and go back at cleanup rather than at
+    -- the next scenario's investigator rebuild, which interludes run ahead of
+    pushAll [RemoveAllChaosTokens #bless, RemoveAllChaosTokens #curse]
     eachInvestigator (`forTarget` msg)
     forTarget GameTarget msg
     standalone <- getIsStandalone
