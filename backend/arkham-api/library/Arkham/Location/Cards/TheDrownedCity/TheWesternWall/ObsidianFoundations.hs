@@ -3,6 +3,7 @@ module Arkham.Location.Cards.TheDrownedCity.TheWesternWall.ObsidianFoundations (
 import Arkham.Ability
 import Arkham.Location.CardDefs.TheDrownedCity.TheWesternWall qualified as Cards
 import Arkham.Location.Import.Lifted
+import Arkham.Matcher
 import Arkham.Scenarios.TheDrownedCity.TheWesternWall.Helpers (treacherousPathModifiers)
 import Arkham.Treachery.CardDefs.TheDrownedCity.TheWesternWall qualified as Treacheries
 
@@ -18,7 +19,13 @@ instance HasModifiersFor ObsidianFoundations where
 
 instance HasAbilities ObsidianFoundations where
   getAbilities (ObsidianFoundations a) =
-    extendRevealed1 a $ skillTestAbility $ restricted a 1 Here actionAbility
+    extendRevealed1 a
+      $ skillTestAbility
+      $ restricted
+        a
+        1
+        (Here <> exists (SetAsideCardMatch $ cardIs Treacheries.seafloorFrieze))
+        actionAbility
 
 instance RunMessage ObsidianFoundations where
   runMessage msg l@(ObsidianFoundations attrs) = runQueueT $ case msg of
@@ -27,6 +34,6 @@ instance RunMessage ObsidianFoundations where
       beginSkillTest sid iid (attrs.ability 1) iid #intellect (Fixed 3)
       pure l
     PassedThisSkillTest iid (isAbilitySource attrs 1 -> True) -> do
-      drawCard iid =<< getSetAsideCard Treacheries.seafloorFrieze
+      whenJustM (getSetAsideCardMaybe Treacheries.seafloorFrieze) (drawCard iid)
       pure l
     _ -> ObsidianFoundations <$> liftRunMessage msg attrs
