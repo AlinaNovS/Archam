@@ -163,6 +163,33 @@ old key set fetches the new one when it sees an unfamiliar `kid`.
 Publishing both keys at once is not supported — the setting holds one key. For
 a forge whose tokens live five minutes, the gap is five minutes.
 
+## The table has to exist first
+
+`oauth2_grants` is a `persistLowerCase` entity, and this project does not
+auto-migrate — `runMigration migrateAll` is commented out in
+`Application.hs`, and sqitch is present but is not what deploys. So a new
+deployment needs `migrations/deploy/oauth2_grants.sql` applied by hand:
+
+```
+DATABASE_URL=$(awk -F\" '/^database_url[[:space:]]*=/ {print $2; exit}' terraform/terraform.tfvars)
+psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f migrations/deploy/oauth2_grants.sql
+```
+
+Worth knowing what it looks like when that is forgotten, because nothing says
+"migration": discovery answers, `/oauth2/authorize` redirects, the consent
+screen loads and shows the right application — and then approving it fails with
+"Could not complete the sign-in", because the screen has no error description to
+show. The server's own log is where the answer is:
+
+```
+[Error#yesod-core] SqlError {sqlState = "42P01",
+  sqlErrorMsg = "relation \"oauth2_grants\" does not exist"}
+POST /api/v1/oauth2/consent  500
+```
+
+Everything up to the authorization code is read-only, which is exactly why the
+flow gets so far before falling over.
+
 ## Checking it works
 
 With the provider configured, the flow can be driven end to end with nothing

@@ -181,3 +181,188 @@ variable "internal_signin_enabled" {
   type        = bool
   default     = true
 }
+
+variable "oidc_client_id" {
+  description = <<-EOT
+    The client id the app knows this forge by -- the "id" field of one entry in
+    the app's OIDC_CLIENTS. Both ends must agree on it.
+  EOT
+  type        = string
+  default     = "forgejo"
+}
+
+variable "oidc_client_secret" {
+  description = <<-EOT
+    The client secret shared with the app, and the switch for this whole
+    feature: empty means no login source is installed at all.
+
+    It is the same string as the "secret" field of this forge's entry in the
+    app's OIDC_CLIENTS, which lives in the other root module's app_secrets.
+    Changing it here alone locks the forge out of the app, and the error a
+    person sees for that is Forgejo's generic "authorization failed".
+  EOT
+  type        = string
+  default     = ""
+  sensitive   = true
+}
+
+variable "oidc_login_source_name" {
+  description = <<-EOT
+    The name of the login source, which is NOT cosmetic: Forgejo derives the
+    callback path from it, as /user/oauth2/<name>/callback, and that URL has to
+    be in the app's redirectUris character for character. Renaming it later
+    means changing both ends in the same breath.
+
+    It is also the label on the sign-in button.
+  EOT
+  type        = string
+  default     = "arkhamhorror"
+}
+
+variable "oidc_issuer" {
+  description = <<-EOT
+    Where the provider lives. Empty means https://<var.domain>, which is the
+    app itself -- the ordinary case, since the forge is a subdomain of the game.
+
+    Discovery is appended to it (/.well-known/openid-configuration), so the
+    forge learns the authorize, token, userinfo and JWKS endpoints from the app
+    rather than having four more variables here.
+  EOT
+  type        = string
+  default     = ""
+}
+
+variable "oidc_auto_registration_enabled" {
+  description = <<-EOT
+    Whether a first OIDC login creates the Forgejo account it signs in to.
+
+    On, every arkhamhorror.app account can get a forge account by visiting the
+    forge -- which is what REQUIRE_SIGNIN_VIEW does and does not protect, and
+    why DEFAULT_PRIVATE exists. Off, an account has to be created by the admin
+    before its owner can sign in, and the first attempt is an error page rather
+    than a welcome.
+  EOT
+  type        = bool
+  default     = true
+}
+
+variable "oidc_account_linking" {
+  description = <<-EOT
+    What happens when an OIDC identity arrives carrying the username of an
+    account that already exists locally.
+
+    "login" asks for that account's password once and attaches the identity to
+    it. This is not hypothetical: the admin is named after a game username, so
+    the owner's own first login is exactly this case -- and it needs
+    internal_signin_enabled still on, since the password form is what answers.
+
+    "disabled" refuses instead, leaving the collision with no way out but a
+    rename.
+
+    "auto" is rejected by the validation below. It links on the email address,
+    and the app reports email_verified: false because it does not verify
+    addresses -- so "auto" would turn an unverified address into a way to take
+    over an existing forge account.
+  EOT
+  type        = string
+  default     = "login"
+
+  validation {
+    condition     = contains(["login", "disabled"], var.oidc_account_linking)
+    error_message = "oidc_account_linking must be \"login\" or \"disabled\". Forgejo also accepts \"auto\", which links an OIDC identity to a local account by email address alone -- and the app sends email_verified: false because it never verifies one, so that setting is an account-takeover path. See docs/oidc-provider.md."
+  }
+}
+
+variable "oidc_admin_group" {
+  description = <<-EOT
+    The value of the `forgejo` claim that makes someone a site administrator,
+    or empty to take the claim out of that decision entirely.
+
+    Empty is the default, and it means the admin flag is **local state**: the
+    bootstrapped admin keeps it, and nobody else acquires it by signing in.
+    Set it to "admin" instead and Forgejo re-decides on every login from the
+    claim, which the app sets to "admin" for any account with `users.admin` --
+    so every game administrator silently becomes a forge site administrator,
+    and an account that loses the game flag is demoted here on its next login.
+
+    Note that this is passed even when empty, as `--admin-group ""`. The chart
+    syncs the login source with `update-oauth`, which only changes the flags it
+    is given, so omitting the key would leave a previously configured admin
+    group in place with nothing in the configuration to show it.
+  EOT
+  type        = string
+  default     = ""
+}
+
+variable "default_repo_visibility" {
+  description = <<-EOT
+    What a newly created repository is: "public", "private", or "last" to
+    repeat whatever the owner chose last time.
+
+    "public" is the default here, and on this forge it does not mean what the
+    word usually means. REQUIRE_SIGNIN_VIEW refuses every repository page to
+    anyone without an account, so "public" is read as *visible to people who
+    have signed in* -- which, registration being open to any Arkham player,
+    means any player. That is the intent: the code is already public on GitHub,
+    and a player who cannot see a repository cannot fork it and so cannot open
+    a pull request either.
+
+    "private" was the original setting, on the reasoning that player accounts
+    should not read anything. It is the stricter choice and it has a cost that
+    is easy to miss: it applies to each new repository at creation, nothing
+    retrofits an existing one either way, and a private repository silently
+    takes forks and pull requests off the table.
+  EOT
+  type        = string
+  default     = "public"
+
+  validation {
+    condition     = contains(["public", "private", "last"], var.default_repo_visibility)
+    error_message = "default_repo_visibility must be \"public\", \"private\" or \"last\"."
+  }
+}
+
+variable "oidc_group_teams" {
+  description = <<-EOT
+    Organization teams to put people in on every login, keyed by the value of
+    their `groups` claim:
+
+      { "<claim value>" = { "<org>" = ["<team>", ...] } }
+
+    This is what makes a repository appear on a player's dashboard without
+    anyone being added by hand: an org team with read permission, and every
+    login mapped into it.
+
+    The app sends `groups` as a one-element list -- ["admin"] for an account
+    with `users.admin`, ["user"] for everyone else -- so covering everybody
+    means mapping BOTH values. Mapping only "user" would, with removal on
+    below, eject an administrator from the team on their next login.
+
+    Empty is off, and is passed as `--group-team-map ''` even then, so clearing
+    this map really does clear the mapping rather than leaving the old one in
+    place with nothing in the configuration to show it.
+
+    The organization and every team named here must EXIST first. Nothing in
+    this module creates them, and `DISABLE_REGULAR_ORG_CREATION` means the
+    admin creates the org. Give the team **read** permission and leave "allow
+    members to create repositories" OFF -- an org team is otherwise a way
+    around MAX_CREATION_LIMIT, which is the one thing it must not become.
+  EOT
+  type        = map(map(list(string)))
+  default     = {}
+}
+
+variable "oidc_group_teams_removal" {
+  description = <<-EOT
+    Whether a login also REMOVES someone from a mapped team their claim no
+    longer matches, so membership tracks the claim instead of only ever growing.
+
+    On by default, and effectively a one-way door -- the chart is why. It
+    renders this as a bare `--group-team-map-removal` whenever the key is passed
+    at all, so `false` here means "do not pass it", and not passing it cannot
+    clear it from a source that already has it. Turning it back off is a manual
+    `gitea admin auth update-oauth --id <n> --group-team-map-removal=false`.
+  EOT
+  type        = bool
+  default     = true
+}

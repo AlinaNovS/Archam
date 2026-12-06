@@ -47,6 +47,27 @@ resource "kubernetes_secret" "packages_storage" {
   }
 }
 
+# The forge's half of the OIDC client credentials. A secret of its own rather
+# than two lines of the Helm release's values, which are readable to anything
+# that can read releases in this namespace -- and the chart only substitutes
+# the credentials from a secret when the login source below omits them.
+#
+# The two key names are the chart's, not ours: `key` is the client id and
+# `secret` is the client secret. Both must match the app's OIDC_CLIENTS entry.
+resource "kubernetes_secret" "oidc" {
+  count = local.oidc_enabled ? 1 : 0
+
+  metadata {
+    name      = "forgejo-oidc"
+    namespace = kubernetes_namespace.forge.metadata[0].name
+  }
+
+  data = {
+    key    = var.oidc_client_id
+    secret = var.oidc_client_secret
+  }
+}
+
 locals {
   # TLS stops at the load balancer and plain HTTP goes to the pod, exactly as
   # terraform/ingress.tf does for the app: Forgejo needs no certificate of its
@@ -132,6 +153,94 @@ locals {
     SSL_MODE = "require"
   }
 
+  # Signing in with an arkhamhorror.app account. The provider is the game
+  # itself -- Api.Handler.OAuth2, and docs/oidc-provider.md for the endpoints
+  # and the claims -- so the only thing the forge needs to be told is where it
+  # is and who the forge is.
+  #
+  # Gated on the client secret rather than on a boolean of its own: a login
+  # source with no credentials is not a disabled feature, it is a button that
+  # fails. Without one, ENABLE_INTERNAL_SIGNIN stays the only way in, which is
+  # why that defaults to on.
+  oidc_enabled = var.oidc_client_secret != ""
+
+  oidc_issuer = var.oidc_issuer != "" ? var.oidc_issuer : "https://${var.domain}"
+
+  # The chart turns each key here into a flag of `forgejo admin auth
+  # add-oauth` (camelCase becomes kebab-case), and re-runs it as
+  # `update-oauth` on every pod start. That is the reason the login source is
+  # declared here instead of installed by hand once: a login source lives in
+  # Forgejo's database, where terraform cannot see it, and a hand-made one
+  # would drift with nothing to notice.
+  #
+  # `key` and `secret` are deliberately absent: the chart reads them from
+  # existingSecret only when the source omits them, and naming either here
+  # would copy the client secret into the release's values.
+  # Keyed by the `groups` claim; see var.oidc_group_teams. Passed even when
+  # empty so that emptying the variable clears the mapping, and built with
+  # merge() because the removal flag has to be ABSENT rather than false: the
+  # chart renders it as a bare flag whenever the key is there at all.
+  oidc_group_teams_json = length(var.oidc_group_teams) > 0 ? jsonencode(var.oidc_group_teams) : ""
+
+  oidc_group_teams_removal = (
+    length(var.oidc_group_teams) > 0 && var.oidc_group_teams_removal
+    ? { groupTeamMapRemoval = true }
+    : {}
+  )
+
+  oauth_sources = local.oidc_enabled ? [
+    merge(local.oidc_group_teams_removal, {
+      groupTeamMap    = local.oidc_group_teams_json
+      name            = var.oidc_login_source_name
+      provider        = "openidConnect"
+      existingSecret  = kubernetes_secret.oidc[0].metadata[0].name
+      autoDiscoverUrl = "${local.oidc_issuer}/.well-known/openid-configuration"
+      scopes          = "openid profile email"
+
+      # The app sets `forgejo` to "admin" for an administrator and "user" for
+      # everyone else, and sends the same value as a one-element `groups` list.
+      # It is always present on purpose: a claim that appeared only for
+      # administrators could not be used as a required claim at all.
+      groupClaimName = "forgejo"
+
+      # Empty by default, which keeps the claim OUT of who is an
+      # administrator here -- see var.oidc_admin_group for both directions of
+      # what setting it would do. Passed even when empty, because
+      # `update-oauth` only changes the flags it is handed.
+      adminGroup = var.oidc_admin_group
+    })
+  ] : []
+
+  oauth2_client_config = local.oidc_enabled ? {
+    # Without this a first login has nowhere to land: the username is unknown
+    # locally and ALLOW_ONLY_EXTERNAL_REGISTRATION has closed the sign-up form,
+    # so the person is told to contact the administrator. With it, the account
+    # is created from the claims as they arrive.
+    ENABLE_AUTO_REGISTRATION = var.oidc_auto_registration_enabled
+
+    # Which claim becomes the Forgejo handle. The app sends the game username
+    # as both `nickname` and `preferred_username`; this is the one Forgejo has
+    # always read, and it keeps the two sites' handles the same.
+    USERNAME = "nickname"
+
+    ACCOUNT_LINKING = var.oidc_account_linking
+
+    # The app serves no avatar URL, and an empty one would blank the avatar a
+    # person set here on every login.
+    UPDATE_AVATAR = false
+  } : {}
+
+  # A plan prints this whole map as `values = (sensitive value)`, so a config
+  # change here cannot be reviewed from the plan. The cause is
+  # database_config: it descends from var.database_url, which is sensitive
+  # because with a Postgres URL it carries the password, and sensitivity
+  # spreads to every value computed from it -- including the empty map the
+  # SQLite case produces. It is not fixable with nonsensitive() for the same
+  # reason it is sensitive.
+  #
+  # To see what was actually applied: `helm -n forge get values forgejo`. To
+  # see what a change WOULD render, template the chart with the same values
+  # before applying it.
   forgejo_values = {
     strategy = {
       # One replica on one ReadWriteOnce volume: a rolling update would need
@@ -209,6 +318,8 @@ locals {
         },
       ] : []
 
+      oauth = local.oauth_sources
+
       config = {
         APP_NAME = "Arkham Horror LCG"
 
@@ -267,12 +378,25 @@ locals {
         })
 
         repository = {
-          # Private by default, which is the only setting that keeps a
-          # repository from every signed-in account once players can sign in.
-          # "Public" here would still be hidden from anonymous visitors by
-          # REQUIRE_SIGNIN_VIEW above -- it is the player accounts this
-          # guards against, not the public.
-          DEFAULT_PRIVATE             = "private"
+          # "public" means visible to anyone SIGNED IN: REQUIRE_SIGNIN_VIEW
+          # above is what shuts out everyone else, and it is the gate that
+          # matters for keeping the forge unreadable to the internet.
+          #
+          # This was "private", on the reasoning that a player account should
+          # not read anything. That turned out to be the wrong default for
+          # what this forge is for -- a player who cannot see a repository
+          # cannot fork it, and a fork is how a pull request gets made, so the
+          # strict default quietly closed the contribution path it was sitting
+          # next to. See var.default_repo_visibility.
+          #
+          # It applies at creation only. No setting here retrofits a
+          # repository that already exists, in either direction; that is the
+          # one thing the UI owns.
+          DEFAULT_PRIVATE = var.default_repo_visibility
+
+          # Push-to-create is off below, so this only matters if it is ever
+          # turned on -- in which case a repository conjured by a push should
+          # start closed rather than inherit the default above.
           DEFAULT_PUSH_CREATE_PRIVATE = true
           DEFAULT_BRANCH              = "main"
           DISABLE_HTTP_GIT            = false
@@ -294,6 +418,8 @@ locals {
           ENABLE_PUSH_CREATE_USER = false
           ENABLE_PUSH_CREATE_ORG  = false
         }
+
+        oauth2_client = local.oauth2_client_config
 
         admin = {
           # An organization of one's own is a documented way around

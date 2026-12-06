@@ -80,6 +80,7 @@ override.tf.json
 
 # Variable files with real values
 terraform.tfvars
+terraform.tfvars.bak.*
 *.auto.tfvars
 *.auto.tfvars.json
 

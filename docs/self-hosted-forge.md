@@ -104,11 +104,16 @@ page. Verified against the live instance:
 Forgejo URL anyway: DOKS health-checks kube-proxy on `10256/healthz`.
 
 Note what that setting does **not** do. It gates on *having an account*, and
-once the OIDC source below is live with auto-registration, every
-arkhamhorror.app player can get one. A repository that must stay unread is
-therefore **private** as well — which `DEFAULT_PRIVATE = "private"` now makes
-the default for anything newly created. A pre-existing repository keeps
-whatever visibility it was made with; change it in the repository's settings.
+with auto-registration live every arkhamhorror.app player can get one. So this
+is the gate that keeps the forge off the internet, and the only one: among
+accounts, a repository's own visibility is what decides.
+
+That is deliberately **public** for new repositories
+(`var.default_repo_visibility`), meaning readable by anyone signed in. A
+repository that must stay unread by other accounts is private, one repository
+at a time — and nothing here retrofits either direction on a repository that
+already exists. That is the one thing the UI owns, under the repository's
+Settings.
 
 Local sign-up is refused: `ALLOW_ONLY_EXTERNAL_REGISTRATION = true` with the
 button hidden, and `/user/sign_up` answers "Registration is disabled. Please
@@ -118,44 +123,201 @@ over OIDC instead — see below — or by admin invitation.
 ## Signing in with an arkhamhorror.app account
 
 The app is an OpenID Connect provider (`Api.Handler.OAuth2`, and
-`docs/oidc-provider.md` for the endpoints). Add it as a login source once:
+`docs/oidc-provider.md` for the endpoints and the claims). Both ends of the
+arrangement are terraform's, in two different root modules, and they have to be
+applied in that order — the forge installs a login source that it immediately
+tries to discover.
+
+### The provider half, in `terraform/`
+
+`app_secrets` carries the signing key and the list of relying parties:
+
+```hcl
+OIDC_SIGNING_KEY = <<-OIDC_JWK
+  {"kty":"RSA","kid":"20261206",...}
+OIDC_JWK
+OIDC_CLIENTS = <<-OIDC_CLIENTS
+  [{"id":"forgejo","secret":"...","name":"The forge",
+    "redirectUris":["https://git.arkhamhorror.app/user/oauth2/arkhamhorror/callback"]}]
+OIDC_CLIENTS
+```
+
+The key comes from `scripts/gen-oidc-key.sh`. Without both of these the
+provider is off and every endpoint 404s, discovery included, so this is what
+makes the forge's half possible rather than merely configured.
+
+Two things about applying it. The redirect URI is compared as an exact string
+and `arkhamhorror` in its path is the login source's **name** below, so the two
+must be written to agree. And `app_secrets` reaches the pods through `env_from`,
+which is resolved at container start — a `terraform apply` alone changes
+nothing a running pod can see:
 
 ```
-KUBECONFIG=terraform/forgejo/kubeconfig kubectl -n forge exec -it \
-  deploy/forgejo -- forgejo admin auth add-oauth \
-    --name arkhamhorror \
-    --provider openidConnect \
-    --key <ARKHAM_OIDC_CLIENT_ID> \
-    --secret <ARKHAM_OIDC_CLIENT_SECRET> \
-    --auto-discover-url https://arkhamhorror.app/.well-known/openid-configuration \
-    --scopes "openid profile email" \
-    --group-claim-name forgejo \
-    --admin-group admin
+make v2-kubeconfig-ensure
+KUBECONFIG=terraform/kubeconfig kubectl -n arkham rollout restart deploy/arkham-web
+curl -s https://arkhamhorror.app/.well-known/openid-configuration | head -1
 ```
 
-and switch auto-registration on, so a first login creates the Forgejo account:
+A 404 there means the key or the client list did not arrive; everything below
+would fail with Forgejo's generic "authorization failed".
+
+### The relying-party half, in `terraform/forgejo/`
+
+`oidc_client_secret` is the switch: set it to the same string as the client's
+`secret` above and the login source appears, leave it empty and nothing is
+installed. The rest have defaults that match the provider.
+
+```hcl
+oidc_client_id         = "forgejo"
+oidc_client_secret     = "..."
+oidc_login_source_name = "arkhamhorror"
+```
+
+The chart runs `forgejo admin auth add-oauth` from the values on every pod
+start, and `update-oauth` once the source exists, so this is declared rather
+than installed by hand — which matters because a login source lives in
+Forgejo's own database, where terraform cannot see it and a hand-made one would
+drift with nothing to notice. The flags it builds are `--provider
+openidConnect`, `--auto-discover-url` under `oidc_issuer` (default the app's
+own domain), `--scopes "openid profile email"`, `--group-claim-name forgejo` and
+`--admin-group` from `oidc_admin_group`. The credentials are not among the values: they go in a
+secret of their own, `forgejo-oidc`, because a release's values are readable to
+anything that can read releases in the namespace.
+
+Alongside it, `[oauth2_client]`:
 
 ```ini
-[oauth2_client]
-ENABLE_AUTO_REGISTRATION = true
+ENABLE_AUTO_REGISTRATION = true   # var.oidc_auto_registration_enabled
 USERNAME = nickname
-ACCOUNT_LINKING = login
+ACCOUNT_LINKING = login           # var.oidc_account_linking
 UPDATE_AVATAR = false
 ```
+
+`ENABLE_AUTO_REGISTRATION` is what makes a first login create the account it
+signs in to. Without it the person is told to contact the administrator, since
+`ALLOW_ONLY_EXTERNAL_REGISTRATION` has closed the sign-up form behind them.
 
 `USERNAME = nickname` is what maps `users.username` onto the Forgejo handle (the
 provider sends it as both `nickname` and `preferred_username`).
 
-`ACCOUNT_LINKING = login` matters for exactly one account: the admin. It is
-named after a game username (`halogenandtoast`), so the first OIDC login
-carrying that nickname has nowhere to auto-register — the name is taken.
-`login` is what lets the two be joined: Forgejo asks for that account's
-password once and attaches the OIDC identity to it. **Not** `auto`, which
-would link by email address alone, and the app does not verify email
-addresses — that would be an account-takeover path.
+`ACCOUNT_LINKING = login` is what the **owner's own** first login goes
+through, and the trigger is the email address, not the username. Forgejo looks
+for an existing account matching the identity, finds the admin by
+`halogenandtoast@gmail.com` — the same address the game account carries — and
+refuses to take that as proof, because the app reports `email_verified: false`.
+`login` is the setting that then asks for account #1's **local password**,
+once, and attaches the OIDC identity to it. Auto-registration never gets a
+look in: this is a link, not a signup, so the mismatch between the forge handle
+(`halogenandtoast`) and the game nickname does not matter, and no second
+account is created.
 
-`--admin-group admin` reads the `forgejo` claim, which the provider sets to
-`admin` for `users.admin`.
+Two practical consequences, both learned the hard way on 2026-12-06:
+
+- The admin's local password has to be **known** at that moment, and
+  `passwordMode = initialOnlyNoReset` means tfvars holds only what the account
+  was created with. If it has drifted, re-sync it before linking rather than
+  guessing: `kubectl -n forge exec deploy/forgejo -- gitea admin user
+  change-password --username halogenandtoast --password "$(awk -F'"'
+  '/^admin_password/ {print $2; exit}' terraform/forgejo/terraform.tfvars)"`.
+  `--must-change-password` is opt-in, so this will not drop a forced-change
+  screen into the middle of the link.
+- The other branch on that page, "Complete new account", is **not** the way
+  through. It would create the second account, and it refuses anyway with "The
+  email address is already used" — which is Forgejo protecting the same
+  invariant from the other side.
+
+**Not** `auto`, which links on the email alone with no challenge at all. The
+app does not verify addresses, so that is an account-takeover path for any
+address someone else can claim, and the validation on `oidc_account_linking`
+refuses the value outright. The one-time password above is the price of not
+having it, and it is the right price.
+
+### Who is an administrator here
+
+`oidc_admin_group` is **empty by default**, and that is deliberate: the admin
+flag stays local state. The bootstrapped admin keeps it, and no account
+acquires it by signing in.
+
+Setting it to `admin` would wire it to the `forgejo` claim, which the app sets
+to `admin` for any account with `users.admin`. That cuts both ways and both
+ways are surprising: every game administrator would silently become a forge
+site administrator on first sign-in, and an account that later lost the game
+flag would be demoted here on its next login — Forgejo re-decides from the
+claim at every login, it does not merely grant.
+
+The flag is passed even when empty, as `--admin-group ""`, because the chart
+syncs the source with `update-oauth`, which changes only the flags it is
+handed. Omitting the key would leave a previously configured group in place
+with nothing in the configuration to show for it.
+
+To make someone an administrator with this off, do it where it is now
+recorded — the account's own page under Site Administration, or `gitea admin
+user ...`. If the opposite ever becomes the want (a forge that is not read at
+all except by trusted people), `--restricted-group` is the other half of the
+same mechanism: it marks everyone outside a named group as restricted, which
+is a stronger floor than `DEFAULT_PRIVATE`.
+
+### Who gets an account
+
+With auto-registration on, every arkhamhorror.app account can get a forge
+account by visiting the forge once, and that is the intent: an account holder
+can read the repositories, fork one and open a pull request, while nobody
+without an account sees anything at all.
+
+What such an account **cannot** do is make a repository of its own.
+`MAX_CREATION_LIMIT = 0` gives everyone an allowance of zero; the admin is
+exempt because Forgejo never applies the limit to an administrator, so the
+owner remains the only person who can create one. `ALLOW_FORK_WITHOUT_MAXIMUM_LIMIT`
+is what keeps that zero from also forbidding the fork a pull request is made
+from, and `DISABLE_REGULAR_ORG_CREATION` closes the documented way around the
+limit — an organization of one's own.
+
+A fork inherits the visibility of what it forked, so a fork of a public
+repository is itself visible to other account holders. Nothing here prevents
+that, and it is how a pull request's branch becomes readable by the person
+reviewing it.
+
+If the forge should ever need a narrower door than "any player", the gate is
+`oidc-required-feature` on the app side — a word that must appear in
+`users.features` before an account may sign in to any relying party at all. It
+is unset, so every account may.
+
+### Making the repositories show up for everyone
+
+A signed-in person lands on their dashboard, and a dashboard lists what you
+own, collaborate on, or reach through an organization team. An auto-registered
+player owns nothing, so that page is blank and the repository is a trip to
+Explore away. `LANDING_PAGE` does not help: it only decides what an
+*unauthenticated* visitor gets at `/`, and `REQUIRE_SIGNIN_VIEW` sends them to
+the sign-in page regardless.
+
+The mechanism that does help is an organization team plus
+`var.oidc_group_teams`, which maps the `groups` claim onto team membership at
+every login. Order matters, because nothing in terraform creates an
+organization and a mapping pointing at one that does not exist is a line in a
+log rather than an error anyone sees:
+
+1. As the admin, create the organization (`DISABLE_REGULAR_ORG_CREATION` means
+   only an admin can).
+2. Create the team with **read** permission, covering all repositories, and
+   with "allow members to create repositories" **off**. An org team is
+   otherwise a way straight around `MAX_CREATION_LIMIT = 0`, which is the one
+   thing it must not become.
+3. Transfer the repository to the organization — repository Settings, and it
+   **moves every clone URL**, so the local remote and the GitHub push mirror
+   both need updating afterwards.
+4. Uncomment `oidc_group_teams` in tfvars and apply.
+
+Map **both** claim values (`user` and `admin`), not just `user`. The app sends
+`groups` as one element, `["admin"]` for an account with `users.admin`, and
+`oidc_group_teams_removal` is on — so a map mentioning only `user` would eject
+the owner from the team on their own next login.
+
+That removal flag is close to a one-way door, and the chart is the reason: it
+renders as a bare `--group-team-map-removal` whenever it is passed at all, so
+`false` can only mean "stop passing it", which does not clear it from a source
+that already has it. The way back is by hand:
+`gitea admin auth update-oauth --id <n> --group-team-map-removal=false`.
 
 ### Why not reverse-proxy header auth
 

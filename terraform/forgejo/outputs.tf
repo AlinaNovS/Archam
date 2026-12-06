@@ -20,5 +20,5 @@ output "url" {
 }
 
 output "next_steps" {
-  value = "See docs/self-hosted-forge.md: sign in as the admin, create the repository, push the mirror, then add the OIDC login source."
+  value = "See docs/self-hosted-forge.md: sign in as the admin, create the repository, push the mirror. OIDC sign-in is terraform's on both sides -- set oidc_client_secret here to match the app's OIDC_CLIENTS entry, after the app has been applied and restarted."
 }
