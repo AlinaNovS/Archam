@@ -5,7 +5,7 @@ import Arkham.Game
 import Database.Esqueleto.Experimental
 import Entity.Arkham.LogEntry
 import Entity.Arkham.Step
-import Import hiding ((==.))
+import Import hiding ((<=.), (==.))
 import Json
 
 data ArkhamExport = ArkhamExport
@@ -53,6 +53,10 @@ generateScenarioExport gameId = do
   let n = gameScenarioSteps (arkhamGameCurrentData game)
   generateExport gameId n
 
+{- | Steps are bounded by the game's cursor: rows above it are redo rows an undo
+left behind, already reverted out of @currentData@. Exporting them hands a
+replay history that disagrees with the state it ships (#6148).
+-}
 generateExport :: ArkhamGameId -> Int -> Handler ArkhamExport
 generateExport gameId n = do
   (ge, players, steps) <- runDB $ do
@@ -64,6 +68,7 @@ generateExport gameId n = do
     steps <- select $ do
       steps <- from $ table @ArkhamStep
       where_ $ steps ^. ArkhamStepArkhamGameId ==. val gameId
+      where_ $ steps ^. ArkhamStepStep <=. val (arkhamGameStep ge)
       orderBy [desc $ steps ^. ArkhamStepStep]
       limit (fromIntegral n)
       pure steps
@@ -86,6 +91,7 @@ generateFullExport gameId = do
     steps <- select $ do
       steps <- from $ table @ArkhamStep
       where_ $ steps ^. ArkhamStepArkhamGameId ==. val gameId
+      where_ $ steps ^. ArkhamStepStep <=. val (arkhamGameStep ge)
       orderBy [desc $ steps ^. ArkhamStepStep]
       pure steps
     pure (ge, players, steps)

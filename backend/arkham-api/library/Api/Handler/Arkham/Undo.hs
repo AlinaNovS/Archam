@@ -38,7 +38,7 @@ import Entity.Arkham.LogEntry
 import Entity.Arkham.Player
 import Entity.Arkham.Redo
 import Entity.Arkham.Step
-import Import hiding (delete, on, update, (!=.), (<.), (=.), (==.), (>.), (>=.))
+import Import hiding (delete, on, update, (!=.), (<.), (<=.), (=.), (==.), (>.), (>=.))
 import Json
 import Network.HTTP.Types.Status qualified as Status
 
@@ -752,6 +752,14 @@ stepBackToRawStep userId gameId rawGame requestedStep = runExceptT do
     steps <- from $ table @ArkhamStep
     where_ $ steps.arkhamGameId ==. val gameId
     where_ $ steps.step >. val toStep
+    {- Bounded ABOVE by the cursor, for the reason the comment just below gives:
+    rows above it are redo rows that have already been reverted. Folding one into
+    @undoPatch@ applies its reversal a second time, and 'patchValueWithRecovery'
+    skips the ops that no longer fit instead of failing, so the damage is silent:
+    an @add@ that re-inserts into an array duplicates its value. That is how a
+    Where Doom Awaits act deck ended up holding the same Act 2 card twice, after
+    which advancing act 2 only ever re-seated act 2 on side A (#6148). -}
+    where_ $ steps.step <=. val (arkhamGameRawStep rawGame)
     where_ $ steps.step !=. val 0
     orderBy [desc steps.step]
     pure steps
