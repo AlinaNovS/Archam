@@ -5,6 +5,8 @@ module Entity.Answer where
 import Import.NoFoundation hiding (get)
 
 import Api.Arkham.Types.MultiplayerVariant (MultiplayerVariant (Solo))
+import Arkham.Ability.Type (AbilityType (..))
+import Arkham.Ability.Types qualified as Ab
 import Arkham.Campaign.Option
 import Arkham.CampaignLog
 import Arkham.CampaignLogKey
@@ -609,6 +611,39 @@ loadChosenDeck game playerId dl = case joinDeckRejection game playerId dl.invest
     -- their art and defs from there.
     handled $ map DebugRegisterCustomCard (decklistCustomCards dl) <> deckChosen game playerId dl
 
+{- | Answering is the last moment that knows both which button was pressed and
+what else the window was offering: 'uiToRun' sees one choice in isolation, and
+the 'SkippedWindow' it produces carries nothing but the seat. An Objective
+declined here is an act or agenda advance going by, so say so in the log --
+#6139 took three rounds of skipped end-of-round windows to work out.
+
+Only the reaction kind, which the window takes away with it. Every act with an
+advanceCost offers its clue spend as @Objective (FastAbility cost)@ in every
+player window, and that one is still there at the next one; logging it would
+write a line every time anybody passed.
+-}
+skippedObjective :: [UI Message] -> UI Message -> [Message]
+skippedObjective qs = \case
+  SkipTriggersButton iid | any offersObjective qs -> [SkippedObjective iid]
+  _ -> []
+ where
+  offersObjective = \case
+    AbilityLabel _ ability _ _ _ -> isPerishableObjective (Ab.abilityType ability)
+    _ -> False
+  isPerishableObjective = \case
+    Objective inner -> isReaction inner
+    -- Wrappers; the kind that matters is inside, as 'abilityPhrasing' has it.
+    DelayedAbility inner -> isPerishableObjective inner
+    ForcedWhen _ inner -> isPerishableObjective inner
+    _ -> False
+  isReaction = \case
+    ReactionAbility {} -> True
+    ConstantReaction {} -> True
+    CustomizationReaction {} -> True
+    DelayedAbility inner -> isReaction inner
+    ForcedWhen _ inner -> isReaction inner
+    _ -> False
+
 {- | Like 'handleAnswer' but with no DB access. Returns 'Unhandled' for
 'DeckAnswer' / 'DeckListAnswer', which require updating an 'ArkhamPlayer'
 row. Used by the headless replay CLI.
@@ -933,13 +968,13 @@ handleAnswerPure game@Game {..} playerId = \case
       Just code -> [HandleTargetChoice iid source (CardCodeTarget code)]
     ChooseOne qs -> case qs !!? qrChoice response of
       Nothing -> [Ask playerId $ f $ ChooseOne qs]
-      Just msg -> [uiToRun msg]
+      Just msg -> skippedObjective qs msg <> [uiToRun msg]
     PlayerWindowChooseOne qs -> case qs !!? qrChoice response of
       Nothing -> [Ask playerId $ f $ PlayerWindowChooseOne qs]
-      Just msg -> [uiToRun msg]
+      Just msg -> skippedObjective qs msg <> [uiToRun msg]
     WindowChooseOne qs -> case qs !!? qrChoice response of
       Nothing -> [Ask playerId $ f $ WindowChooseOne qs]
-      Just msg -> [uiToRun msg]
+      Just msg -> skippedObjective qs msg <> [uiToRun msg]
     ChooseOneFromEach qs -> case concat qs !!? qrChoice response of
       Nothing -> [Ask playerId $ f $ ChooseOneFromEach qs]
       Just msg ->

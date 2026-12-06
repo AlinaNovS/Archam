@@ -119,6 +119,7 @@
   "mustPlaceMoreConcealed": "{investigator} must place {count} more concealed card | {investigator} must place {count} more concealed cards",
   "noCardInHandWithDreaming": "{investigator} has no card in hand with dreaming {count}, so nothing is played",
   "noResolution": "No resolution",
+  "objectiveSkipped": "{investigator} skips a window with an available Objective",
   "phase": {
     "mythos": "Mythos",
     "investigation": "Investigation",

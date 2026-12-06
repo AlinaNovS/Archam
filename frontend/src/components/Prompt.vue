@@ -10,16 +10,44 @@ export interface Props {
   yes: () => void
   no: () => void
   cancel?: () => void
+  /* Space confirms as well as Enter. Opt-in: a prompt the player reaches by
+   * pressing space should answer to the same key, but a destructive one they
+   * reached with the mouse should not. */
+  confirmOnSpace?: boolean
+  /* Ignore the confirm keys for this long after opening. The key that opened
+   * the prompt is often part of a run of them, and a prompt that answers
+   * itself before it is read is no prompt at all (#6139). */
+  confirmDwellMs?: number
 }
 
-const props = defineProps<Props>()
+const props = withDefaults(defineProps<Props>(), { confirmOnSpace: false, confirmDwellMs: 0 })
 const cancelFun = computed(() => typeof props.cancel === 'function' ? props.cancel : props.no)
 
 const dialogRef = ref<HTMLDialogElement>()
+const openedAt = ref(0)
 
 onMounted(() => {
+  openedAt.value = performance.now()
   dialogRef.value?.showModal()
 })
+
+const dwelling = () => performance.now() - openedAt.value < props.confirmDwellMs
+
+function handleEnter() {
+  if (dwelling()) return
+  handleYes()
+}
+
+/* Not `.prevent` in the template: without confirmOnSpace this prompt keeps the
+ * browser's own handling, where space activates whichever button has focus.
+ * With it, space is ours whether or not the dwell has elapsed -- swallowing it
+ * during the dwell is the whole point. */
+function handleSpace(event: KeyboardEvent) {
+  if (!props.confirmOnSpace) return
+  event.preventDefault()
+  if (dwelling()) return
+  handleYes()
+}
 
 function handleYes() {
   dialogRef.value?.close()
@@ -43,7 +71,12 @@ const format = (str: string) => {
 </script>
 
 <template>
-  <dialog ref="dialogRef" @cancel.prevent="handleCancel" @keydown.enter.prevent="handleYes">
+  <dialog
+    ref="dialogRef"
+    @cancel.prevent="handleCancel"
+    @keydown.enter.prevent="handleEnter"
+    @keydown.space="handleSpace"
+  >
     <button class="close-btn" @click.prevent="handleCancel" aria-label="Close">
       <font-awesome-icon icon="times" />
     </button>

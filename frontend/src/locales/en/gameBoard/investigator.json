@@ -4,6 +4,7 @@
     "endTurnShort": "End",
     "skipTriggers": "Skip Triggers",
     "skipAllTriggers": "Skip Triggers for All Investigators",
+    "skipObjectiveConfirm": "An Objective is available — skipping gives up the chance to advance. Skip anyway?",
     "devouredCards": "Devoured ({count})",
     "underneathCards": "Underneath ({count})",
     "freeAbilitiesUnavailable": "<strong>Free abilities unavailable</strong><br>Fast and free abilities can't be used during an immediate action."

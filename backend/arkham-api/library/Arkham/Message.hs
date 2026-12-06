@@ -1279,6 +1279,12 @@ data Message
   | LoadScenario ScenarioOptions
   | RestartScenario
   | SkippedWindow InvestigatorId
+  | {- | Log only: the seat declined a window that was offering an Objective, so
+    the act or agenda advance on the table went by. Nothing in the engine acts
+    on it -- it exists so the log says why the act did not advance, which is the
+    whole of #6139.
+    -}
+    SkippedObjective InvestigatorId
   | SufferTrauma InvestigatorId Int Int
   | SetTrauma InvestigatorId Int Int
   | CheckTrauma InvestigatorId

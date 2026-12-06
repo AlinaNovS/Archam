@@ -850,6 +850,13 @@ oneShot = \case
               $ ["investigator" ~> who, "source" ~> src, "blocker" ~> blockedBy]
               <> extra
           ]
+  -- A window declined while it was offering an Objective. Like 'AbilityPrevented'
+  -- this is a notice about something that did NOT happen: the act or agenda could
+  -- have advanced and did not, which otherwise leaves no trace at all and reads
+  -- from the board as the advance being unavailable (#6139).
+  SkippedObjective iid -> Just do
+    who <- investigatorRefFor iid
+    pure $ Just $ notice [ikeyPart "log.objectiveSkipped" ["investigator" ~> who]]
   -- A location turning face up. The ref is built AFTER the narrator runs on a
   -- still-unrevealed location, so it would draw its back; name it explicitly.
   RevealLocation _ lid -> Just do

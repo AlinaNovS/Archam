@@ -103,6 +103,7 @@ import {
 import { PENDING_DRAWS, pendingDraws, type PendingDraw } from '@/arkham/pendingDraws'
 import { customCardDef, isCustomCardCode } from '@/arkham/customCards'
 import * as Message from '@/arkham/types/Message'
+import type { AbilityType } from '@/arkham/types/Ability'
 import type { Phase } from '@/arkham/types/Phase'
 import { type Question } from '@/arkham/types/Question'
 import type { Source } from '@/arkham/types/Source'
@@ -1221,7 +1222,52 @@ watch(activePlayerId, (newActivePlayerId, oldActivePlayerId) => {
   playAudioFile('turnIndicator.ogg')
 })
 
-type SkipTriggerEntry = { playerId: string; choiceIdx: number; investigatorId: string }
+type SkipTriggerEntry = {
+  playerId: string
+  choiceIdx: number
+  investigatorId: string
+  objective: boolean
+}
+
+/* An Objective the player only gets this once: the act or agenda advance is on
+ * offer in a reaction window, and skipping the window takes it away. Confirmed
+ * rather than taken silently -- in #6139 one press of Skip All ate the same
+ * end-of-round objective three rounds running and the group could not advance
+ * the act.
+ *
+ * Only the reaction kind. Every act with an advanceCost publishes its clue
+ * spend as `Objective (FastAbility cost)` in every player window, and that one
+ * comes round again on the next window; confirming it would put a dialog in
+ * front of passing, all scenario long. */
+function isPerishableObjective(type: AbilityType): boolean {
+  switch (type.tag) {
+    case 'Objective':
+      return isReactionType(type.abilityType)
+    case 'DelayedAbility':
+      return isPerishableObjective(type.abilityType)
+    default:
+      return false
+  }
+}
+
+function isReactionType(type: AbilityType): boolean {
+  switch (type.tag) {
+    case 'ReactionAbility':
+    case 'ConstantReaction':
+    case 'CustomizationReaction':
+      return true
+    case 'DelayedAbility':
+      return isReactionType(type.abilityType)
+    default:
+      return false
+  }
+}
+
+function windowOffersObjective(g: Arkham.Game, pid: string) {
+  return ArkhamGame.choices(g, pid).some(
+    (c) => c.tag === Message.MessageType.ABILITY_LABEL && isPerishableObjective(c.ability.type),
+  )
+}
 
 function skipTriggerEntries(g: Arkham.Game): SkipTriggerEntry[] {
   const result: SkipTriggerEntry[] = []
@@ -1230,10 +1276,18 @@ function skipTriggerEntries(g: Arkham.Game): SkipTriggerEntry[] {
     const idx = cs.findIndex((c) => c.tag === Message.MessageType.SKIP_TRIGGERS_BUTTON)
     const choice = idx === -1 ? null : cs[idx]
     if (choice?.tag === Message.MessageType.SKIP_TRIGGERS_BUTTON) {
-      result.push({ playerId: pid, choiceIdx: idx, investigatorId: choice.investigatorId })
+      result.push({
+        playerId: pid,
+        choiceIdx: idx,
+        investigatorId: choice.investigatorId,
+        objective: windowOffersObjective(g, pid),
+      })
     }
   }
-  return result
+  // Chaff first: Skip All clears the ordinary windows before it reaches one
+  // worth stopping at, so the confirmation lands on the objective rather than
+  // on whichever seat the question map happened to list first.
+  return [...result.filter((e) => !e.objective), ...result.filter((e) => e.objective)]
 }
 
 function investigatorBelongsToPlayer(g: Arkham.Game, investigatorId: string, targetPlayerId: string) {
@@ -1574,15 +1628,50 @@ function playAudioFile(fileName: string) {
   audio.play().catch((error) => console.warn(`Unable to play audio file: ${fileName}`, error))
 }
 
+/* The deferred half of a skip the player has been asked to confirm, and the
+ * flag that remembers they already said yes for the Skip All run in flight --
+ * one press of the button is one decision, however many seats it covers. */
+const pendingSkipConfirm = ref<(() => void) | null>(null)
+const skipAllObjectiveConfirmed = ref(false)
+
+function confirmSkipObjective() {
+  const run = pendingSkipConfirm.value
+  pendingSkipConfirm.value = null
+  run?.()
+}
+
+function cancelSkipObjective() {
+  pendingSkipConfirm.value = null
+  // A cancelled Skip All stops where it stands: the seats still holding the
+  // objective keep their windows, so the advance is still there to take.
+  skipAllPending.value = new Set()
+  skipAllObjectiveConfirmed.value = false
+}
+
+/* Send this skip, or park it behind the confirmation first. */
+function sendSkipOrConfirm(entry: SkipTriggerEntry, viaSkipAll: boolean) {
+  const send = () => {
+    if (viaSkipAll) skipAllObjectiveConfirmed.value = true
+    sendSkipFor(entry.playerId, entry.choiceIdx)
+  }
+  if (!entry.objective || (viaSkipAll && skipAllObjectiveConfirmed.value)) {
+    send()
+    return
+  }
+  pendingSkipConfirm.value = send
+}
+
 function continueSkipAll() {
   if (skipAllPending.value.size === 0) return
   if (!game.value) return
+  if (pendingSkipConfirm.value) return
   const next = authorizedSkipTriggerEntries(game.value).find((e) => skipAllPending.value.has(e.playerId))
   if (!next) {
     skipAllPending.value = new Set()
+    skipAllObjectiveConfirmed.value = false
     return
   }
-  sendSkipFor(next.playerId, next.choiceIdx)
+  sendSkipOrConfirm(next, true)
 }
 
 function sendSkipFor(targetPlayerId: string, choiceIdx: number) {
@@ -1600,6 +1689,7 @@ function sendSkipFor(targetPlayerId: string, choiceIdx: number) {
 
 function skipAllTriggers() {
   if (!game.value || props.spectate) return
+  if (pendingSkipConfirm.value) return
   if (skipAllPending.value.size > 0) {
     if (!processing.value) continueSkipAll()
     return
@@ -1608,8 +1698,8 @@ function skipAllTriggers() {
   const entries = authorizedSkipTriggerEntries(game.value)
   if (entries.length === 0) return
   skipAllPending.value = new Set(entries.map((e) => e.playerId))
-  const first = entries[0]
-  sendSkipFor(first.playerId, first.choiceIdx)
+  skipAllObjectiveConfirmed.value = false
+  sendSkipOrConfirm(entries[0], true)
 }
 
 const { send, close, status: socketStatus } = useWebSocket(websocketUrl, {
@@ -2261,6 +2351,10 @@ const feedKonami = (rawKey: string): boolean => {
 // Keyboard Shortcuts
 const handleKeyPress = (event: KeyboardEvent) => {
   if (filingBug.value) return
+  /* Prompt neither stops propagation nor counts as a typing target, so without
+   * this the space that answers the confirmation also reaches the board
+   * underneath it and re-triggers the very skip it is guarding. */
+  if (pendingSkipConfirm.value) return
   if (isTypingTarget(event.target)) return
   if (event.altKey) return
   /* Ctrl/Cmd chords stay the browser's unless the active profile actually asked
@@ -2772,9 +2866,32 @@ function isStoryQuestion(question: Question | null | undefined): boolean {
   return inner?.tag === 'Read'
 }
 
+/* Every single-seat skip funnels through `choose`: the investigator row's Skip
+ * Triggers button, the skill test's own, and the continue key. Catching it here
+ * means one guard covers all three, rather than each caller remembering. */
+function skipWouldDiscardObjective(idx: number) {
+  const g = game.value
+  const pid = playerId.value
+  if (!g || !pid) return false
+  const choice = ArkhamGame.choices(g, pid)[idx]
+  if (choice?.tag !== Message.MessageType.SKIP_TRIGGERS_BUTTON) return false
+  return windowOffersObjective(g, pid)
+}
+
 // Callbacks
 async function choose(idx: number) {
   if (processing.value) return
+  if (pendingSkipConfirm.value) return
+  if (skipWouldDiscardObjective(idx)) {
+    // The deferred half is sendChoice, not choose: coming back through the
+    // guard would find the same objective still on offer and re-ask forever.
+    pendingSkipConfirm.value = () => sendChoice(idx)
+    return
+  }
+  sendChoice(idx)
+}
+
+function sendChoice(idx: number) {
   if (idx !== -1 && game.value && !props.spectate) {
     oldQuestion.value = game.value.question
     const questionVersion = game.value.scenarioSteps
@@ -3823,6 +3940,14 @@ onUnmounted(() => {
       "
       :yes="undoToStepConfirmed"
       :no="() => (confirmingUndoStep = null)"
+    />
+    <Prompt
+      v-if="pendingSkipConfirm"
+      :prompt="$t('investigator.skipObjectiveConfirm')"
+      confirm-on-space
+      :confirm-dwell-ms="SKIP_TRIGGERS_DWELL_MS"
+      :yes="confirmSkipObjective"
+      :no="cancelSkipObjective"
     />
     <Teleport to="body">
       <EntityBrowser
