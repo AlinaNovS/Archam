@@ -84,6 +84,9 @@ behaviors =
         )
       , ("screaming-haunt", defaultMonsterBehavior & #afterEngaged .~ screamingHaunt)
       , ("cacophonous-haunt", defaultMonsterBehavior & #afterEngaged .~ cacophonousHaunt)
+      , -- "You roll one fewer die while resolving tests." A Watcher follows its
+        -- investigator everywhere, so this is paid on every test they make.
+        ("whippoorwill", defaultMonsterBehavior & #poolDelta .~ \_ _ _ -> pure (-1))
       , -- the two Shrouded cards whose engaged face is not a monster at all
         ("weeping-haunt", becomes (`GainNamedCard` "Weeping Haunt"))
       , ("commanding-specter", becomes (`GainConditionMsg` "COMMANDING SPECTER"))

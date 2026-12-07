@@ -59,7 +59,7 @@ behaviors =
           , ("wrench", defaultAssetBehavior & #testDice .~ wrenchDice)
           , ("becky", testBonuses [OnAction AttackAction Strength 4])
           , ("grande-meres-knife", testBonuses [OnAction AttackAction Strength 2, WhileCasting 2])
-          , ("jennys-twin-45s", testBonuses [OnAction AttackAction Strength 3])
+          , ("jennys-twin-45s", jennysTwin45s)
           , ("magicians-cane", testBonuses [WhileCasting 2])
           ,
             ( "storm-of-spirits"
@@ -331,6 +331,27 @@ searchForIzzie =
             ]
         | not used
         , live > 0
+        ]
+
+{- | "You get +3 strength as part of an attack action. You may add one to the result
+of one die as part of an attack action." The second sentence is the 41 Derringer's,
+and takes its limit the same way: no round limit is printed, and one attack action is
+one opportunity, so it is the test that remembers it.
+-}
+jennysTwin45s :: AssetBehavior
+jennysTwin45s =
+  testBonuses [OnAction AttackAction Strength 3]
+    & #testOptions
+    .~ \cid _ ts ->
+      pure
+        [ Reaction
+            "jennys-twin-45s"
+            "Jenny's Twin 45s: add one to a die"
+            [MarkUsedInTest cid, AddToDie (SourceCard cid)]
+        | isAttackTest ts
+        , cid `elem` ts.chosenAssets
+        , cid `notElem` ts.usedInTest
+        , liveDiceCount ts > 0
         ]
 
 {- | "You may suffer one horror to reroll any number of dice." Once per roll rather

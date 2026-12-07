@@ -355,6 +355,14 @@ isSpellTest = \case
 isCastingTest :: TestState -> Bool
 isCastingTest ts = isJust ts.casting || isSpellTest ts.kind
 
+{- | Whether this test is the one an attack action makes, which "as part of an
+attack action" is printed against.
+-}
+isAttackTest :: TestState -> Bool
+isAttackTest ts = case ts.kind of
+  ActionTest AttackAction _ -> True
+  _ -> False
+
 {- | An "Action:" printed on a card: it spends an action like any other, is kept
 back when it could accomplish nothing or its cost cannot be paid, and resolves
 as the card's own effect.
@@ -475,6 +483,12 @@ data MonsterBehavior = MonsterBehavior
   over rather than closing in (The Watcher becomes a condition). Answering leaves
   the monster unengaged, so the replacement takes it off the board itself.
   -}
+  , poolDelta :: CardId -> InvestigatorId -> TestState -> GameM Int
+  {- ^ dice this monster adds to or takes from every pool rolled by whoever it is
+  engaged with, without being asked (the Whippoorwill's one fewer die). "You" on a
+  monster card is the investigator it is engaged with, so a copy standing ready in
+  the space takes nothing.
+  -}
   }
   deriving stock Generic
 
@@ -498,6 +512,7 @@ defaultMonsterBehavior =
     , afterDisengage = \_ _ -> pure []
     , holdsItsQuarry = False
     , insteadOfEngaging = \_ _ -> pure Nothing
+    , poolDelta = \_ _ _ -> pure 0
     }
 
 {- | A card that widens the reroll a focus paid for: the focus bought one die, and

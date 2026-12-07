@@ -115,13 +115,22 @@ testPool ts = do
     Just n -> max 0 (n + ts.bonusDice)
     Nothing -> max 1 (base + ts.modifier + assetDice + roundDice + ts.bonusDice + held)
 
--- | Dice the cards its owner holds add to or take from every pool, unasked.
+{- | Dice added to or taken from every pool, unasked: by the cards its owner holds,
+and by the monsters engaged with them -- "you" on a monster card is whoever it has
+closed with (the Whippoorwill's one fewer die), so a copy merely standing in the
+space takes nothing.
+-}
 poolDeltaFor :: TestState -> GameM Int
 poolDeltaFor ts = do
   i <- getInvestigator ts.investigator
-  sum <$> for [c | c <- i.assets, c `notElem` i.lockedAssets] \cid -> do
+  held <- for [c | c <- i.assets, c `notElem` i.lockedAssets] \cid -> do
     b <- assetBehavior cid
     b.poolDelta cid ts.investigator ts
+  ms <- engagedMonsters ts.investigator
+  closed <- for ms \m -> do
+    b <- monsterBehavior m.card
+    b.poolDelta m.card ts.investigator ts
+  pure (sum held + sum closed)
 
 {- | What the test asks for at the step it has reached. An option a card offers here
 owes the test a way back to this prompt, and the engine owes that rather than each

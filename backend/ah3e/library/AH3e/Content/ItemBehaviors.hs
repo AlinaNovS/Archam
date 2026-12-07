@@ -92,11 +92,6 @@ derringer =
         , liveDiceCount ts > 0
         ]
 
-isAttackTest :: TestState -> Bool
-isAttackTest ts = case ts.kind of
-  ActionTest AttackAction _ -> True
-  _ -> False
-
 luckyCigaretteCase :: AssetBehavior
 luckyCigaretteCase =
   defaultAssetBehavior
