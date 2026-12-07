@@ -1,14 +1,13 @@
 module Arkham.Asset.Assets.Stealth3 (stealth3) where
 
 import Arkham.Ability
+import Arkham.Action qualified as Action
 import Arkham.Asset.Cards qualified as Cards
 import Arkham.Asset.Import.Lifted
 import Arkham.Evade
 import Arkham.Helpers.Modifiers (ModifierType (..), maybeModified_)
 import Arkham.Helpers.SkillTest (getSkillTestSource, getSkillTestTarget)
-import Arkham.Matcher hiding (DuringTurn)
-import Arkham.SkillTestResult
-import Arkham.Window qualified as Window
+import Arkham.Matcher hiding (DuringTurn, EnemyEvaded)
 
 newtype Stealth3 = Stealth3 AssetAttrs
   deriving anyclass IsAsset
@@ -31,7 +30,9 @@ instance HasModifiersFor Stealth3 where
         maybeModified_ a eid do
           source <- MaybeT getSkillTestSource
           guard $ isAbilitySource a 1 source
-          pure [EnemyEvade (-2)]
+          -- "disengage with it but do not exhaust it" -- the standard evasion
+          -- does the disengage, this suppresses only the exhaust
+          pure [EnemyEvade (-2), DoNotExhaustEvaded]
       _ -> pure mempty
 
 instance RunMessage Stealth3 where
@@ -40,18 +41,12 @@ instance RunMessage Stealth3 where
       sid <- getRandom
       pushM $ setTarget attrs <$> mkChooseEvade sid iid (attrs.ability 1)
       pure a
-    AfterSkillTestEnds
-      (isAbilitySource attrs 1 -> True)
-      (ProxyTarget (EnemyTarget eid) _)
-      (SucceededBy {}) -> do
-        for_ attrs.controller \iid -> do
-          canDisengage <- iid <=~> InvestigatorCanDisengage
-          isYourTurn <- iid <=~> TurnInvestigator
-          checkWhen $ Window.EnemyEvaded iid eid
-          when isYourTurn $ turnModifier iid attrs eid (CannotEngage iid)
-          when canDisengage do
-            push $ DisengageEnemy iid eid
-            push $ EnemyCheckEngagement eid
-          checkAfter $ Window.EnemyEvaded iid eid
-        pure a
+    -- Resolved here, inside the skill test, rather than at AfterSkillTestEnds:
+    -- the evasion has to go through the standard EnemyEvaded cascade for the
+    -- SuccessfulEvadeEnemy windows to fire at all, and "I'll take that!" reads
+    -- the live skill test besides. #6166
+    Successful (Action.Evade, EnemyTarget eid) iid _ (isTarget attrs -> True) _ -> do
+      whenMatch iid TurnInvestigator $ turnModifier iid attrs eid (CannotEngage iid)
+      push $ EnemyEvaded iid eid
+      pure a
     _ -> Stealth3 <$> liftRunMessage msg attrs

@@ -1,12 +1,11 @@
 module Arkham.Asset.Assets.Stealth (stealth) where
 
 import Arkham.Ability
+import Arkham.Action qualified as Action
 import Arkham.Asset.Cards qualified as Cards
 import Arkham.Asset.Import.Lifted
-import Arkham.Matcher
+import Arkham.Matcher hiding (EnemyEvaded)
 import Arkham.Modifier
-import Arkham.SkillTestResult
-import Arkham.Window qualified as Window
 
 newtype Stealth = Stealth AssetAttrs
   deriving anyclass (IsAsset, HasModifiersFor)
@@ -25,18 +24,16 @@ instance RunMessage Stealth where
       chooseEvadeEnemyEdit sid iid (attrs.ability 1) (setTarget attrs)
       pure a
     ChosenEvadeEnemy sid source@(isSource attrs -> True) eid -> do
-      skillTestModifier sid source eid (EnemyEvade (-2))
+      -- "disengage with it but do not exhaust it" -- the standard evasion does
+      -- the disengage, DoNotExhaustEvaded suppresses only the exhaust
+      skillTestModifiers sid source eid [EnemyEvade (-2), DoNotExhaustEvaded]
       pure a
-    AfterSkillTestEnds
-      (isAbilitySource attrs 1 -> True)
-      (ProxyTarget (EnemyTarget eid) _)
-      (SucceededBy {}) -> do
-        for_ attrs.controller \iid -> do
-          whenMatch iid TurnInvestigator $ turnModifier iid attrs eid (CannotEngage iid)
-          checkWhen $ Window.EnemyEvaded iid eid
-          whenMatch iid InvestigatorCanDisengage do
-            disengageEnemy iid eid
-            enemyCheckEngagement eid
-          checkAfter $ Window.EnemyEvaded iid eid
-        pure a
+    -- Resolved here, inside the skill test, rather than at AfterSkillTestEnds:
+    -- the evasion has to go through the standard EnemyEvaded cascade for the
+    -- SuccessfulEvadeEnemy windows to fire at all, and "I'll take that!" reads
+    -- the live skill test besides. #6166
+    Successful (Action.Evade, EnemyTarget eid) iid _ (isTarget attrs -> True) _ -> do
+      whenMatch iid TurnInvestigator $ turnModifier iid attrs eid (CannotEngage iid)
+      push $ EnemyEvaded iid eid
+      pure a
     _ -> Stealth <$> liftRunMessage msg attrs
