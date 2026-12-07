@@ -148,3 +148,75 @@ settle self = replicateM_ 2 (gainResources self 0)
 
 `gainResources self 0` is a real `TakeResources` message, so the preload wrappers run
 regardless of the handler being a no-op. See `JoinTheCaravan1Spec`.
+
+## "`gameTest` never sets `investigatorEliminated`, so a spec that resigns and then resolves an ability passes against code that drops the ability entirely"
+
+`Resign` does not set the flag. `Investigator/Runner.hs:1129-1135` is
+`Msg.InvestigatorResigned iid -> pushAll [InvestigatorWhenEliminated (toSource a) iid (Just $ Do msg)]`,
+and the comment on the next case says it: **`InvestigatorWhenEliminated` is handled by
+the scenario.** In a `gameTest` there is no scenario to handle it, so
+`investigatorEliminated` stays `False` for the whole spec while `investigatorResigned`
+becomes `True`. In a real game `InvestigatorEliminated` runs first, which is why a
+mid-resign investigator reads `resigned=false, defeated=false, eliminated=true`.
+
+Those are **different states**, and the `ActiveCost` family keys on the second one. That
+made the gap invisible: `tests/Arkham/Asset/Assets/EmbezzledTreasureSpec.hs` already does
+`run $ Resign (toId self)` and then `useForcedAbility` + `resolveAmounts`, and it passed
+throughout the regression in which `PayCostFinished` dropped `UseCardAbility` for any
+eliminated payer — a deterministic break of all 39 acts and agendas carrying
+`AllUndefeatedInvestigatorsResigned` (#6152, eight reports, several recording
+`NoResolution` and losing resolution XP). A green suite said nothing, because no spec
+ever reached the state.
+
+**How to apply:** a spec covering elimination-timing behaviour must
+
+1. use `scenarioTest` (or `scenarioTestWith`), not `gameTest` — only a real scenario
+   entity handles `InvestigatorWhenEliminated`; and
+2. assert the precondition before resolving anything:
+   `field InvestigatorIsEliminated (toId self) \`shouldReturn\` True`.
+
+Without (2) the spec silently stops covering the bug the day the resign chain is
+reordered. Example:
+`tests/Arkham/Act/Cards/TheDunwichLegacy/TheHouseAlwaysWins/AllInSpec.hs`, which resigns,
+asserts the flag, resolves the Objective, and checks the act reached `Sequence 3 B`.
+
+**And writing it needed a second fix, in the harness itself — the same unwrapping gap.**
+`isForcedAbilityLabel` (`tests/TestImport/New.hs`) matched `ForcedAbility` *directly*:
+
+```haskell
+AbilityLabel {ability} -> case abilityType ability of
+  ForcedAbility {} -> True
+  _ -> False
+```
+
+An act's printed Objective is `Objective (ForcedAbility …)`, so the predicate saw none of
+them and `useForcedAbility` / `resolveForcedAbility` / `useForcedAbilityAcrossQuestions`
+all failed with *"expected a forced ability in: [AbilityLabel …]"* — the ability printed
+right there in the error, with the correct criteria and window. Production gets this right
+(`Helpers/Ability.hs` `isForcedAbilityType`: `Objective aType -> isForcedAbilityType … aType`);
+the harness copy was behind the engine. It now unwraps `Objective`, `DelayedAbility` and
+`ForcedWhen`, and admits `ForcedAbilityWithCost` / `SilentForcedAbility`.
+
+It stays deliberately narrower than production: it cannot re-check `ForcedWhen`'s criterion
+(the predicate is pure, and an ability only reaches an offered list once its criteria have
+passed), and it omits the four types production admits for forced *precedence* rather than
+printed text — `Haunted`, `Cosmos`, `CustomKeywordAbility`, `CustomizationReaction`. Mind
+that when widening it further: `find` takes the FIRST match, so a window offering several
+abilities can start resolving a different one. The three pre-existing callers
+(`FrozenSpringSpec`, `OvergrownRuinsSpec`, `FalseStepV1Spec`) each match a bare
+`ForcedAbility` with nothing newly-matched ahead of it, so they were unaffected.
+
+Generalise it: **any guard keyed on an elimination flag is untested by default.** Same
+shape as the `gameMode = That scenario'` note in
+[[project_inresolution_guard_fails_open_at_endofscenario]] — the harness cannot reach the
+campaign/elimination state the guard reads. Related:
+[[project_a_forced_window_never_offers_a_skip_button]] (the other half of #6152's
+investigation: a forced Objective is unskippable by construction, so a missing skip button
+is not the cause).
+
+Build plumbing, while you are adding the file: `arkham-api.cabal` is **hpack-generated**
+and its `other-modules` list is enumerated, so a new spec module fails the build with
+`[GHC-32850] [-Wmissing-home-modules]` until the cabal file is regenerated. `touch
+package.yaml` and let stack's bundled hpack rerun — a locally installed `hpack` may be
+older than the one that generated the file and will refuse. Touching mid-write also only
+captures the files that exist at that moment, so touch again after the last new spec.
