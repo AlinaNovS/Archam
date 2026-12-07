@@ -109,8 +109,8 @@ downtown =
           )
         ,
           ( "La Bella Luna"
-          , "On a mad impulse, you bet it all on black. Gain $3. Peter Clover pulls you into a back room for a \"friendly chat\" and you try to explain that you're not cheating (observation). If you pass, you smooth everything over. If you fail, his associates have a less-friendly chat with you; suffer two damage."
-          , Seq [money 3, Test Observation 0 NoEffect (damage 2)]
+          , "On a mad impulse, you bet it all on black. Gain $3. Peter Clover pulls you into a back room for a \"friendly chat\" and you try to explain that you're not cheating (influence). If you pass, you smooth everything over. If you fail, his associates have a less-friendly chat with you; suffer two damage."
+          , Seq [money 3, Test Influence 0 NoEffect (damage 2)]
           )
         ]
       )
