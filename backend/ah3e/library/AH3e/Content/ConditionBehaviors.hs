@@ -225,6 +225,17 @@ wantedBehavior code =
           owned <- uses #assets (maybe False ((== iid) . (.owner)) . Map.lookup cid)
           pure (if flipped && owned then -1 else 0)
 
+{- | What a WANTED card already showing its back owes at a reckoning. RATTLED is
+the one back that stays on the table, and 'revealedReckoning' is its line. Every
+other back discards itself as it resolves, so a flipped card still here was
+turned over without its reveal ever being paid, and owes that instead -- the debt
+a table carries from before 'flipCondition' resolved the back (#6130).
+-}
+flippedWantedOwes :: CardCode -> Maybe Effect
+flippedWantedOwes code = case revealedReckoning code of
+  Just e -> Just e
+  Nothing -> revealedSide code
+
 {- | Front: the law closing in -- test influence each reckoning, shake them off
 on a two or better, and flip on a failure. What the back does it does on the
 flip, through 'revealedSide', so the only back with a reckoning of its own is
@@ -236,7 +247,7 @@ wantedReckoning ctx = for_ (sourceCard ctx) \cid -> do
   flipped <- maybe False (.flipped) <$> uses #assets (Map.lookup cid)
   code <- cardCode cid
   if flipped
-    then for_ (revealedReckoning code) (push . ResolveEffect ctx)
+    then for_ (flippedWantedOwes code) (push . ResolveEffect ctx)
     else
       push
         ( ResolveEffect
