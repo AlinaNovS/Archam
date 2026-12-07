@@ -200,13 +200,17 @@ instance RunMessage TheDoomOfArkhamPartII where
       playerCount <- getPlayerCount
       increaseCthulhuRage (if playerCount <= 2 then 2 else 1)
 
-      -- "Increase the flood level of each location listed under 'Flooded
-      -- Neighborhoods'." Part I recorded the card codes, but Rivertown comes back
-      -- Ruined here, so the entries are matched on title rather than code.
+      doStep 3 Setup
+      doStep 1 Setup
+    {- "Increase the flood level of each location listed under 'Flooded
+    Neighborhoods'." Deferred a step because the setup body only /queues/ the
+    placements, so nothing it placed can be queried back out of the game yet. Part I
+    recorded the card codes, but Rivertown comes back Ruined here, so the entries are
+    matched on title rather than code. -}
+    DoStep 3 Setup -> do
       floodedTitles <- map (nameTitle . toName) . mapMaybe lookupCardDef <$> getFloodedNeighborhoods
       for_ floodedTitles \title -> selectEach (LocationWithTitle title) increaseFloodLevel
-
-      doStep 1 Setup
+      pure s
     DoStep 1 Setup -> do
       -- "If the investigators stood together", the three allies join them; on the
       -- ritual route they wait out of play until Banish Him! hands them out.
