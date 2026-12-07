@@ -20,6 +20,9 @@ const shown = computed(() =>
   !isBroken(src.value) ? src.value : fallback.value && !isBroken(fallback.value) ? fallback.value : null,
 )
 const inTest = computed(() => (g.value.test?.chosenAssets ?? []).includes(props.cid))
+const flip = () => void ctx.debugAction('DebugFlipCard', props.cid)
+// for a card whose flip was recorded without the effect its new side owed
+const reveal = () => void ctx.debugAction('DebugRevealCard', props.cid)
 </script>
 
 <template>
@@ -32,6 +35,16 @@ const inTest = computed(() => (g.value.test?.chosenAssets ?? []).includes(props.
   >
     <img v-if="shown" :src="shown" :alt="name" @error="markBroken(shown)" /><span class="asset-name">{{ name }}</span
     ><span v-if="inTest" class="in-test-tag">In test</span>
+    <div v-if="ctx.dbgOn.value" class="asset-dbg" @click.stop>
+      <button :title="`Flip ${name}`" @click.stop="flip">&#x21c5;</button>
+      <button
+        :disabled="!a.flipped"
+        :title="`Re-resolve the side ${name} is showing`"
+        @click.stop="reveal"
+      >
+        &#x21bb;
+      </button>
+    </div>
     <div v-if="a.damage || a.horror" class="asset-badges">
       <Tok v-if="a.damage" name="damage" :count="a.damage" :title="`${a.damage} damage`" :size="26" />
       <Tok v-if="a.horror" name="horror" :count="a.horror" :title="`${a.horror} horror`" :size="26" />

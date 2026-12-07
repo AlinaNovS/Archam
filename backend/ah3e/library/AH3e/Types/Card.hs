@@ -208,15 +208,25 @@ data CardDef = CardDef
 
 {- | A card's art path under @img/ah3e/cards@, without the @b@ back suffix or the
 extension. A card is filed under its own code, except headlines, which the box
-numbers 1-32 rather than naming.
+numbers 1-32 rather than naming, and the monsters that are a condition's back.
 -}
 cardArtPath :: CardDef -> Text
-cardArtPath d = cardArtDir d.kind <> "/" <> stem
+cardArtPath d = fromMaybe (cardArtDir d.kind <> "/" <> stem) (conditionBackArt d.code)
  where
   CardCode code = d.code
   stem = case d.kind of
     HeadlineCard h -> (if h.number < 10 then "00" else if h.number < 100 then "0" else "") <> tshow h.number
     _ -> code
+
+{- | The monsters that are not cards of their own but the back of a condition
+card, so their art is filed with that condition. Each has the one face: the
+viewer falls back to it for the engaged and exhausted sides, which have no file.
+-}
+conditionBackArt :: CardCode -> Maybe Text
+conditionBackArt = \case
+  "vengeful-pursuer" -> Just "conditions/wanted-vengeful-pursuerb"
+  "grim-spectre" -> Just "conditions/dark-pact-grim-spectreb"
+  _ -> Nothing
 
 data StartingPossession
   = StartingCard CardCode

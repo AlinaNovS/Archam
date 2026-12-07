@@ -2830,6 +2830,8 @@ runDebug = \case
   DebugDiscardCard cid -> discardAsset cid
   DebugAddToCodex n -> push (AddArchiveToCodex n)
   DebugResolveEffect iid eff -> push (ResolveEffect (EffectCtx iid SourceDebug Nothing) eff)
+  DebugFlipCard cid -> debugCardEffect cid (Custom "flip-condition")
+  DebugRevealCard cid -> debugCardEffect cid (Custom "reveal-condition")
   DebugDrawMythos iid tok -> do
     pid <- playerOf iid
     push (ResolveMythosToken pid tok)
@@ -2851,3 +2853,11 @@ runDebug = \case
     when present $ push (DefeatMonster mid SourceDebug)
   DebugSetDice values -> #test . _Just . #dice .= [Die v False | v <- values]
   DebugSetAddedSuccesses n -> #test . _Just . #addedSuccesses .= n
+
+{- | A debug effect the card itself must look to have caused, so that a "discard
+this card" inside it finds the card and the owner is the one it happens to.
+-}
+debugCardEffect :: CardId -> Effect -> GameM ()
+debugCardEffect cid eff = do
+  ma <- uses #assets (Map.lookup cid)
+  for_ ma \a -> push (ResolveEffect (EffectCtx a.owner (SourceCard cid) Nothing) eff)

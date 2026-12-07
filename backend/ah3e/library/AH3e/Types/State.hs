@@ -376,5 +376,11 @@ data DebugAction
   | DebugSetDice [Int]
   | -- | successes added to the test in progress, on top of what the dice say
     DebugSetAddedSuccesses Int
+  | -- | turn a two-sided card over the way its own flip does, reveal effect and all
+    DebugFlipCard CardId
+  | {- | pay what the side already showing owed when it was revealed, without
+    turning the card over: the repair for a flip recorded without its effect
+    -}
+    DebugRevealCard CardId
   deriving stock (Show, Eq, Generic)
   deriving anyclass (ToJSON, FromJSON)

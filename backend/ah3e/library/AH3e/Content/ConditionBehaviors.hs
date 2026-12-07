@@ -74,6 +74,7 @@ behaviors =
           , ("tainted-forget", taintedForget)
           , ("tainted-discard-focus", taintedDiscardFocus)
           , ("flip-condition", flipCondition)
+          , ("reveal-condition", resolveRevealedSide)
           , ("discard-condition", discardCondition)
           , ("pact-of-sacrifice", pactOfSacrifice)
           , ("an-alliance-of-evil", allianceOfEvil)
@@ -149,7 +150,7 @@ drivenExtraAction ctx = do
 discardSelf :: Effect
 discardSelf = Custom "discard-condition"
 
--- | What the exhausted side of a dark pact does the moment it is revealed.
+-- | What a condition's other side does the moment it is revealed.
 revealedSide :: CardCode -> Maybe Effect
 revealedSide = \case
   "dark-pact-virulent-plague" -> Just (Custom "virulent-plague")
@@ -184,6 +185,14 @@ revealedSide = \case
   "dark-pact-pact-of-sacrifice" -> Just (Custom "pact-of-sacrifice")
   "dark-pact-an-alliance-of-evil" -> Just (Custom "an-alliance-of-evil")
   "dark-pact-forbidden-knowledge" -> Just (Custom "forbidden-knowledge")
+  -- the WANTED backs, read off the card the reckoning has just turned over.
+  -- RATTLED is left out on purpose: its back is a standing die penalty rather
+  -- than a when-revealed effect, and clears at the next reckoning instead.
+  "wanted-beaten" -> Just (Seq [SufferDamage (N 2), discardSelf])
+  "wanted-detained" -> Just (Seq [BecomeDelayed, discardSelf])
+  "wanted-disarmed" -> Just (Custom "wanted-disarm")
+  "wanted-shaken-down" -> Just (Custom "wanted-shake-down")
+  "wanted-vengeful-pursuer" -> Just (Custom "wanted-vengeful-pursuer")
   _ -> Nothing
 
 -- | The reckoning of a revealed side, for a card that keeps playing once flipped.
@@ -192,11 +201,6 @@ revealedReckoning = \case
   -- RATTLED stays in play for one die, and clears itself at the next reckoning
   "wanted-rattled" -> Just discardSelf
   _ -> Nothing
-
-{- | A WANTED card. Face up it is the law closing in -- an influence test each
-reckoning, passed well enough to shake them off or failed into whatever the back
-has waiting. Its reckoning fires from whichever side is showing.
--}
 
 {- | The traits WANTED keeps you out of: every faction's reputation talent. A new
 faction's reputation needs adding here as well as to its own cards.
@@ -221,32 +225,24 @@ wantedBehavior code =
           owned <- uses #assets (maybe False ((== iid) . (.owner)) . Map.lookup cid)
           pure (if flipped && owned then -1 else 0)
 
-{- | Front: test influence, shake them off on a two or better, and flip on a
-failure. Back: whatever they did to you when they caught up.
+{- | Front: the law closing in -- test influence each reckoning, shake them off
+on a two or better, and flip on a failure. What the back does it does on the
+flip, through 'revealedSide', so the only back with a reckoning of its own is
+RATTLED, which this branch clears. Reading the side before the test is what
+keeps that from firing in the phase the card was flipped.
 -}
 wantedReckoning :: EffectCtx -> GameM ()
 wantedReckoning ctx = for_ (sourceCard ctx) \cid -> do
   flipped <- maybe False (.flipped) <$> uses #assets (Map.lookup cid)
   code <- cardCode cid
   if flipped
-    then for_ (caughtUp code) \eff -> push (ResolveEffect ctx eff)
+    then for_ (revealedReckoning code) (push . ResolveEffect ctx)
     else
       push
         ( ResolveEffect
             ctx
             (Test Influence 0 (ByResult [((2, Nothing), discardSelf)]) (Custom "flip-condition"))
         )
-
--- | The back of each WANTED card, read the moment the reckoning turns it over.
-caughtUp :: CardCode -> Maybe Effect
-caughtUp = \case
-  "wanted-beaten" -> Just (Seq [SufferDamage (N 2), discardSelf])
-  "wanted-detained" -> Just (Seq [BecomeDelayed, discardSelf])
-  "wanted-disarmed" -> Just (Custom "wanted-disarm")
-  "wanted-shaken-down" -> Just (Custom "wanted-shake-down")
-  "wanted-vengeful-pursuer" -> Just (Custom "wanted-vengeful-pursuer")
-  -- RATTLED is the one that lingers; its own reckoning discards it
-  _ -> Nothing
 
 -- | "You discard one non-curio weapon."
 disarm :: EffectCtx -> GameM ()
@@ -282,8 +278,10 @@ vengefulPursuer ctx = do
     Nothing -> push (ResolveEffect ctx discardSelf)
     Just sid -> do
       cid <- newCard "vengeful-pursuer"
+      -- placed already engaged, so the spawn does not ask the table who it takes:
+      -- the card says it engages you. The engage behind it fires the reactions.
       pushAll
-        [ PlaceMonster cid sid Ready
+        [ PlaceMonster cid sid (Engaged [ctx.investigator])
         , EngageMonster ctx.investigator cid
         , ResolveEffect ctx discardSelf
         ]
@@ -313,6 +311,14 @@ darkPactReckoning ctx = for_ (sourceCard ctx) \cid -> do
 flipCondition :: EffectCtx -> GameM ()
 flipCondition ctx = for_ (sourceCard ctx) \cid -> do
   assetL cid . #flipped %= not
+  resolveRevealedSide ctx
+
+{- | What the side now showing owed when it was revealed. Normally reached
+through 'flipCondition'; on its own it is the debug repair for a card whose flip
+was recorded without its effect.
+-}
+resolveRevealedSide :: EffectCtx -> GameM ()
+resolveRevealedSide ctx = for_ (sourceCard ctx) \cid -> do
   a <- use (assetL cid)
   code <- cardCode cid
   when a.flipped $ for_ (revealedSide code) (push . ResolveEffect ctx)
@@ -510,7 +516,7 @@ grimSpectre ctx = do
     Just sid -> do
       cid <- newCard "grim-spectre"
       pushAll
-        [ PlaceMonster cid sid Ready
+        [ PlaceMonster cid sid (Engaged [ctx.investigator])
         , SetMonsterPrey cid ctx.investigator
         , EngageMonster ctx.investigator cid
         , ResolveEffect ctx discardSelf
