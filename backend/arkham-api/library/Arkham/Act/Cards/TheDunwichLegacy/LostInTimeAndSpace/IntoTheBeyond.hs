@@ -34,10 +34,12 @@ instance RunMessage IntoTheBeyond where
       advanceActDeck attrs
       pure a
     DiscardedTopOfEncounterDeck iid cards _ target | isTarget attrs target -> do
-      let locationCards = map toCard $ filterLocations cards
-      focusCards locationCards do
-        chooseTargetM iid locationCards \card -> do
-          unfocusCards
-          push $ ResolveRevelation iid card
+      let locationCards = filterLocations cards
+      focusCards (map toCard cards) do
+        chooseOneM iid do
+          when (null locationCards) $ labeledI "noLocationsFound" unfocusCards
+          targets locationCards \location -> do
+            unfocusCards
+            push $ ResolveRevelation iid (toCard location)
       pure a
     _ -> IntoTheBeyond <$> liftRunMessage msg attrs

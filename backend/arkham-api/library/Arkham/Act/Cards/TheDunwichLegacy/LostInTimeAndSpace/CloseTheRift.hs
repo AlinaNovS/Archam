@@ -35,7 +35,11 @@ instance RunMessage CloseTheRift where
       pure a
     DiscardedTopOfEncounterDeck iid cards _ (isTarget attrs -> True) -> do
       let locationCards = filterLocations cards
-      focusCards locationCards do
-        chooseTargetM iid locationCards (drawCard iid)
+      focusCards (map toCard cards) do
+        chooseOneM iid do
+          when (null locationCards) $ labeledI "noLocationsFound" unfocusCards
+          targets locationCards \location -> do
+            unfocusCards
+            push $ ResolveRevelation iid (toCard location)
       pure a
     _ -> CloseTheRift <$> liftRunMessage msg attrs
