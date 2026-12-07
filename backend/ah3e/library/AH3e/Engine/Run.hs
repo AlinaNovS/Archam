@@ -673,12 +673,18 @@ dispatch msg = case msg of
           free <- filterM (fmap null . engagedMonsters . (.id)) here
           pure [i.id | i <- free, i.id /= ms.investigator]
         else pure []
-    unless (null riders) $ pushEnd (OfferRide riders sid)
-    board <- use #board
     investigatorL ms.investigator . #space ?= sid
     moveEngagedWatchers ms.investigator sid
     engaged <- enterWith ms sid
-    unless engaged $ case borderHazard from sid board of
+    {- The passengers ride along with the step that is leaving, so they must land
+    before the next one is offered: deferred to the end of the move they would be
+    asked to follow a truck that had already driven the rest of the way. -}
+    pushAll
+      $ [OfferRide riders sid | not (null riders)]
+      <> [ContinueMoveStep ms from sid | not engaged]
+  ContinueMoveStep ms from sid -> do
+    board <- use #board
+    case borderHazard from sid board of
       Just hz | canContinue ms -> hazardPrompt ms hz
       _ -> push (MoveStep ms)
   UseTravelRoute ms sid -> do

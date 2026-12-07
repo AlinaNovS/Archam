@@ -132,6 +132,10 @@ data Message
   | FinishTest
   | MoveStep MoveState
   | MoveInvestigator MoveState SpaceId
+  | {- | the rest of one move step -- its border hazard, then the step after it --
+    held back so anyone riding along lands before the next step is offered
+    -}
+    ContinueMoveStep MoveState SpaceId SpaceId
   | UseTravelRoute MoveState SpaceId
   | MoveDirectly InvestigatorId SpaceId
   | {- | offer each of these investigators, one at a time, a ride to that space
