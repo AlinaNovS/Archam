@@ -395,6 +395,15 @@ ALL_LANG_PATTERN="img/arkham/($(IFS='|'; printf '%s' "${ALL_LANGS[*]}")/)"
 # Never fetched: dev-server-written custom card art, local-only and never synced.
 CUSTOM_PATTERN='img/custom/'
 
+# Never fetched either: screenshots users attached to bug reports. Uploads land
+# in the same public bucket under img/reports/<user>/, so a plain "img/" listing
+# sweeps up every reporter's attachments -- other people's data, tens of
+# thousands of keys, and nothing the frontend build needs.
+REPORTS_PATTERN='img/reports/'
+
+# One alternation for every prefix that lives in the bucket but is not an asset.
+PRIVATE_PATTERN="$CUSTOM_PATTERN|$REPORTS_PATTERN"
+
 printf '\n%s=== %s ===%s\n\n' "$_BOLD" \
   "$(case "$1" in
     cards)             echo 'Fetching English card images' ;;
@@ -420,16 +429,16 @@ case "$1" in
     _sync_prefix "img/arkham/homebrew/" -E 'img/arkham/homebrew/[^/]+/cards/'
     ;;
   en)
-    _sync_prefix "img/" -vE "$ALL_LANG_PATTERN|$CUSTOM_PATTERN"
+    _sync_prefix "img/" -vE "$ALL_LANG_PATTERN|$PRIVATE_PATTERN"
     ;;
   en+fr|en+es|en+ita|en+ko|en+zh)
-    _sync_prefix "img/" -vE "$(_other_langs_pattern "${1#en+}")|$CUSTOM_PATTERN"
+    _sync_prefix "img/" -vE "$(_other_langs_pattern "${1#en+}")|$PRIVATE_PATTERN"
     ;;
   fr|es|ita|ko|zh)
     _sync_prefix "img/arkham/$1/"
     ;;
   all)
-    _sync_prefix "img/" -vE "$CUSTOM_PATTERN"
+    _sync_prefix "img/" -vE "$PRIVATE_PATTERN"
     ;;
   3ed)
     _sync_prefix "img/ah3e/"

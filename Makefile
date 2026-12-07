@@ -269,7 +269,7 @@ CARD_EXCLUDES = --exclude "img/arkham/cards/*" --include "img/arkham/cards/back_
 IMAGE_CACHE_CONTROL = public, max-age=604800
 
 sync-images: watermark-cards
-	cd frontend/public && aws s3 sync . s3://arkham-horror-assets --exclude "*.DS_Store" --exclude "img/custom/*" --cache-control "$(IMAGE_CACHE_CONTROL)" $(CARD_EXCLUDES)
+	cd frontend/public && aws s3 sync . s3://arkham-horror-assets --exclude "*.DS_Store" --exclude "img/custom/*" --exclude "img/reports/*" --cache-control "$(IMAGE_CACHE_CONTROL)" $(CARD_EXCLUDES)
 	aws s3 sync frontend/.watermarked/img/arkham s3://arkham-horror-assets/img/arkham --exclude "*.DS_Store" --exclude ".build-settings" --cache-control "$(IMAGE_CACHE_CONTROL)"
 	cd frontend/public && aws s3 sync . s3://arkham-horror-originals --exclude "*" \
 		--include "img/arkham/cards/*" --include "img/arkham/es/cards/*" \

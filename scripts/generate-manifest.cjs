@@ -37,8 +37,13 @@ function generate(app) {
   const outputFile = path.join(__dirname, '..', app, 'image-manifest.json');
 
   // Directories under img/ that are never synced to the CDN. img/custom holds
-  // custom card art written by the dev server; it is local-only and gitignored.
-  const excluded = new Set([path.join(imgDir, 'custom')]);
+  // custom card art written by the dev server; img/reports holds screenshots
+  // attached to bug reports. Both are written at runtime, local-only and
+  // gitignored, so neither belongs in the fetchable asset list.
+  const excluded = new Set([
+    path.join(imgDir, 'custom'),
+    path.join(imgDir, 'reports'),
+  ]);
 
   // Walk all files under img/ and group by their immediate parent directory.
   // This covers both gitignored assets (cards, portraits, …) and git-tracked
