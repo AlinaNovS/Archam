@@ -35,6 +35,7 @@ import AH3e.Types.Card
 import AH3e.Types.Ids
 import AH3e.Types.State
 import Data.Map.Strict qualified as Map
+import Data.Text qualified as T
 
 currentTest :: GameM TestState
 currentTest = fromJustNote "no test in progress" <$> use #test
@@ -161,10 +162,15 @@ testPrompt = do
                  , cid `notElem` map (\(c, _, _) -> c) usable
                  ]
       fromCards <- poolOptionsFor ts
+      {- A card answers the test at 'ManipulateDice' (490.4d), so nothing on this
+      prompt says Wither or Stray Cat is there at all, and a card that is not
+      listed reads as a card that cannot be used. They are named on the button
+      that rolls instead, which is the step they are waiting behind. -}
+      later <- testOptionsFor ts
       chooseFor
         iid
         ("Roll " <> tshow pool <> " dice")
-        ( Choice (DoneLabel "Roll dice") [RollDice]
+        ( Choice (afterRoll later (DoneLabel "Roll dice")) [RollDice]
             : toggles
               <> [Choice (TextLabel r.label) (r.messages <> [ContinueTest]) | r <- fromCards]
         )
@@ -194,6 +200,14 @@ testPrompt = do
               <> [Choice (TextLabel r.label) (r.messages <> [ContinueTest]) | r <- fromCards]
         )
     TestResolved -> pure ()
+
+{- | What the dice are still waiting for: an option a card will offer once they are
+down, said on the button that rolls them so that the card does not look spent.
+-}
+afterRoll :: [Reaction] -> Label -> Label
+afterRoll rs = case [r.label | r <- rs] of
+  [] -> id
+  labels -> flip NotedLabel ("Once the dice are down you can still use: " <> T.intercalate "; " labels)
 
 toggleTestAsset :: CardId -> GameM ()
 toggleTestAsset cid = do
