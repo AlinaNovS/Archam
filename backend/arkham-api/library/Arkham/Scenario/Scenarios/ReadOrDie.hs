@@ -209,8 +209,11 @@ instance RunMessage ReadOrDie where
             reveal quad
             for_ quadInvestigators \iid -> moveTo_ attrs iid quad
 
-      tomes <- shuffle =<< traverse (setFacedown True) =<< use (attrsL . setAsideCardsL)
-      attrsL . setAsideCardsL .= []
+      -- Vincent Lee's set-aside On the Mend copies share this pile (#6160).
+      (tomeCards, otherSetAside) <-
+        partition (`cardMatch` nonWeaknessTomeAsset) <$> use (attrsL . setAsideCardsL)
+      tomes <- shuffle =<< traverse (setFacedown True) tomeCards
+      attrsL . setAsideCardsL .= otherSetAside
       unless (null tomes) do
         -- These locations have only been queued for placement, so connection
         -- based distance queries cannot see them yet. Use the printed layout to
