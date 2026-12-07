@@ -384,7 +384,7 @@ cards =
       ["Deep One"]
       0
       MostDoomSpace
-      (Lurker (Seq [RemoveDoomFrom SourceSpace (N 1), PlaceDoomAt ScenarioSheet (N 1)]))
+      (Lurker (MoveDoomToSheet SourceSpace (N 1)))
       (3, 0)
       (-1, -1)
       (1, 2)
@@ -501,7 +501,7 @@ cards =
       ["Aberration"]
       0
       MostDoomSpace
-      (Lurker (Seq [RemoveDoomFrom SourceSpace (N 1), PlaceDoomAt ScenarioSheet (N 1)]))
+      (Lurker (MoveDoomToSheet SourceSpace (N 1)))
       (2, 1)
       (-2, -1)
       (2, 2)
@@ -813,7 +813,7 @@ cards =
       ["Moon-Beast"]
       0
       UnstableSpace
-      (Lurker (Seq [RemoveDoomFrom SourceSpace (N 1), PlaceDoomAt ScenarioSheet (N 1)]))
+      (Lurker (MoveDoomToSheet SourceSpace (N 1)))
       (4, 0)
       (-1, -1)
       (1, 2)

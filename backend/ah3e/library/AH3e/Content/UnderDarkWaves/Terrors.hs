@@ -66,7 +66,7 @@ feedingFrenzy =
         , Seq
             [ orElse
                 "Move one doom to the scenario sheet"
-                (Seq [RemoveDoomFrom YourSpace (N 1), DoomOnSheet (N 1)])
+                (MoveDoomToSheet YourSpace (N 1))
                 "Gain a DARK PACT"
                 (Pay (CostCondition "DARK PACT") NoEffect)
             , calm

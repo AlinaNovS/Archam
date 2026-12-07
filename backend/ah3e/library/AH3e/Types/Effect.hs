@@ -166,6 +166,10 @@ data Effect
   | -- | discard one marker of that colour from each space named, face up for choice
     RemoveMarkerAt Where Text
   | PlaceDoomAt Where Amount
+  | {- | "move one doom from this space to the scenario sheet": one effect and not
+    two, so a space with no doom to give up sends the sheet nothing
+    -}
+    MoveDoomToSheet Where Amount
   | SpreadDoomOnce
   | SpawnOneClue
   | SpawnMonster

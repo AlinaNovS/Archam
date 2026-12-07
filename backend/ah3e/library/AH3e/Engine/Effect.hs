@@ -131,6 +131,20 @@ resolveEffect ctx eff0 = do
           s <- getSpace sid
           spaceL sid . #markers %= dropFirstMarker (== m)
           logText ("A " <> colour <> " marker is discarded from " <> s.name)
+    {- a move needs doom to move: a space with none is no candidate at all, so the
+    sheet is sent nothing -}
+    MoveDoomToSheet w a ->
+      withSpaceWhere
+        ctx
+        w
+        (fmap ((>= amt a) . (.doom)) . getSpace)
+        "choose a space to move doom from"
+        (\w' -> MoveDoomToSheet w' a)
+        \sid ->
+          [ RemoveDoom sid (amt a)
+          , PlaceDoomOnSheet (amt a)
+          , CheckReactions (AfterDoomRemoved iid (amt a)) []
+          ]
     PlaceDoomAt ScenarioSheet a -> push (PlaceDoomOnSheet (amt a))
     PlaceDoomAt EachSpaceInYourNeighborhood a -> do
       spaces <- yourNeighborhoodSpaces iid
@@ -243,6 +257,7 @@ fixCounts ctx = \case
   RecoverBoth r a b -> RecoverBoth r <$> f a <*> f b
   RemoveDoomFrom w a -> RemoveDoomFrom w <$> f a
   PlaceDoomAt w a -> PlaceDoomAt w <$> f a
+  MoveDoomToSheet w a -> MoveDoomToSheet w <$> f a
   PlaceCluesOnSheet a -> PlaceCluesOnSheet <$> f a
   DoomOnSheet a -> DoomOnSheet <$> f a
   GainE (Money a) -> GainE . Money <$> f a
