@@ -27,6 +27,11 @@ instance HasAbilities TheFinalSeal where
         a
         1
         ( exists (AssetWithTrait Artifact <> AssetControlledBy You)
+            -- Both Rooftop locations print "sigils cannot be placed on it", and they are
+            -- the only locations that do, so the restriction lives here rather than as a
+            -- modifier on each of them. The second arm is ours, not printed: a location
+            -- may legally take a second sigil, but the Objective counts *locations*, so
+            -- doing it can only waste an Artifact and strand the 5-sigil advance.
             <> youExist
               (not_ $ InvestigatorAt $ oneOf [LocationWithTrait Rooftop, LocationWithResources (atLeast 1)])
         )

@@ -220,13 +220,6 @@ discardCthulhuCard attrs = do
   push $ ScenarioSpecific "discardCthulhuCard" (toJSON $ toCard attrs)
   push $ StoryMessage $ RemoveStory attrs.id
 
-{- | Where The Final Seal may place a sigil. Both Rooftop locations print "sigils
-cannot be placed on it", and they are the only locations that do, so the restriction
-lives here rather than as a modifier on each of them.
--}
-canPlaceSigil :: LocationMatcher
-canPlaceSigil = not_ (LocationWithTrait Rooftop)
-
 {- | "While you are at [the Rooftops], you may fight and evade enemies at connecting
 locations as if you were at their location."
 
