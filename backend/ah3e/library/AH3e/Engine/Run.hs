@@ -268,7 +268,7 @@ dispatch msg = case msg of
     done <- (.performed) <$> getInvestigator iid
     when (if again then kind `elem` done else kind `elem` legal) do
       unless again $ investigatorL iid . #performed %= (<> [kind])
-      performAction iid kind
+      performAction iid kind (AfterGrantedAction iid kind)
   {- 'legalActions' leaves out what they have already done this round, which is
   the one rule this action lifts, so the list is taken with their record set aside. -}
   GrantAnotherAction iid -> do
@@ -296,7 +296,7 @@ dispatch msg = case msg of
     investigatorL iid . #performed %= (<> [kind])
     investigatorL iid . #actionsTaken += 1
     when (kind == MoveAction) $ investigatorL iid . #spacesMoved .= 0
-    performAction iid kind
+    performAction iid kind (AfterAction iid kind)
   PerformFreeAction iid ref n -> do
     free <- freeActionsFor iid
     case [a | (r, k, a) <- free, r == ref, k == n] of
@@ -307,22 +307,8 @@ dispatch msg = case msg of
         push (ActionTurn iid)
         a.perform (EffectCtx iid (refSource ref) Nothing)
       [] -> push (ActionTurn iid)
-  AfterAction iid kind -> do
-    t <- use #turn
-    ph <- use #phase
-    moved <- (.spacesMoved) <$> getInvestigator iid
-    others <- filter ((/= iid) . (.id)) <$> playingInvestigators
-    fromCards <- afterOwnerActionFor iid kind
-    pushAll
-      $ fromCards
-      <> [CheckReactions (AfterGatherResources iid) [] | kind == GatherResourcesAction]
-      <> [CheckReactions (AfterResearchAction iid) [] | kind == ResearchAction]
-      <> [CheckReactions (AfterMoveAction iid) [] | kind == MoveAction]
-      <> [CheckReactions (AfterMoveDistance iid moved) [] | kind == MoveAction]
-      <> [CheckReactions (AfterAnyAction iid kind) []]
-      <> [CheckReactions (AnotherPerformsAction o.id iid kind) [] | o <- others]
-      <> [MonstersWatchAction iid kind]
-      <> [ActionTurn iid | t == Just iid, ph == ActionPhase]
+  AfterAction iid kind -> afterAction iid kind True
+  AfterGrantedAction iid kind -> afterAction iid kind False
   {- A card may answer the end of a turn by handing out another action (DRIVEN), and
   the turn then comes back round to here; the second pass finds it already over and
   leaves the earlier one to stand. -}
@@ -1795,13 +1781,36 @@ monsterCtx mid = do
   iid <- fromJustNote "leader investigator" <$> investigatorOfPlayer l
   pure EffectCtx {investigator = iid, source = SourceMonster mid, testResult = Nothing}
 
-performAction :: InvestigatorId -> ActionKind -> GameM ()
-performAction iid kind = do
+{- | What every card gets to answer once an action is over. Only the action the turn
+itself set going hands the turn back: a granted one is always nested inside something
+that owes an 'ActionTurn' of its own, and asking here would put the next action prompt
+in front of everything still queued behind the action that was interrupted.
+-}
+afterAction :: InvestigatorId -> ActionKind -> Bool -> GameM ()
+afterAction iid kind resumesTurn = do
+  t <- use #turn
+  ph <- use #phase
+  moved <- (.spacesMoved) <$> getInvestigator iid
+  others <- filter ((/= iid) . (.id)) <$> playingInvestigators
+  fromCards <- afterOwnerActionFor iid kind
+  pushAll
+    $ fromCards
+    <> [CheckReactions (AfterGatherResources iid) [] | kind == GatherResourcesAction]
+    <> [CheckReactions (AfterResearchAction iid) [] | kind == ResearchAction]
+    <> [CheckReactions (AfterMoveAction iid) [] | kind == MoveAction]
+    <> [CheckReactions (AfterMoveDistance iid moved) [] | kind == MoveAction]
+    <> [CheckReactions (AfterAnyAction iid kind) []]
+    <> [CheckReactions (AnotherPerformsAction o.id iid kind) [] | o <- others]
+    <> [MonstersWatchAction iid kind]
+    <> [ActionTurn iid | resumesTurn, t == Just iid, ph == ActionPhase]
+
+-- | The action itself, with the message that closes it out behind everything it queues.
+performAction :: InvestigatorId -> ActionKind -> Message -> GameM ()
+performAction iid kind after = do
   {- A card that matches somebody else's pool reads it off the action just taken, so
   the count starts again here and stays at nothing for an action with no test. -}
   investigatorL iid . #lastTestDice .= Nothing
   sid <- fromJustNote "space" <$> investigatorSpace iid
-  let after = AfterAction iid kind
   case kind of
     MoveAction -> do
       i <- getInvestigator iid

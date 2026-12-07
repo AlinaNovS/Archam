@@ -38,6 +38,12 @@ data Message
   | -- | an ability a card gives freely during its owner's turn; costs no action
     PerformFreeAction InvestigatorId ComponentRef Int
   | AfterAction InvestigatorId ActionKind
+  | {- | the tail of an action someone's card granted. A card notices it as any other
+    action, but it does not hand the turn back: whatever was already running -- the
+    action it interrupted, or the free or component action that granted it -- owns
+    that, and an 'ActionTurn' from here asks in front of everything queued behind.
+    -}
+    AfterGrantedAction InvestigatorId ActionKind
   | StandUp InvestigatorId
   | EndActionTurn InvestigatorId
   | BeginMonsterPhase
