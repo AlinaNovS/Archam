@@ -119,7 +119,10 @@ export interface Props {
 }
 const props = defineProps<Props>()
 const allowCurvedPaths = computed(() => {
-  const scenarioId = props.scenario.id.replace(/^c(?=:)/, '')
+  // A runtime scenario id is a card code: official ids carry a `c` prefix the
+  // metadata's ids do not, and a homebrew id is `c:slug:nnn`. Strip the `c` for
+  // both, or no official scenario can ever match.
+  const scenarioId = props.scenario.id.replace(/^c/, '')
   return scenarioMetadata.find(metadata => metadata.id === scenarioId)?.allowCurvedPaths === true
 })
 const emit = defineEmits(['choose', 'update', 'toggleRealityAcidLight'])

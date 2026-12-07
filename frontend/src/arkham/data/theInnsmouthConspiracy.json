@@ -69,6 +69,7 @@
       "id": "07274",
       "name": "The Lair of Dagon",
       "campaign": "07",
+      "allowCurvedPaths": true,
       "settings": [
         { "key": "TheMissionFailed", "type": "ToggleKey", "content": true },
         { "key": "MemoriesRecovered",

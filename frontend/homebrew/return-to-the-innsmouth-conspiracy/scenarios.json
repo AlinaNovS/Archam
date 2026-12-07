@@ -40,7 +40,8 @@
     "id": ":return-to-the-innsmouth-conspiracy:043",
     "name": "Return to The Lair of Dagon",
     "campaign": ":return-to-the-innsmouth-conspiracy",
-    "i18n": "returnToTheLairOfDagon"
+    "i18n": "returnToTheLairOfDagon",
+    "allowCurvedPaths": true
   },
   {
     "id": ":return-to-the-innsmouth-conspiracy:048",
