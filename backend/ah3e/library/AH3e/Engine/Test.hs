@@ -234,15 +234,18 @@ rollTestDice = do
   -- first one on the table is the one that goes back
   compelled <- hasAssetWith ts.investigator (.forcedRerollOfSuccess)
   rolled <- currentTest
-  when compelled $ for_ (take 1 [idx | (idx, d) <- liveDice rolled, d.value >= need]) \idx -> do
+  -- compelled or not, it is a reroll, so it takes the die bonus and is answered
+  forced <- fmap concat $ for (take 1 [idx | compelled, (idx, d) <- liveDice rolled, d.value >= need]) \idx -> do
     v <- rollDie
-    #test . _Just . #dice . ix idx . #value .= v
-    logFor ts.investigator ("A success is rolled again and comes up " <> tshow v)
+    #test . _Just . #dice . ix idx . #value .= v + bonus
+    logFor ts.investigator ("A success is rolled again and comes up " <> tshow (v + bonus))
+    afterRerollFor ts.investigator idx
   -- a card of someone else's may answer this test (Intervene), and that is their
   -- decision, so each of them is asked before the roller carries on
   others <- filter ((/= ts.investigator) . (.id)) <$> playingInvestigators
   pushAll
-    $ [CheckReactions (AnotherResolvesTest o.id ts.investigator) [] | o <- others]
+    $ forced
+    <> [CheckReactions (AnotherResolvesTest o.id ts.investigator) [] | o <- others]
     <> [ContinueTest]
 
 {- | Dice joining a pool that has already been rolled, for a card that buys them
@@ -317,8 +320,9 @@ rerollDie :: RerollCost -> Int -> GameM ()
 rerollDie cost idx = do
   ts <- currentTest
   payRerollCost ts.investigator cost
+  bonus <- dieBonusFor ts
   v <- rollDie
-  changeDie "Rerolled" idx (const v)
+  changeDie "Rerolled" idx (const (v + bonus))
   {- All of this goes out in one push: a second one would prepend in front of what
   the first left, putting ContinueTest ahead of the cards answering the reroll and
   stranding their messages past the end of the test (Chef's Knife). -}
@@ -416,18 +420,26 @@ rerollOneOf src n idx = do
   bonus <- dieBonusFor ts
   v <- rollDie
   changeDie "Rerolled" idx (const (v + bonus))
-  rerollUpTo src (n - 1)
+  {- The cards answering this die come before the prompt for the next one, so the
+  continuation goes through 'RerollUpToNow' rather than calling 'rerollUpTo' here:
+  that prompt would open at once and its answer would prepend another reroll in
+  front of the raise owed to this one (Chef's Knife). 'RerollUpToNow' is the
+  unpaying form, so the surcharge is still charged once. -}
+  answered <- afterRerollFor ts.investigator idx
+  pushAll (answered <> [RerollUpToNow src (n - 1)])
 
 -- | Reroll every die still in the pool at once, for a card that offers no choice.
 rerollAll :: Source -> GameM ()
 rerollAll _ = do
   ts <- currentTest
   bonus <- dieBonusFor ts
-  for_ (liveDice ts) \(idx, _) -> do
+  -- each die it turns over is a reroll of its own, and is answered as one
+  answered <- fmap concat $ for (liveDice ts) \(idx, _) -> do
     v <- rollDie
     changeDie "Rerolled" idx (const (v + bonus))
+    afterRerollFor ts.investigator idx
   surcharge <- rerollSurcharge ts.investigator
-  pushAll (surcharge <> [ContinueTest])
+  pushAll (surcharge <> answered <> [ContinueTest])
 
 chooseDieToRaise :: Source -> GameM ()
 chooseDieToRaise _ = do
