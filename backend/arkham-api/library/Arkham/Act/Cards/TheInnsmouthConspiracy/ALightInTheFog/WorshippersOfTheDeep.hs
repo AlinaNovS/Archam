@@ -56,5 +56,7 @@ instance RunMessage WorshippersOfTheDeep where
         Nothing -> pure a
         Just lid -> do
           isMoonRoom <- lid <=~> locationIs Locations.theMoonRoom
-          pure $ WorshippersOfTheDeep $ attrs & metaL .~ toJSON isMoonRoom
+          -- any resign from the Moon Room earns R1; a later one elsewhere must not undo it
+          let resignedInMoonRoom = toResultDefault False attrs.meta || isMoonRoom
+          pure $ WorshippersOfTheDeep $ attrs & metaL .~ toJSON resignedInMoonRoom
     _ -> WorshippersOfTheDeep <$> liftRunMessage msg attrs
