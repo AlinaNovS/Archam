@@ -426,7 +426,8 @@ captivatingMelody =
 {- | "Once per round, while resolving a test, you may reroll one success to spawn or
 research one clue. If this talent is discarded, return The Watcher to the game
 box." The success is the price of the clue, so it is only offered with one on the
-table, and the engine narrows the reroll to the successes.
+table, and the engine narrows the reroll to the successes. Researching moves a
+clue of her own onto the sheet, so that half needs one to move.
 -}
 ominousDreams :: AssetBehavior
 ominousDreams =
@@ -442,7 +443,7 @@ ominousDreams =
                  , RerollASuccess (SourceCard cid)
                  , ResolveEffect
                      (EffectCtx iid (SourceCard cid) Nothing)
-                     (Choose [("Spawn one clue", SpawnOneClue), ("Research one clue", PlaceCluesOnSheet (N 1))])
+                     (Custom "spawn-or-research-clue")
                  ]
              | not used
              , maybe False (\need -> any (\d -> not d.removed && d.value >= need) ts.dice) ts.successNeeded
