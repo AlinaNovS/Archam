@@ -178,12 +178,34 @@ skipAcrossQuestions = chooseOptionAcrossQuestions "skip" \case
   SkipTriggersButton {} -> True
   _ -> False
 
+{- | Mirrors the wrapper-unwrapping half of 'Arkham.Helpers.Ability.isForcedAbilityType'.
+
+An act's printed Objective is `Objective (ForcedAbility …)`, so matching `ForcedAbility`
+directly saw none of them and 'useForcedAbility' reported "expected a forced ability" with
+the ability sitting right there in the list (#6152).
+
+Deliberately narrower than production in two ways. It does not re-check `ForcedWhen`'s
+criterion -- an ability only reaches an offered list once its criteria have passed, and
+this predicate is pure so it cannot run 'passesCriteria'. And it leaves out the four types
+production admits for forced *precedence* rather than because the card says Forced
+(`Haunted`, `Cosmos`, `CustomKeywordAbility`, `CustomizationReaction`; the first and third
+carry "Maybe?" comments there). Admitting those would widen every 'useForcedAbility'
+caller, and 'find' takes the first match, so a window offering several abilities could
+start resolving a different one.
+-}
 isForcedAbilityLabel :: UI Message -> Bool
 isForcedAbilityLabel = \case
-  AbilityLabel {ability} -> case abilityType ability of
-    ForcedAbility {} -> True
-    _ -> False
+  AbilityLabel {ability} -> go (abilityType ability)
   _ -> False
+ where
+  go = \case
+    ForcedAbility {} -> True
+    ForcedAbilityWithCost {} -> True
+    SilentForcedAbility {} -> True
+    Objective aType -> go aType
+    DelayedAbility aType -> go aType
+    ForcedWhen _ aType -> go aType
+    _ -> False
 
 setChaosTokens :: [ChaosTokenFace] -> TestAppT ()
 setChaosTokens = run . SetChaosTokens

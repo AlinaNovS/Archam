@@ -1746,12 +1746,8 @@ investigateWithSkillChoice
   -> source
   -> [SkillType]
   -> m ()
-investigateWithSkillChoice sid iid source skillTypes = do
-  inv <- mkInvestigate sid iid source
-  let using = toMessage . (`Investigate.withSkillType` inv)
-  Arkham.Message.Lifted.Prompt.chooseOne
-    iid
-    [Label ("Use " <> format sType) [using sType] | sType <- skillTypes]
+investigateWithSkillChoice sid iid source skillTypes =
+  withLocationOf iid $ investigateLocationWithSkillChoice sid iid source skillTypes
 
 investigateLocationWithSkillChoice
   :: (ReverseQueue m, Sourceable source)
@@ -1768,13 +1764,17 @@ investigateLocationWithSkillChoice sid iid source skillTypes lid = do
     iid
     [Label ("Use " <> format sType) [using sType] | sType <- skillTypes]
 
+-- An investigator who is not on a location cannot investigate. A cost can take the
+-- location away mid-ability -- Words of Set's 1 horror eliminated Amanda, leaving her
+-- Unplaced -- and `mkInvestigate` reads it with `fieldJust`, which locks the game (#6138).
 investigate
   :: (ReverseQueue m, Sourceable source)
   => SkillTestId
   -> InvestigatorId
   -> source
   -> m ()
-investigate sid iid source = push . toMessage =<< mkInvestigate sid iid source
+investigate sid iid source =
+  withLocationOf iid $ push . toMessage <=< mkInvestigateLocation sid iid source
 
 mapQueue :: (MonadTrans t, HasQueue Message m) => (Message -> Message) -> t m ()
 mapQueue = lift . Msg.mapQueue

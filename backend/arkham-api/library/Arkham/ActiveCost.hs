@@ -2000,18 +2000,11 @@ instance RunMessage ActiveCost where
     PayCostFinished acId | acId == c.id -> do
       currentTick <- getWindowTick
       let initiationTick = fromMaybe currentTick c.activeCostInitiationTick
-      -- Paying a cost can eliminate the payer: Dreams of R'lyeh had cut Amanda's sanity to
-      -- 5, so Words of Set's 1-horror cost defeated her, and the ability body then
-      -- investigated from a location she no longer had (#6138). An eliminated investigator
-      -- is out of the scenario, so neither the ability nor the card play resolves. The
-      -- costs stay paid, and the action brackets below still close.
-      eliminated <- field InvestigatorIsEliminated c.investigator
-      let resolves = not c.cancelled && not eliminated
       case c.target of
         ForAbility ability -> do
           if ability.index == NonActivateAbility
             then
-              pushWhen resolves
+              pushWhen (not c.cancelled)
                 $ UseCardAbility c.investigator ability.source ability.index c.windows c.payments
             else do
               let
@@ -2056,7 +2049,7 @@ instance RunMessage ActiveCost where
               pushAll
                 $ [whenActivateAbilityWindow | not isForced]
                 <> [SealedChaosToken token (Just c.investigator) (toTarget card) | token <- c.sealedChaosTokens]
-                <> [UseCardAbility iid ability.source ability.index c.windows c.payments | resolves]
+                <> [UseCardAbility iid ability.source ability.index c.windows c.payments | not c.cancelled]
                 <> afterMsgs
                 <> [afterActivateAbilityWindow | not isForced]
         ForCard isPlayAction card -> do
@@ -2069,9 +2062,9 @@ instance RunMessage ActiveCost where
           afterWindowMsgs <- checkWindows [mkAfter (Window.PerformAction iid action) | action <- actions]
           pushAll
             $ [whenActivateAbilityWindow | isPlayAction == IsPlayAction]
-            <> [InitiatePlayCard iid card Nothing c.payments c.windows False | resolves]
+            <> [InitiatePlayCard iid card Nothing c.payments c.windows False | not c.cancelled]
             <> [ SealedChaosToken token (Just c.investigator) (toTarget card)
-               | resolves
+               | not c.cancelled
                , token <- c.sealedChaosTokens
                ]
             <> [afterWindowMsgs]
