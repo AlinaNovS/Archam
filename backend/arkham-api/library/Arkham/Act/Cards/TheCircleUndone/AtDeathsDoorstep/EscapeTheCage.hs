@@ -24,7 +24,7 @@ instance HasAbilities EscapeTheCage where
     [ restricted x 1 (exists $ oneOf [enemyMatcher, withTrait SilverTwilight <> at_ "Entry Hall"])
         $ forced
         $ RoundEnds #when
-    , restricted x 2 AllUndefeatedInvestigatorsResigned $ Objective $ forced AnyWindow
+    , onlyOnce $ restricted x 2 AllUndefeatedInvestigatorsResigned $ Objective $ forced AnyWindow
     ]
 
 instance RunMessage EscapeTheCage where

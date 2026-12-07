@@ -23,7 +23,7 @@ instance HasAbilities EscapeTheTowerV1 where
     [ restricted a 1 (youExist $ at_ (locationIs Locations.twistingCatwalks))
         $ ActionAbility #resign Nothing (ActionCost 1)
     , mkAbility a 2 $ actionAbilityWithCost $ ClueCost (PerPlayer 1)
-    , restricted a 3 AllUndefeatedInvestigatorsResigned $ Objective $ forced AnyWindow
+    , onlyOnce $ restricted a 3 AllUndefeatedInvestigatorsResigned $ Objective $ forced AnyWindow
     ]
 
 instance RunMessage EscapeTheTowerV1 where

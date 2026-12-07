@@ -23,7 +23,7 @@ instance HasModifiersFor EscapingTheOtherworld where
 instance HasAbilities EscapingTheOtherworld where
   getAbilities = actAbilities \a ->
     [ mkAbility a 1 $ forced $ AssetDefeated #when ByAny (assetIs Assets.theRedGlovedManHeWasAlwaysThere)
-    , restricted a 2 AllUndefeatedInvestigatorsResigned $ Objective $ forced AnyWindow
+    , onlyOnce $ restricted a 2 AllUndefeatedInvestigatorsResigned $ Objective $ forced AnyWindow
     ]
 
 instance RunMessage EscapingTheOtherworld where

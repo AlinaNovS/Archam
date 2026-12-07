@@ -25,7 +25,8 @@ instance HasAbilities UnderAttack where
       , restricted a 1 (not_ $ exists $ EnemyWithTrait Eidolon)
           $ Objective
           $ forced AnyWindow
-      , restricted a 2 AllUndefeatedInvestigatorsResigned
+      , onlyOnce
+          $ restricted a 2 AllUndefeatedInvestigatorsResigned
           $ Objective
           $ forced AnyWindow
       ]

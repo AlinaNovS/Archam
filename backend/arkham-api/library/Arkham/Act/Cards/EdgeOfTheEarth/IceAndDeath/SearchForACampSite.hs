@@ -23,7 +23,7 @@ instance HasAbilities SearchForACampSite where
             <> LocationWithoutClues
         )
         $ ActionAbility #resign Nothing (ActionCost 1)
-    , restricted a 2 AllUndefeatedInvestigatorsResigned $ Objective $ forced AnyWindow
+    , onlyOnce $ restricted a 2 AllUndefeatedInvestigatorsResigned $ Objective $ forced AnyWindow
     ]
 
 instance RunMessage SearchForACampSite where

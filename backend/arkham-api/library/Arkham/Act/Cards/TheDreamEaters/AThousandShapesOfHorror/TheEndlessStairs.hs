@@ -21,7 +21,8 @@ instance HasAbilities TheEndlessStairs where
       1
       Here
       (ActionAbility #resign Nothing $ ActionCost 1)
-      : [ restrictedAbility x 2 AllUndefeatedInvestigatorsResigned
+      : [ onlyOnce
+            $ restrictedAbility x 2 AllUndefeatedInvestigatorsResigned
             $ Objective
             $ ForcedAbility AnyWindow
         | onSide A x

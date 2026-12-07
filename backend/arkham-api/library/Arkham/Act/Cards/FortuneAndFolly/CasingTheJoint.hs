@@ -31,7 +31,7 @@ instance HasAbilities CasingTheJoint where
         $ ActivateAbility #after You
         $ AbilityOnLocation (LocationWithTrait Game)
         <> AbilityIsActionAbility
-    , restricted a 2 AllUndefeatedInvestigatorsResigned $ Objective $ forced AnyWindow
+    , onlyOnce $ restricted a 2 AllUndefeatedInvestigatorsResigned $ Objective $ forced AnyWindow
     ]
 
 instance RunMessage CasingTheJoint where

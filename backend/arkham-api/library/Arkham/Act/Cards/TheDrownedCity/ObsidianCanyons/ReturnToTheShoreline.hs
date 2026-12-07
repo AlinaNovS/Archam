@@ -17,7 +17,7 @@ returnToTheShoreline = act (3, A) ReturnToTheShoreline Cards.returnToTheShorelin
 instance HasAbilities ReturnToTheShoreline where
   getAbilities = actAbilities \a ->
     [ restricted a 1 (ScenarioDeckWithCard SummitDeck) $ actionAbilityWithCost ClueCostX
-    , restricted a 2 AllUndefeatedInvestigatorsResigned $ Objective $ forced AnyWindow
+    , onlyOnce $ restricted a 2 AllUndefeatedInvestigatorsResigned $ Objective $ forced AnyWindow
     ]
 
 instance RunMessage ReturnToTheShoreline where

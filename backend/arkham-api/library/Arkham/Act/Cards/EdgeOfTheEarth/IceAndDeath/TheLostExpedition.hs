@@ -25,7 +25,7 @@ instance HasAbilities TheLostExpedition where
           $ FastAbility
           $ GroupClueCost (PerPlayer 1) (YourLocation <> LocationWithCardsUnderneath AnyCards)
       , restricted a 2 atCamp $ ActionAbility #resign Nothing (ActionCost 1)
-      , restricted a 3 AllUndefeatedInvestigatorsResigned $ Objective $ forced AnyWindow
+      , onlyOnce $ restricted a 3 AllUndefeatedInvestigatorsResigned $ Objective $ forced AnyWindow
       ]
    where
     atCamp = oneOf $ map toCriteria (Map.toList camps)

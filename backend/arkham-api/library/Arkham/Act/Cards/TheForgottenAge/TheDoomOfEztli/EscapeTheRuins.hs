@@ -24,7 +24,7 @@ instance HasModifiersFor EscapeTheRuins where
 
 instance HasAbilities EscapeTheRuins where
   getAbilities = actAbilities \x ->
-    [restricted x 1 AllUndefeatedInvestigatorsResigned $ Objective $ forced AnyWindow]
+    [onlyOnce $ restricted x 1 AllUndefeatedInvestigatorsResigned $ Objective $ forced AnyWindow]
 
 instance RunMessage EscapeTheRuins where
   runMessage msg a@(EscapeTheRuins attrs) = runQueueT $ case msg of

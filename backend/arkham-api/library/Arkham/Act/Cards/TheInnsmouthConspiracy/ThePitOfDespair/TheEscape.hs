@@ -24,7 +24,8 @@ instance HasAbilities TheEscape where
       *> [ restrictedAbility x 1 (ScenarioDeckWithCard TidalTunnelDeck)
              $ forced
              $ RevealLocation #after Anyone Anywhere
-         , restrictedAbility x 2 AllUndefeatedInvestigatorsResigned
+         , onlyOnce
+             $ restrictedAbility x 2 AllUndefeatedInvestigatorsResigned
              $ Objective
              $ forced AnyWindow
          ]

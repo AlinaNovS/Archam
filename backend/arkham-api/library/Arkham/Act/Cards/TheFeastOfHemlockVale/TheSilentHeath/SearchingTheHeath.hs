@@ -34,12 +34,13 @@ instance HasAbilities SearchingTheHeath where
         actionAbility
     , restricted a 2 (exists $ You <> at_ (LocationWithCardsUnderneath AnyCards))
         $ freeTrigger (GroupClueCost (PerPlayer 1) YourLocation)
-    , restricted
-        a
-        3
-        ( AllUndefeatedInvestigatorsResigned
-            <> exists (VictoryDisplayCardMatch $ basic crystalRemainsMatcher)
-        )
+    , onlyOnce
+        $ restricted
+          a
+          3
+          ( AllUndefeatedInvestigatorsResigned
+              <> exists (VictoryDisplayCardMatch $ basic crystalRemainsMatcher)
+          )
         $ Objective
         $ forced AnyWindow
     ]

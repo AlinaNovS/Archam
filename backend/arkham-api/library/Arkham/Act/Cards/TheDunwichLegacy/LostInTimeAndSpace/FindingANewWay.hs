@@ -18,7 +18,7 @@ instance HasAbilities FindingANewWay where
   getAbilities (FindingANewWay x)
     | onSide A x =
         [ mkAbility x 1 actionAbility
-        , restricted x 2 AllUndefeatedInvestigatorsResigned $ Objective $ forced AnyWindow
+        , onlyOnce $ restricted x 2 AllUndefeatedInvestigatorsResigned $ Objective $ forced AnyWindow
         ]
   getAbilities _ = []
 

@@ -29,7 +29,7 @@ instance HasAbilities NoAsylum where
                ResignAbility
                (Here <> not_ (exists $ ReadyEnemy <> EnemyAt YourLocation))
                (ActionAbility #resign Nothing $ ActionCost 1)
-         , restricted x 1 AllUndefeatedInvestigatorsResigned $ Objective $ forced AnyWindow
+         , onlyOnce $ restricted x 1 AllUndefeatedInvestigatorsResigned $ Objective $ forced AnyWindow
          ]
 
 instance HasModifiersFor NoAsylum where

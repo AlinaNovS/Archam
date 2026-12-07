@@ -27,7 +27,7 @@ instance HasAbilities CurtainCall where
         $ forced
         $ RoundEnds #when
     ]
-      <> [ restricted attrs 3 AllUndefeatedInvestigatorsResigned $ Objective $ forced AnyWindow
+      <> [ onlyOnce $ restricted attrs 3 AllUndefeatedInvestigatorsResigned $ Objective $ forced AnyWindow
          | onSide A attrs
          ]
 

@@ -23,7 +23,7 @@ instance HasAbilities AscendTheMountain where
           1
           (exists $ at_ YourLocation <> withTrait Expedition <> not_ (AssetControlledBy You))
           actionAbility
-      , restricted x 2 AllUndefeatedInvestigatorsResigned $ Objective $ forced AnyWindow
+      , onlyOnce $ restricted x 2 AllUndefeatedInvestigatorsResigned $ Objective $ forced AnyWindow
       ]
 
 instance RunMessage AscendTheMountain where
