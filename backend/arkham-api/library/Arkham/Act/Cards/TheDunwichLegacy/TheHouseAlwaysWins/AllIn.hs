@@ -26,7 +26,7 @@ instance HasAbilities AllIn where
           1
           (Uncontrolled <> OnSameLocation)
           parleyAction_
-    , restricted x 1 AllUndefeatedInvestigatorsResigned $ Objective $ forced AnyWindow
+    , onlyOnce $ restricted x 1 AllUndefeatedInvestigatorsResigned $ Objective $ forced AnyWindow
     ]
 
 instance RunMessage AllIn where

@@ -22,7 +22,7 @@ instance HasAbilities Fold where
   getAbilities = actAbilities \x ->
     [ skillTestAbility
         $ restricted (proxied (assetIs Cards.peterClover) x) 1 (Uncontrolled <> OnSameLocation) parleyAction_
-    , restricted x 1 AllUndefeatedInvestigatorsResigned $ Objective $ forced AnyWindow
+    , onlyOnce $ restricted x 1 AllUndefeatedInvestigatorsResigned $ Objective $ forced AnyWindow
     ]
 
 instance RunMessage Fold where
