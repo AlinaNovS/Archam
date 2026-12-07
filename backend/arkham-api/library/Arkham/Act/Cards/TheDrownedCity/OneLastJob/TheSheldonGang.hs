@@ -26,8 +26,8 @@ theSheldonGang = act (2, A) TheSheldonGang Cards.theSheldonGang Nothing
 instance HasModifiersFor TheSheldonGang where
   getModifiersFor (TheSheldonGang a) = do
     when (onSide B a) do
-      criminalsWithClues <- select $ EnemyWithTrait Criminal <> EnemyWithClues (atLeast 1)
-      modifyEach a criminalsWithClues [AddKeyword Keyword.Aloof]
+      enemiesWithClues <- select $ EnemyWithClues (atLeast 1)
+      modifyEach a enemiesWithClues [AddKeyword Keyword.Aloof]
 
 instance HasAbilities TheSheldonGang where
   getAbilities = actAbilities \a ->
@@ -84,13 +84,13 @@ instance RunMessage TheSheldonGang where
         when (clues >= 1) do
           withMatch (enemyIs Enemies.naomiOBannion) (placeTokensOn attrs #damage 2)
 
-          whenAny (EnemyAt "Hibb's Roadhouse" <> NonEliteEnemy) do
+          whenAny (EnemyAt "Hibb's Roadhouse" <> NonEliteEnemy <> EnemyWithTrait Criminal) do
             lead <- getLead
             withI18n $ chooseAmount lead "cluesToMove" "$clues" 0 (min 2 clues) attrs
 
       pure a
     ResolveAmounts iid (getChoiceAmount "$clues" -> n) (isTarget attrs -> True) | n > 0 -> do
-      enemies <- select $ EnemyAt "Hibb's Roadhouse" <> NonEliteEnemy
+      enemies <- select $ EnemyAt "Hibb's Roadhouse" <> NonEliteEnemy <> EnemyWithTrait Criminal
       withMatch (enemyIs Enemies.sadieSheldon) \sadieSheldon -> do
         repeated n $ chooseOrRunOneM iid $ targets enemies $ moveTokensTo attrs sadieSheldon #clue 1
 

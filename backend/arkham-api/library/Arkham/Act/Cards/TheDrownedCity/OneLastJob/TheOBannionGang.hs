@@ -26,8 +26,8 @@ theOBannionGang = act (2, A) TheOBannionGang Cards.theOBannionGang Nothing
 instance HasModifiersFor TheOBannionGang where
   getModifiersFor (TheOBannionGang a) = do
     when (onSide B a) do
-      criminalsWithClues <- select $ EnemyWithTrait Criminal <> EnemyWithClues (atLeast 1)
-      modifyEach a criminalsWithClues [AddKeyword Keyword.Aloof]
+      enemiesWithClues <- select $ EnemyWithClues (atLeast 1)
+      modifyEach a enemiesWithClues [AddKeyword Keyword.Aloof]
 
 instance HasAbilities TheOBannionGang where
   getAbilities = actAbilities \a ->
@@ -84,13 +84,13 @@ instance RunMessage TheOBannionGang where
         when (clues >= 1) do
           withMatch (enemyIs Enemies.sadieSheldon) (placeTokensOn attrs #damage 2)
 
-          whenAny (EnemyAt "La Bella Luna" <> NonEliteEnemy) do
+          whenAny (EnemyAt "La Bella Luna" <> NonEliteEnemy <> EnemyWithTrait Criminal) do
             lead <- getLead
             withI18n $ chooseAmount lead "cluesToMove" "$clues" 0 (min 2 clues) attrs
 
       pure a
     ResolveAmounts iid (getChoiceAmount "$clues" -> n) (isTarget attrs -> True) | n > 0 -> do
-      enemies <- select $ EnemyAt "La Bella Luna" <> NonEliteEnemy
+      enemies <- select $ EnemyAt "La Bella Luna" <> NonEliteEnemy <> EnemyWithTrait Criminal
       withMatch (enemyIs Enemies.naomiOBannion) \naomiOBannion -> do
         repeated n $ chooseOrRunOneM iid $ targets enemies $ moveTokensTo attrs naomiOBannion #clue 1
 
