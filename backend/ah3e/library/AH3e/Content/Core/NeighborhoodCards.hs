@@ -173,8 +173,8 @@ downtown =
           )
         ,
           ( "La Bella Luna"
-          , "You join a hand of blackjack at the Clover Club beneath La Bella Luna. No one's noticed yet that you've been counting cards (influence). If you pass, your deception pays off; you gain $3. If you fail, the pit boss catches on and has you taken out back for a lesson; you suffer two damage."
-          , Test Influence 0 (money 3) (damage 2)
+          , "You join a hand of blackjack at the Clover Club beneath La Bella Luna. No one's noticed yet that you've been counting cards (observation). If you pass, your deception pays off; you gain $3. If you fail, the pit boss catches on and has you taken out back for a lesson; you suffer two damage."
+          , Test Observation 0 (money 3) (damage 2)
           )
         ]
       )
