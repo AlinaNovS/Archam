@@ -38,6 +38,7 @@ module Api.Handler.OAuth2 (
 ) where
 
 import Auth.OIDC
+import Auth.OIDC.Handle (accountHandle)
 import Control.Monad.Trans.Except (throwE)
 import Crypto.JWT (JWK)
 import Data.Aeson (withObject)
@@ -501,9 +502,10 @@ postOAuth2TokenR = do
 One function for both the id token and @\/oauth2\/userinfo@, so the two can
 never disagree about who someone is.
 
-@nickname@ and @preferred_username@ are the same @users.username@: which of them
-a relying party reads is its business, and Forgejo's @USERNAME = nickname@ reads
-the first.
+@nickname@ and @preferred_username@ are both 'forgejoHandle', not the raw
+@users.username@: which of them a relying party reads is its business, and
+Forgejo's @USERNAME = nickname@ reads the first. @name@ is the game username
+itself, which Forgejo keeps as a full name, where anything is allowed.
 
 @email_verified@ is @false@ because this server does not verify email addresses
 -- there is no such column on @users@ -- and saying otherwise would be a lie a
@@ -519,10 +521,11 @@ profileClaims scopes userId user =
     <> (if "email" `elem` scopes then emailClaims else [])
     <> groupClaims
  where
+  handle = forgejoHandle userId user
   profile =
     [ ("name", String (userUsername user))
-    , ("nickname", String (userUsername user))
-    , ("preferred_username", String (userUsername user))
+    , ("nickname", String handle)
+    , ("preferred_username", String handle)
     ]
   emailClaims =
     [ ("email", String (userEmail user))
@@ -535,6 +538,19 @@ profileClaims scopes userId user =
     [ ("forgejo", String (if userAdmin user then "admin" else "user"))
     , ("groups", toJSON ([if userAdmin user then "admin" else "user"] :: [Text]))
     ]
+
+{- | An account name a relying party can actually create.
+
+'accountHandle' transliterates: the game username when it is already ASCII the
+relying party can take, and otherwise Latin for it, carrying the account id so
+that no two names can derive the same handle -- @푸른이@ is @pureuni-57@,
+and @user-57@ is a name it can make nothing of at all.
+
+Creation is the only thing that reads this -- a returning login is matched on
+@sub@ -- so no handle that already exists can move.
+-}
+forgejoHandle :: UserId -> User -> Text
+forgejoHandle userId user = accountHandle (subjectOf userId) (userUsername user)
 
 -- | Stable for the life of the account, which is what a subject has to be.
 subjectOf :: UserId -> Text

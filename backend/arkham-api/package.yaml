@@ -124,6 +124,7 @@ library:
     - time
     - tls
     - transformers
+    - unidecode
     - unliftio
     - uri-bytestring
     - uuid

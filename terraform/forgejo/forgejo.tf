@@ -218,9 +218,12 @@ locals {
     # is created from the claims as they arrive.
     ENABLE_AUTO_REGISTRATION = var.oidc_auto_registration_enabled
 
-    # Which claim becomes the Forgejo handle. The app sends the game username
-    # as both `nickname` and `preferred_username`; this is the one Forgejo has
-    # always read, and it keeps the two sites' handles the same.
+    # Which claim becomes the Forgejo handle; this is the one Forgejo has
+    # always read. What arrives in it is NOT the raw game username but
+    # `Auth.OIDC.Handle`, which transliterates: this validator is ASCII-only
+    # and auto-registration answers a bare 500 on a name it refuses, so a
+    # Hangul name locked its owner out. Setting this to "email" would not help
+    # -- Forgejo normalizes neither dots nor anything outside ASCII.
     USERNAME = "nickname"
 
     ACCOUNT_LINKING = var.oidc_account_linking

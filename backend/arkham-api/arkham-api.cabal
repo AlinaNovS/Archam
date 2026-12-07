@@ -9524,6 +9524,7 @@ library
       Auth.Feature
       Auth.JWT
       Auth.OIDC
+      Auth.OIDC.Handle
       Base.Api.Handler.Account
       Base.Api.Handler.Authentication
       Base.Api.Handler.CurrentUser
@@ -9679,6 +9680,7 @@ library
     , time
     , tls
     , transformers
+    , unidecode
     , unliftio
     , uri-bytestring
     , uuid

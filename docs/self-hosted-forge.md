@@ -197,8 +197,56 @@ UPDATE_AVATAR = false
 signs in to. Without it the person is told to contact the administrator, since
 `ALLOW_ONLY_EXTERNAL_REGISTRATION` has closed the sign-up form behind them.
 
-`USERNAME = nickname` is what maps `users.username` onto the Forgejo handle (the
-provider sends it as both `nickname` and `preferred_username`).
+`USERNAME = nickname` is what maps the provider's handle onto the Forgejo one
+(it is sent as both `nickname` and `preferred_username`). That handle is
+**not** `users.username` raw — it is `forgejoHandle` in
+`Api/Handler/OAuth2.hs`, because Forgejo's handle validator is ASCII only
+(`^[0-9a-zA-Z][-_0-9a-zA-Z]*$`, no doubled or trailing `-`/`_`, and dots only
+under `ALLOW_DOTS_IN_USERNAMES`, which is off), while a game username is any
+text at all. Forgejo's `getUserName` runs `NormalizeUserName` over the claim,
+but that only strips diacritics and quotes and turns space, `~` and `+` into
+`-`; a name outside ASCII survives it unchanged, fails `CreateUser`, and the
+auto-registration path answers `ctx.ServerError` — a **bare 500**, with nothing
+on the page to say what is wrong. That is what a player named `푸른이` hit
+thirteen times on 2026-12-07 before anyone knew why.
+
+So the claim carries a **transliteration**, from `Auth.OIDC.Handle`: the game
+username when Forgejo can take it unchanged, which is everyone the forge
+already works for; else Latin for it, suffixed with the account id — `푸른이` →
+`pureuni-57`, `Ёлка` → `Iolka-67`; else `user-<id>`, for a name nothing can be
+made of. Hangul is decomposed by the arithmetic its block is built on (initial,
+medial, final, in Revised Romanization), because `unidecode` has no entry for
+the block; Latin diacritics, Greek, Cyrillic, Hebrew and Arabic come from
+`unidecode`'s tables. Han, kana and emoji romanise to nothing and land on
+`user-<id>`; ICU would transliterate those too, but `text-icu` binds no
+transliterator, so that means FFI to `utrans_*` and libicu in the image.
+
+The raw game username is still sent as `name`, which Forgejo stores as the full
+name, where any text is allowed — so the Hangul name is what the profile page
+shows.
+
+**Why a derived handle carries the account id.** Transliteration is
+many-to-one, which a unique username is not: `빛` (light), `빗` (comb) and `빚`
+(debt) all romanise to `bit`, and `Moé` and `Moe` to `Moe`. Forgejo does not
+dedupe — `CreateUser` returns `ErrUserAlreadyExist`, and `createUserInContext` answers it under
+`ACCOUNT_LINKING = login` by showing the account-linking login, which asks for
+a local password an externally registered player has never had: a dead end, and
+not even a 500 to debug from. This server also cannot see what handles exist
+over there, and asking its own relying party would be backwards. So the id goes
+in and uniqueness is structural. A name needing no derivation is passed through
+bare, because those are unique already.
+
+Only account **creation** reads the claim — a returning login is matched on
+`sub`, in `external_login_user` — so changing any of this can never move a
+handle that already exists, in either direction.
+
+One hole is left, and it predates all of this: Forgejo's handles are
+case-insensitive (`lower_name` is the unique column) and `users.username` is
+not, so game usernames `Doom` and `doom` are two accounts here and one handle
+there. Both pass through bare, so the second one to sign in meets the same dead
+end. Closing it means issuing handles from a table in this database rather than
+deriving them per request, which is the thing to build if it ever actually
+happens.
 
 `ACCOUNT_LINKING = login` is what the **owner's own** first login goes
 through, and the trigger is the email address, not the username. Forgejo looks
