@@ -163,6 +163,9 @@ spiritCamera =
 {- | "One Man Army: after you end your movement in a monster's space, or after a
 monster moves into or spawns in your space, you may become delayed to perform an
 attack action as an additional action."
+
+400.1g: no second delay to pay with, so the attack is not on offer while he is
+already delayed.
 -}
 oneManArmy :: AssetBehavior
 oneManArmy =
@@ -177,6 +180,7 @@ oneManArmy =
  where
   offerAttack cid iid there = do
     a <- use (assetL cid)
+    canDelay <- canPayCost iid CostDelayed
     pure
       [ Reaction
           "one-man-army"
@@ -186,6 +190,7 @@ oneManArmy =
           ]
       | a.owner == iid
       , there
+      , canDelay
       ]
 
 {- | "Sophie's Portrait: once per round, while resolving a test, you may suffer one
@@ -368,6 +373,11 @@ restrictions still apply.)"
 Their pool is noted on the card and read back by the effect that sets hers, since
 the count is known now and the test she rolls has not begun. An action nobody
 rolled for leaves the count at nothing, and then she rolls her own pool.
+
+The delay is the cost, so 400.1g keeps the ability off the table while she is
+already delayed: a second delay would be nothing (417.4), and a cost she cannot
+pay in full buys her nothing either (400.1f). The action restrictions she is told
+still apply are what rule out an action she has taken already this round.
 -}
 anythingYouCanDo :: AssetBehavior
 anythingYouCanDo =
@@ -376,6 +386,8 @@ anythingYouCanDo =
     .~ \cid -> \case
       AnotherPerformsAction self other kind -> do
         a <- use (assetL cid)
+        i <- getInvestigator self
+        canDelay <- canPayCost self CostDelayed
         theirs <- fromMaybe 0 . (.lastTestDice) <$> getInvestigator other
         pure
           [ Reaction
@@ -391,6 +403,8 @@ anythingYouCanDo =
                   <> [PerformGrantedAction self kind False]
               )
           | a.owner == self
+          , canDelay
+          , kind `notElem` i.performed
           ]
       _ -> pure []
 
@@ -405,13 +419,15 @@ anythingYouCanDoPool ctx = for_ (sourceCard ctx) \cid -> do
 
 {- | "Reckless Resolve: after you roll dice, you may become delayed to roll one
 additional die for each die that is not a success." What counts as a success is
-the engine's business, so the dice are counted there.
+the engine's business, so the dice are counted there. 400.1g again: already
+delayed leaves her nothing to pay with.
 -}
 recklessResolve :: AssetBehavior
 recklessResolve =
   defaultAssetBehavior
     & #testOptions
-    .~ \cid iid ts ->
+    .~ \cid iid ts -> do
+      canDelay <- canPayCost iid CostDelayed
       pure
         [ Reaction
             "reckless-resolve"
@@ -420,4 +436,5 @@ recklessResolve =
             , RollADiePerFailure (SourceCard cid)
             ]
         | liveDiceCount ts > 0
+        , canDelay
         ]
