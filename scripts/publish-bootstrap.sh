@@ -14,9 +14,15 @@
 # install.sh and upgrade.sh also go to the bucket ROOT, so the documented
 # one-liner is short enough to type.
 #
+# Only what has changed is uploaded: every file is compared against the
+# object's ETag first, which for these -- all far below the 8MB multipart
+# threshold -- is its MD5. So this is a no-op on a deploy that did not touch
+# any of them, and safe to run on every deploy.
+#
 # Usage:
 #   scripts/publish-bootstrap.sh                      # from the working tree
 #   scripts/publish-bootstrap.sh <git-ref>            # from committed contents
+#   scripts/publish-bootstrap.sh --check [<git-ref>]  # report staleness, exit 1
 #   scripts/publish-bootstrap.sh --releases <dir> <version>
 #
 # Environment:
@@ -25,6 +31,12 @@
 #   DRY_RUN            set to 1 to print what would upload and exit
 #
 set -euo pipefail
+
+CHECK_ONLY=0
+if [ "${1:-}" = "--check" ]; then
+  CHECK_ONLY=1
+  shift
+fi
 
 BUCKET="${ASSET_BUCKET:-arkham-horror-assets}"
 PREFIX="${BOOTSTRAP_PREFIX:-bootstrap/main}"
@@ -41,6 +53,42 @@ TYPE="text/plain; charset=utf-8"
 # Short, deliberately. These keys are mutable -- an installer is republished in
 # place -- so a long TTL would hand out yesterday's install.sh for a week.
 CACHE="public, max-age=300"
+
+md5_of() {
+  if command -v md5 >/dev/null 2>&1; then
+    md5 -q "$1"
+  else
+    md5sum "$1" | awk '{print $1}'
+  fi
+}
+
+# True when the object is already byte-identical. A missing object, or one
+# uploaded in parts (ETag "<md5>-<n>"), simply compares unequal and is
+# reuploaded -- which is the safe direction for both.
+in_sync() {
+  local file="$1" key="$2" etag
+  etag="$(aws s3api head-object --bucket "$BUCKET" --key "$key" \
+    --query ETag --output text 2>/dev/null)" || return 1
+  [ "${etag//\"/}" = "$(md5_of "$file")" ]
+}
+
+# Uploads $1 to $2 unless it is already there. Counts what it did in $changed.
+changed=0
+publish() {
+  local file="$1" key="$2"
+  if in_sync "$file" "$key"; then
+    return 0
+  fi
+  changed=$((changed + 1))
+  if [ "$CHECK_ONLY" = "1" ]; then
+    printf '   stale: %s\n' "$key"
+    return 0
+  fi
+  info "$key"
+  [ "${DRY_RUN:-0}" = "1" ] && return 0
+  aws s3 cp "$file" "s3://$BUCKET/$key" --acl public-read \
+    --cache-control "$CACHE" --content-type "$TYPE" --only-show-errors
+}
 
 # ── Releases ──────────────────────────────────────────────────────────────────
 
@@ -122,19 +170,27 @@ for f in "${files[@]}"; do
   [ -f "$src/$f" ] || die "missing: $f"
 done
 
-info "Publishing ${#files[@]} files to s3://$BUCKET/$PREFIX/"
+info "Comparing ${#files[@]} files against s3://$BUCKET/$PREFIX/"
 for f in "${files[@]}"; do
-  [ "${DRY_RUN:-0}" = "1" ] && { printf '   %s\n' "$f"; continue; }
-  aws s3 cp "$src/$f" "s3://$BUCKET/$PREFIX/$f" --acl public-read \
-    --cache-control "$CACHE" --content-type "$TYPE" --only-show-errors
+  publish "$src/$f" "$PREFIX/$f"
 done
 
-# The entry points, where the one-liner points.
+# install.sh and upgrade.sh are also at the bucket ROOT, which is where the
+# documented one-liner points; upgrade.sh is under the prefix as well, because
+# that is where install.sh and its own self-update fetch it from.
 for f in install.sh upgrade.sh; do
-  info "$f -> s3://$BUCKET/$f"
-  [ "${DRY_RUN:-0}" = "1" ] && continue
-  aws s3 cp "$src/$f" "s3://$BUCKET/$f" --acl public-read \
-    --cache-control "$CACHE" --content-type "$TYPE" --only-show-errors
+  publish "$src/$f" "$f"
 done
 
-info "Done. Verify with: curl -fsSL https://assets.arkhamhorror.app/install.sh | head -20"
+if [ "$changed" = "0" ]; then
+  info "Already in sync; nothing to upload."
+  exit 0
+fi
+
+if [ "$CHECK_ONLY" = "1" ]; then
+  printf '\033[0;33m==> %s file(s) differ from the bucket. Run: make publish-bootstrap\033[0m\n' "$changed"
+  exit 1
+fi
+
+info "Published $changed file(s)."
+info "Verify with: curl -fsSL https://assets.arkhamhorror.app/install.sh | head -20"

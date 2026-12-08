@@ -257,12 +257,17 @@ scripts/publish-bootstrap.sh --releases <dir-of-tar-gz> vYYYYMMDD.N
 ```
 
 That writes `releases/<version>/` and overwrites `releases/latest/` with
-unversioned names, which is what the documented links point at. The same script
-with no arguments publishes the installer bootstrap set — `install.sh`,
-`upgrade.sh` and the files they fetch — and `make publish-bootstrap` is the
-same thing; run it whenever one of those changes, or a self-hosted install
-cannot bootstrap. It refuses to publish if `install.sh` or `upgrade.sh` fetches
-a path it would not upload. Two builds run, macOS ARM64 and
+unversioned names, which is what the documented links point at.
+
+The installer bootstrap set — `install.sh`, `upgrade.sh` and the files they
+fetch — needs no such step: `make v2-deploy` publishes it alongside the
+frontend assets, before the rollout, because a migration or a
+`docker-compose.yml` change is exactly what makes the bucket copy stale. It
+compares each file against the object's ETag first, so a deploy that touched
+none of them uploads nothing and says so. `make publish-bootstrap` does it on
+its own, and `make publish-bootstrap-check` only reports (exit 1 if the bucket
+is behind). Either way it refuses to publish at all if `install.sh` or
+`upgrade.sh` fetches a path it would not upload. Two builds run, macOS ARM64 and
 Linux x86_64; the other two platforms are in the matrix but commented out.
 Each job is allowed two hours, which it needs — it compiles the Haskell and
 builds PostgreSQL and nginx from source on top of that.

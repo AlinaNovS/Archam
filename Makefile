@@ -65,6 +65,12 @@ V2_CACHE_SETUP = CACHE_ARGS="--cache-to type=local,dest=$(V2_CACHE_NEXT),mode=ma
 # has been built to name the bucket -- see the guard at the top of it.
 V2_PUBLISH_ASSETS = ASSET_BUCKET="$(V2_ASSET_BUCKET)" V2_BUILDER="$(V2_BUILDER)" V2_CACHE_DIR="$(V2_CACHE_DIR)" BUILD_ARGS="$(V2_BUILD_ARGS)" ASSET_BASE="$(V2_ASSET_BASE)" ./scripts/publish-frontend-assets.sh
 
+# The files a self-hosted install bootstraps from -- install.sh, upgrade.sh and
+# everything they fetch. Runs on every deploy because a migration or a
+# docker-compose.yml change is exactly what makes the bucket copy stale, and it
+# compares ETags first, so a deploy that touched none of them uploads nothing.
+V2_PUBLISH_BOOTSTRAP = ASSET_BUCKET="$(V2_ASSET_BUCKET)" ./scripts/publish-bootstrap.sh
+
 V2_CACHE_PROMOTE = if [ -d "$(V2_CACHE_NEXT)" ]; then rm -rf "$(V2_CACHE_PREV)"; if [ -d "$(V2_CACHE_DIR)" ]; then mv "$(V2_CACHE_DIR)" "$(V2_CACHE_PREV)"; fi; if mv "$(V2_CACHE_NEXT)" "$(V2_CACHE_DIR)"; then rm -rf "$(V2_CACHE_PREV)"; else if [ -d "$(V2_CACHE_PREV)" ]; then mv "$(V2_CACHE_PREV)" "$(V2_CACHE_DIR)"; fi; exit 1; fi; fi
 
 # The builder MUST carry infra/buildkitd.toml. Without it BuildKit's default GC
@@ -143,6 +149,7 @@ v2-deploy: v2-buildx-setup v2-kubeconfig-ensure
 	    --push . ; \
 	  $(V2_CACHE_PROMOTE); \
 	  $(V2_PUBLISH_ASSETS); \
+	  $(V2_PUBLISH_BOOTSTRAP); \
 	  echo ">> rolling $(V2_DEPLOYMENT) (image stays :latest, restart forces pull)"; \
 	  KUBECONFIG=$(V2_KUBECONFIG) kubectl -n $(V2_NAMESPACE) \
 	    rollout restart deployment/$(V2_DEPLOYMENT); \
@@ -181,6 +188,7 @@ v2-deploy-committed: v2-buildx-setup v2-kubeconfig-ensure
 	  done; \
 	  $(V2_CACHE_PROMOTE); \
 	  $(V2_PUBLISH_ASSETS) "$$REF"; \
+	  $(V2_PUBLISH_BOOTSTRAP) "$$REF"; \
 	  echo ">> rolling $(V2_DEPLOYMENT) (image stays :latest, restart forces pull)"; \
 	  KUBECONFIG=$(V2_KUBECONFIG) kubectl -n $(V2_NAMESPACE) \
 	    rollout restart deployment/$(V2_DEPLOYMENT); \
@@ -285,9 +293,14 @@ watermark-cards:
 	./scripts/watermark-cards.sh
 .PHONY: watermark-cards
 
+## Report whether the bucket's installer bootstrap set is stale (uploads nothing)
+publish-bootstrap-check:
+	$(V2_PUBLISH_BOOTSTRAP) --check $(REF)
+.PHONY: publish-bootstrap-check
+
 ## Publish the installer bootstrap set to the CDN bucket (REF=<git-ref> optional)
 publish-bootstrap:
-	ASSET_BUCKET="$(V2_ASSET_BUCKET)" ./scripts/publish-bootstrap.sh $(REF)
+	$(V2_PUBLISH_BOOTSTRAP) $(REF)
 .PHONY: publish-bootstrap
 
 ## Backfill Cache-Control on images already in the bucket (see --canary first)
