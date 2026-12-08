@@ -93,8 +93,10 @@ anticipation =
 
 {- | "Once per round, after another investigator in any space performs an action, you
 may spend one focus to perform that same action. (Normal action restrictions
-apply.)" The restrictions are what the granted action carries: it is not allowed
-to repeat one they have taken already.
+apply.)" The restrictions are what the granted action carries, and 'reactionsFor'
+is where they are read: an action he could not take -- one he has taken already, or
+an attack with nothing to attack -- keeps the offer off the table rather than
+taking his focus for nothing.
 -}
 asYouWish :: AssetBehavior
 asYouWish =
@@ -115,7 +117,6 @@ asYouWish =
               ]
           | not used
           , focusCount i > 0
-          , kind `notElem` i.performed
           ]
       _ -> pure []
 

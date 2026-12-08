@@ -219,7 +219,17 @@ reactionsFor trigger = do
         b.reactions cid trigger
       entries <- use #codex
       codex <- fmap concat $ for entries \e -> (codexBehavior e.number).reactions e iid trigger
-      pure (sheet <> cards <> codex)
+      filterM grantable (sheet <> cards <> codex)
+ where
+  {- An ability bought to take a granted action buys nothing when its taker cannot
+  legally perform that action (400.1f): 'PerformGrantedAction' drops it in silence,
+  and the cost standing beside it in the same reaction has been paid by then. So the
+  reaction is not offered at all. The 'again' flag is the case that lifts the
+  once-each rule, and carries its own check. -}
+  grantable r =
+    allM
+      (\(who, k) -> elem k <$> legalActions who)
+      [(who, k) | PerformGrantedAction who k False <- r.messages]
 
 -- | What the codex does when an anomaly opens in a neighborhood, in codex order.
 anomalyOpened :: NeighborhoodId -> GameM [Message]
