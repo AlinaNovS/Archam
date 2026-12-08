@@ -105,6 +105,46 @@ Everything wired to GitHub therefore keeps working untouched: `haskell.yml`,
 `make offline-build`, which pushes the release tag to `origin` only. The forge
 picks that tag up on its next sync.
 
+### Releases do not mirror themselves
+
+The tag arrives; the release does not. A pull mirror carries refs only, and
+Forgejo's sync takes a mirror-specific path — `pullMirrorReleaseSync` in
+`modules/repository/repo.go` — that rebuilds the release table from the tags
+and writes every row with `IsTag` set. An `IsTag` row renders under **Tags**,
+never under **Releases**, so the forge's Releases tab stays empty however often
+it syncs, and the offline tarballs are nowhere on it. Nothing is misconfigured;
+there is no setting for this, and the migration dialog's release checkbox is a
+one-time import that a mirror cannot use.
+
+So `build-offline.yml` pushes them over the API instead, in its
+`Mirror release to the forge` step: mirror-sync, wait for the tag, promote that
+tag into a real release (the API converts the `IsTag` row in place), upload both
+tarballs as attachments, then prune. Two things make this stick:
+
+- A promoted release **survives every later sync**. `calcSync` only deletes a
+  row when it is still a tag and the tag is gone upstream.
+- Writes to a mirror are allowed here. The release API routes carry only
+  `reqRepoWriter(unit.TypeReleases)` with no `IsMirror` guard, unlike the git
+  push path that answers `Mirror Repository ... is read-only`.
+
+It needs a **`FORGE_TOKEN`** repository secret on GitHub — a forge API token
+with `write:repository`. Without one the step logs a notice and passes, so the
+GitHub release still happens.
+
+Only the newest **two** releases are kept on the forge (`KEEP_RELEASES` in that
+step), because attachments land on the 20Gi repository volume at ~420 MiB a
+build and `packages_enabled` is false. Pruning is safe: `DELETE /releases/{id}`
+runs `DeleteReleaseByID` with `delTag=false`, which sets `IsTag = true` rather
+than deleting the row and removes each attachment from storage. An old release
+therefore decays back into a plain tag, and no code or history is lost. The
+blob delete is only logged on failure, never returned, so a storage hiccup
+leaks the file silently.
+
+No Forgejo config change was needed: `[attachment]` defaults to
+`MAX_SIZE = 2048` (MiB) with `.gz` already in `ALLOWED_TYPES`, and
+`ingress.enabled = false` means the DO load balancer reaches the pod with no
+nginx body-size limit in between.
+
 To invert this later — forge as origin, GitHub as a push mirror — the mirror has
 to be deleted and recreated in the other direction, because a repository cannot
 be both a pull mirror and a writable primary. Convert the repository to a

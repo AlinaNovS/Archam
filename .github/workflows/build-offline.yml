@@ -204,3 +204,99 @@ jobs:
           files: |
             ArkhamHorror-macos-arm64/*.tar.gz
             ArkhamHorror-linux-x86_64/*.tar.gz
+
+      # ── Mirror the release onto the forge ────────────────────────────────
+      # git.arkhamhorror.app is a PULL MIRROR of GitHub, and a pull mirror
+      # carries refs only: `pullMirrorReleaseSync` rebuilds the release table
+      # from the tags and writes every row with IsTag set, which renders under
+      # Tags and never under Releases. So the tag arrives on its own and the
+      # tarballs never do. This step pushes them over the API.
+      #
+      # Needs a FORGE_TOKEN secret (forge token, scope write:repository).
+      # Without one the step says so and passes, so a fork still releases.
+      - name: Mirror release to the forge
+        shell: bash
+        env:
+          FORGE_TOKEN: ${{ secrets.FORGE_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          FORGE_HOST: git.arkhamhorror.app
+          FORGE_REPO: arkham/ArkhamHorror
+          # Attachments live on the forge's 20Gi repository volume, at ~420 MiB
+          # a build. Deleting a release demotes it back to a plain tag and
+          # unlinks its attachments from storage, so the newest few are all the
+          # forge ever holds.
+          KEEP_RELEASES: "2"
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+
+          if [[ -z "${FORGE_TOKEN:-}" ]]; then
+            echo "::notice::FORGE_TOKEN is unset -- skipping the forge release mirror"
+            exit 0
+          fi
+
+          api="https://$FORGE_HOST/api/v1/repos/$FORGE_REPO"
+          auth=(-H "Authorization: token $FORGE_TOKEN")
+
+          files=(ArkhamHorror-*/*.tar.gz)
+          if [[ ${#files[@]} -eq 0 ]]; then
+            echo "::error::no tarballs to mirror" >&2
+            exit 1
+          fi
+
+          # Ask the mirror to pull now; otherwise the tag only lands on the next
+          # scheduled sync and there is nothing to hang the release on.
+          curl -sS --fail-with-body -X POST "${auth[@]}" "$api/mirror-sync" >/dev/null
+
+          for i in $(seq 1 30); do
+            if curl -sS -o /dev/null --fail "${auth[@]}" "$api/tags/$VERSION"; then
+              echo "forge has tag $VERSION"
+              break
+            fi
+            if [[ "$i" -eq 30 ]]; then
+              echo "::error::tag $VERSION never reached the forge" >&2
+              exit 1
+            fi
+            sleep 10
+          done
+
+          # Promote the mirrored tag into a real release. The API converts the
+          # existing IsTag row in place, and later mirror syncs leave it be --
+          # `calcSync` only deletes rows that are still tags.
+          if rel=$(curl -sS --fail "${auth[@]}" "$api/releases/tags/$VERSION" 2>/dev/null); then
+            rel_id=$(jq -r .id <<<"$rel")
+            echo "reusing forge release $rel_id"
+          else
+            notes=$(gh release view "$VERSION" --json body -q .body || echo "")
+            rel_id=$(jq -n \
+                       --arg tag "$VERSION" \
+                       --arg name "Arkham Horror LCG offline distributions $VERSION" \
+                       --arg body "$notes" \
+                       '{tag_name: $tag, name: $name, body: $body}' \
+                     | curl -sS --fail-with-body -X POST "${auth[@]}" \
+                         -H "Content-Type: application/json" --data-binary @- \
+                         "$api/releases" \
+                     | jq -r .id)
+            echo "created forge release $rel_id"
+          fi
+
+          existing=$(curl -sS --fail "${auth[@]}" "$api/releases/$rel_id/assets")
+          for f in "${files[@]}"; do
+            name=$(basename "$f")
+            # A re-run would otherwise stack a second copy under the same name.
+            for old in $(jq -r --arg n "$name" '.[] | select(.name == $n) | .id' <<<"$existing"); do
+              curl -sS --fail -X DELETE "${auth[@]}" "$api/releases/$rel_id/assets/$old"
+            done
+            echo "uploading $name ($(du -h "$f" | cut -f1))"
+            curl -sS --fail-with-body -X POST "${auth[@]}" \
+              -F "attachment=@$f;type=application/gzip" \
+              "$api/releases/$rel_id/assets?name=$name" >/dev/null
+          done
+
+          curl -sS --fail "${auth[@]}" "$api/releases?limit=50" \
+            | jq -r --argjson keep "$KEEP_RELEASES" \
+                'sort_by(.created_at) | reverse | .[$keep:][] | "\(.id) \(.tag_name)"' \
+            | while read -r id tag; do
+                echo "pruning forge release $tag (tag and code stay)"
+                curl -sS --fail -X DELETE "${auth[@]}" "$api/releases/$id"
+              done
