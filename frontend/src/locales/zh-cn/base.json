@@ -898,6 +898,9 @@
   },
   "sessionExpired": "你已被登出。请重新登录以返回你的游戏。",
   "discard": "弃掉{name}",
+  "gameUi": {
+    "chooseNRemaining": "从以下选项中选择1项 | 从以下选项中选择{count}项"
+  },
   "waitingForPlayer": "等待{name}…",
   "Use": "使用",
   "Reaction": "反应",

@@ -575,6 +575,7 @@
       "CthulhuDeck": "Cthulhu Deck"
     },
     "choose": "Choose",
+    "chooseNRemaining": "Choose 1 of the following | Choose {count} of the following",
     "chooseTokensToCancel": "Choose token to cancel | Choose tokens to cancel",
     "chooseTokensToIgnore": "Choose token to ignore | Choose tokens to ignore",
     "chooseTokensToResolve": "Choose token to resolve | Choose tokens to resolve",

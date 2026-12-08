@@ -385,6 +385,22 @@ const cardPoolCandidates = computed(() => {
 
 const cardPoolActive = computed(() => cardPoolPick.value !== null && cardPoolCandidates.value.length > 0)
 
+// A ChooseN re-asks itself with `amount` decremented, so without a visible count
+// the second ask looks identical to the first and reads as the card resolving
+// twice (The Inescapable Maw forces two options on a blue "decide"). The card
+// pool picker already shows its own progress, so leave that one alone.
+const chooseNRemaining = computed(() => {
+  const q = question.value
+  const inner =
+    q?.tag === QuestionType.QUESTION_LABEL || q?.tag === QuestionType.QUESTION_WITH_SOURCE
+      ? q.question
+      : q
+  if (inner?.tag !== QuestionType.CHOOSE_N) return null
+  if (cardPoolActive.value) return null
+  if (inner.amount <= 0 || inner.choices.length <= 1) return null
+  return inner.amount
+})
+
 // The put-back panel owns its own state and styles; this only decides whether it
 // is what the modal should be showing.
 const putBackActive = computed(() => putBackInAnyOrderPicks(props.game, props.playerId) !== null)
@@ -1038,6 +1054,9 @@ const useCardPicker = computed(() => cardLabels.value.every(({ choice }) => !cho
     </div>
 
     <div v-if="showChoices && (hasInnerContent || questionChoices.length > 0)" class="choices">
+      <div v-if="chooseNRemaining" class="choose-n-remaining">
+        {{ $t('gameUi.chooseNRemaining', { count: chooseNRemaining }, chooseNRemaining) }}
+      </div>
       <div v-if="hasInnerContent" class="question-label">
         <div class="question-image" v-if="hasQuestionImage" :style="{ '--question-card-count': questionCards.length }">
           <CardImage v-for="c in questionCards" :key="c.cardCode" :card="c" class="card" />
@@ -1538,6 +1557,16 @@ button:hover {
 
 .choices:has(.amount-modal) {
   gap: 0;
+}
+
+/* How many picks this ChooseN still wants. Without it, the re-ask is
+ * indistinguishable from the first ask. */
+.choose-n-remaining {
+  align-self: center;
+  font-size: 0.95em;
+  opacity: 0.85;
+  text-align: center;
+  text-wrap: pretty;
 }
 
 .choices button:not(.amount-submit) {
