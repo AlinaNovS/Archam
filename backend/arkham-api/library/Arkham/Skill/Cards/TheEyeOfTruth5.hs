@@ -46,7 +46,10 @@ instance HasModifiersFor TheEyeOfTruth5Effect where
   getModifiersFor (TheEyeOfTruth5Effect a) = do
     withSkillTest \sid -> do
       maybeModified_ a sid do
-        TreacherySource tid <- MaybeT getSkillTestSource
+        -- A test "on a treachery" includes one its own ability starts, whose
+        -- source is an AbilitySource; unwrap it the way the commit side does.
+        source <- MaybeT getSkillTestSource
+        tid <- hoistMaybe source.treachery
         CardIdTarget cardId <- pure a.target
         -- Because the effect is created during a skill test we need to make
         -- sure the treachery hasn't already been removed, such as this card's

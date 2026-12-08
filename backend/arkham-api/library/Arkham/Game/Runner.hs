@@ -4593,27 +4593,42 @@ runGameMessage msg g = case msg of
             VengeanceCard _ -> error "Vengeance card"
     pure g
   Discard miid source (TreacheryTarget tid) -> do
-    {- "Cannot be discarded from play, except by abilities printed on it." The
-    same rule the asset runner applies for 'CannotLeavePlay', and for the same
-    reason: a card that prints its own way off the table is the one thing
-    allowed to take it, so a discard the treachery sources itself goes through
-    and everything else is refused. -}
-    cannotLeavePlay <-
-      if source.treachery == Just tid
-        then pure False
-        else elem CannotLeavePlay <$> getModifiers (TreacheryTarget tid)
-    mcard <- if cannotLeavePlay then pure Nothing else fieldMay TreacheryCard tid
-    for_ mcard \card -> do
-      inVictory <- selectAny $ VictoryDisplayCardMatch $ basic $ CardWithId $ toCardId card
-      unless inVictory do
-        miid' <- maybeSomeInvestigator miid
-        let windows'' = windows [Window.EntityDiscarded source (toTarget tid)]
-        wouldDo
-          (Run $ windows'' <> [Discarded (TreacheryTarget tid) source card])
-          (Window.WouldBeDiscarded (TreacheryTarget tid))
-          (Window.Discarded miid' source card)
+    {- A treachery that discards itself as the consequence of its own test pushes
+    that Discard from 'PassedThisSkillTest', which lands at the FRONT of the
+    queue -- ahead of the 'CollectSkillTestOptions' the skill test runner queued
+    last, and so ahead of every ST.7 option. The Eye of Truth then found the
+    treachery already in the encounter discard and its 'AddToVictory' no-opped in
+    silence (#6177). Locations and enemies publish their own consequence as an
+    'OriginalOptionKind' option from their runners and get ordered with the rest;
+    treacheries have no such hook, so the discard waits for the options instead.
+    Self-limiting: the anchor is consumed by the collect, so the requeued message
+    runs for real the next time around. -}
+    collecting <- fromQueue (elem CollectSkillTestOptions)
+    ownTest <- maybe False (\st -> st.source.treachery == Just tid) <$> getSkillTest
+    if collecting && ownTest
+      then g <$ insertAfterMatching [msg] (== CollectSkillTestOptions)
+      else do
+        {- "Cannot be discarded from play, except by abilities printed on it." The
+        same rule the asset runner applies for 'CannotLeavePlay', and for the same
+        reason: a card that prints its own way off the table is the one thing
+        allowed to take it, so a discard the treachery sources itself goes through
+        and everything else is refused. -}
+        cannotLeavePlay <-
+          if source.treachery == Just tid
+            then pure False
+            else elem CannotLeavePlay <$> getModifiers (TreacheryTarget tid)
+        mcard <- if cannotLeavePlay then pure Nothing else fieldMay TreacheryCard tid
+        for_ mcard \card -> do
+          inVictory <- selectAny $ VictoryDisplayCardMatch $ basic $ CardWithId $ toCardId card
+          unless inVictory do
+            miid' <- maybeSomeInvestigator miid
+            let windows'' = windows [Window.EntityDiscarded source (toTarget tid)]
+            wouldDo
+              (Run $ windows'' <> [Discarded (TreacheryTarget tid) source card])
+              (Window.WouldBeDiscarded (TreacheryTarget tid))
+              (Window.Discarded miid' source card)
 
-    pure g
+        pure g
   UpdateHistory iid historyItem@(HistoryItem HistoryCardsDrawn n) -> do
     let
       turn = isJust $ view turnPlayerInvestigatorIdL g
