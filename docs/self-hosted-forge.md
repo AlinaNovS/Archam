@@ -75,57 +75,110 @@ rather than accepting the `forge-admin` default. Renaming it afterwards works
 `POST /api/v1/admin/users/<old>/rename` — but it moves every repository URL
 with it.
 
-### How it actually stands: GitHub primary, forge a pull mirror
+### Why the forge had to stop being a mirror
 
-What is live is **not** the forge-as-origin arrangement this section first
-described. `arkham/ArkhamHorror` on the forge is a **pull mirror of GitHub**:
-GitHub is the primary, the forge pulls from it on a schedule, and Forgejo
-refuses every write to a mirror repository —
+It was a **pull mirror of GitHub** at first: GitHub primary, the forge pulling
+on a schedule, every `git push forge` refused with
 
 ```
 Forgejo: Mirror Repository arkham/ArkhamHorror is read-only
 ```
 
-— which is what any `git push forge` gets, tags included. The repository also
-lives under the `arkham` organization rather than the admin user, so the owner
-segment is the organization name:
+That arrangement cannot take a pull request, which only became visible when
+someone tried. A contributor with a fork and a pushed branch finds that the
+upstream is not offered as a base at all — the compare page falls back to the
+fork as its own base and reports that the branches are equal. The reason is one
+line in `templates/repo/diff/compare.tmpl`:
+
+```gotemplate
+{{if and .RootRepo (.RootRepo.AllowsPulls ctx)}}
+	{{range .RootRepoBranches}}
+```
+
+and, in `models/repo/repo.go`:
+
+```go
+func (repo *Repository) CanEnablePulls() bool {
+	return !repo.IsMirror && !repo.IsEmpty
+}
+```
+
+`IsMirror` therefore closes the whole contribution path: the base branches are
+never rendered, the Pull Requests unit cannot be enabled upstream, and
+`mustAllowPulls` rejects an API-created pull request too. **No team permission
+changes this** — `readers` holding read on code and write on pull requests is
+correct and makes no difference, because the gate is on the repository, not the
+person. Which is why the forge is now the primary and GitHub is a push mirror.
+
+### How it stands: forge primary, GitHub a push mirror
+
+`arkham/ArkhamHorror` is a regular repository on the forge and the place work
+lands. A push mirror forwards `+refs/heads/*` and `+refs/tags/*` to GitHub, so
+`haskell.yml` and `build-offline.yml` still run there — a mirror push is an
+ordinary push and triggers Actions normally. It fires on every push rather than
+only on its interval, because a push calls the mirror notifier, and tag pushes
+take that path too (`services/repository/push.go` calls `notify_service.PushCommits`
+inside its `RefFullName.IsTag()` branch).
+
+Those two refspecs are also why the push works at all: a true `git push --mirror`
+to GitHub fails on `refs/pull/*`, which GitHub will not let anyone write.
+They do mean a branch that exists **only** on GitHub is deleted on the next
+sync, so nothing should be created there directly any more.
+
+The repository lives under the `arkham` organization rather than the admin
+user, so the owner segment is the organization name:
 
 ```
 git remote add forge ssh://git@git.arkhamhorror.app/arkham/ArkhamHorror.git
 git fetch forge
 ```
 
-That remote is for reading: confirming the mirror has caught up, and cloning
-from it if GitHub is unavailable. SSH needs a key on the forge account of its
-own — the forge knows nothing about the keys GitHub holds, and without one even
-a fetch fails with `Permission denied (publickey)`.
+SSH needs a key on the forge account of its own — the forge knows nothing about
+the keys GitHub holds, and without one even a fetch fails with
+`Permission denied (publickey)`.
 
-Everything wired to GitHub therefore keeps working untouched: `haskell.yml`,
-`build-offline.yml`, the issue tracker, `gh`-based tooling, and
-`make offline-build`, which pushes the release tag to `origin` only. The forge
-picks that tag up on its next sync.
+`make offline-build` pushes the release tag to **both** remotes
+(`OFFLINE_BUILD_REMOTES = forge origin`). The push mirror would carry it to
+GitHub on its own; pushing directly as well means a push mirror that has
+quietly stopped cannot turn into a tag that triggers no build.
 
-### Releases do not mirror themselves
+#### Doing the conversion (one-time, by hand)
 
-The tag arrives; the release does not. A pull mirror carries refs only, and
-Forgejo's sync takes a mirror-specific path — `pullMirrorReleaseSync` in
-`modules/repository/repo.go` — that rebuilds the release table from the tags
-and writes every row with `IsTag` set. An `IsTag` row renders under **Tags**,
-never under **Releases**, so the forge's Releases tab stays empty however often
-it syncs, and the offline tarballs are nowhere on it. Nothing is misconfigured;
-there is no setting for this, and the migration dialog's release checkbox is a
-one-time import that a mirror cannot use.
+Forgejo has no API for this, and it does not go backwards — "once the
+repository is created, you can't convert it into a pull mirror anymore", so
+undoing it means deleting and re-creating the repository.
+
+1. Forge → the repository → **Settings → Danger Zone → Convert to Regular
+   Repository**, confirming with the repository name.
+2. Settings → check that the **Pull Requests** unit is now enabled; a mirror
+   could not have it on.
+3. Settings → **Mirror Settings → Add Push Mirror**, pointing at
+   `https://github.com/halogenandtoast/ArkhamHorror.git` with a GitHub token
+   as the password, and **Sync when commits are pushed** checked.
+4. Push something small and confirm it reaches GitHub within seconds.
+
+Do it while the pull mirror is up to date and nothing is lost: the forge
+already holds every branch and tag GitHub has, so the first push mirror sync is
+a no-op in the other direction.
+
+### Releases do not travel with the tags
+
+A tag is a ref and goes wherever the repository goes. A release is a row in
+Forgejo's database with files attached, and nothing in git carries it, so the
+offline tarballs built on GitHub do not appear on the forge by themselves.
+While the forge was a pull mirror this was absolute: sync took a
+mirror-specific path, `pullMirrorReleaseSync` in `modules/repository/repo.go`,
+which rebuilt the release table from the tags and wrote every row with `IsTag`
+set — and an `IsTag` row renders under **Tags**, never under **Releases**. The
+Releases tab stayed empty no matter how often it synced.
 
 So `build-offline.yml` pushes them over the API instead, in its
-`Mirror release to the forge` step: mirror-sync, wait for the tag, promote that
-tag into a real release (the API converts the `IsTag` row in place), upload both
-tarballs as attachments, then prune. Two things make this stick:
-
-- A promoted release **survives every later sync**. `calcSync` only deletes a
-  row when it is still a tag and the tag is gone upstream.
-- Writes to a mirror are allowed here. The release API routes carry only
-  `reqRepoWriter(unit.TypeReleases)` with no `IsMirror` guard, unlike the git
-  push path that answers `Mirror Repository ... is read-only`.
+`Mirror release to the forge` step: ask for a mirror sync (a notice, not a
+failure, now that the repository is regular), wait for the tag, promote that
+tag into a release, upload both tarballs as attachments, then prune. Promotion
+works on either kind of repository — the API converts an existing `IsTag` row
+in place, and the release routes carry only `reqRepoWriter(unit.TypeReleases)`
+with no `IsMirror` guard, unlike the git push path.
 
 It needs a **`FORGE_TOKEN`** repository secret on GitHub — a forge API token
 with `write:repository`. Without one the step logs a notice and passes, so the
@@ -145,11 +198,8 @@ No Forgejo config change was needed: `[attachment]` defaults to
 `ingress.enabled = false` means the DO load balancer reaches the pod with no
 nginx body-size limit in between.
 
-To invert this later — forge as origin, GitHub as a push mirror — the mirror has
-to be deleted and recreated in the other direction, because a repository cannot
-be both a pull mirror and a writable primary. Convert the repository to a
-regular one first (repository settings), then push to it, then add a push mirror
-back to GitHub, then add `forge` to `OFFLINE_BUILD_REMOTES` in the Makefile.
+GitHub keeps its own releases either way; the forge's copy is the convenience,
+and the two-release cap is what keeps it cheap.
 
 ## Nothing is readable without an account
 

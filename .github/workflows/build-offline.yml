@@ -245,8 +245,12 @@ jobs:
           fi
 
           # Ask the mirror to pull now; otherwise the tag only lands on the next
-          # scheduled sync and there is nothing to hang the release on.
-          curl -sS --fail-with-body -X POST "${auth[@]}" "$api/mirror-sync" >/dev/null
+          # scheduled sync and there is nothing to hang the release on. If the
+          # repository is ever converted to a regular one (which is what it
+          # takes for the forge to accept pull requests), this 400s and the tag
+          # is already there -- so a failure here is not fatal.
+          curl -sS --fail-with-body -X POST "${auth[@]}" "$api/mirror-sync" >/dev/null \
+            || echo "::notice::mirror-sync declined -- not a mirror? continuing"
 
           for i in $(seq 1 30); do
             if curl -sS -o /dev/null --fail "${auth[@]}" "$api/tags/$VERSION"; then

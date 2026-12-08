@@ -391,11 +391,13 @@ count:
 	cloc . --include-lang=Haskell,TypeScript,Vue --exclude-dir=node_modules,dist,.stack-work --timeout=0
 .PHONY: count
 
-# Remotes the release tag is pushed to. Only GitHub: the forge's copy of this
-# repository is a *pull* mirror, so Forgejo rejects every push to it
-# ("Mirror Repository ... is read-only") and picks the tag up on its own next
-# sync. If the forge ever becomes the primary, list it here too.
-OFFLINE_BUILD_REMOTES ?= origin
+# Remotes the release tag is pushed to. The forge is primary, and its push
+# mirror forwards tags to GitHub within seconds (a tag push calls the mirror
+# notifier, same as a branch push), so `forge` alone would be enough. GitHub is
+# listed anyway: the offline build runs there, and a push mirror that has
+# quietly stopped would otherwise mean a tag that triggers nothing at all.
+# Pushing the same tag twice is harmless -- the second is a no-op.
+OFFLINE_BUILD_REMOTES ?= forge origin
 
 ## Tag HEAD with a date-based vYYYYMMDD.N tag and push it, which triggers the offline build workflow
 offline-build:
