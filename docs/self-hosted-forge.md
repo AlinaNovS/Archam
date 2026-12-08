@@ -75,25 +75,41 @@ rather than accepting the `forge-admin` default. Renaming it afterwards works
 `POST /api/v1/admin/users/<old>/rename` — but it moves every repository URL
 with it.
 
-Then create the repository and push. The repository as it actually stands lives
-under the `arkham` organization rather than the admin user, so the owner segment
-is the organization name — see the organization section below, and remember a
-transfer moves every clone URL:
+### How it actually stands: GitHub primary, forge a pull mirror
+
+What is live is **not** the forge-as-origin arrangement this section first
+described. `arkham/ArkhamHorror` on the forge is a **pull mirror of GitHub**:
+GitHub is the primary, the forge pulls from it on a schedule, and Forgejo
+refuses every write to a mirror repository —
+
+```
+Forgejo: Mirror Repository arkham/ArkhamHorror is read-only
+```
+
+— which is what any `git push forge` gets, tags included. The repository also
+lives under the `arkham` organization rather than the admin user, so the owner
+segment is the organization name:
 
 ```
 git remote add forge ssh://git@git.arkhamhorror.app/arkham/ArkhamHorror.git
-git push forge --mirror
+git fetch forge
 ```
 
-SSH needs a key on the forge account of its own; the forge knows nothing about
-the keys GitHub holds, and without one the push fails with
-`Permission denied (publickey)`.
+That remote is for reading: confirming the mirror has caught up, and cloning
+from it if GitHub is unavailable. SSH needs a key on the forge account of its
+own — the forge knows nothing about the keys GitHub holds, and without one even
+a fetch fails with `Permission denied (publickey)`.
 
-Then **set up a push mirror back to GitHub** (repository settings → mirror
-settings). That is the cheapest disaster recovery available: the code exists in
-two places, and everything still wired to GitHub — `haskell.yml`,
-`build-offline.yml`, the issue tracker, `gh`-based tooling — keeps working while
-the forge becomes the origin.
+Everything wired to GitHub therefore keeps working untouched: `haskell.yml`,
+`build-offline.yml`, the issue tracker, `gh`-based tooling, and
+`make offline-build`, which pushes the release tag to `origin` only. The forge
+picks that tag up on its next sync.
+
+To invert this later — forge as origin, GitHub as a push mirror — the mirror has
+to be deleted and recreated in the other direction, because a repository cannot
+be both a pull mirror and a writable primary. Convert the repository to a
+regular one first (repository settings), then push to it, then add a push mirror
+back to GitHub, then add `forge` to `OFFLINE_BUILD_REMOTES` in the Makefile.
 
 ## Nothing is readable without an account
 
@@ -425,12 +441,10 @@ pushes, not after.
 
 ## CI
 
-`actions.ENABLED` is **false**. GitHub Actions keeps doing the work. Branch CI
-(`haskell.yml`) arrives through the push mirror; the offline build does not
-depend on it, because `make offline-build` pushes the release tag to every
-configured remote and so hands GitHub the tag directly — a mirror sync is
-asynchronous and reports nothing locally when it fails. Switching actions on
-means standing up a runner with a persistent `~/.stack` and buildkit cache —
+`actions.ENABLED` is **false**, and nothing here needs it: GitHub is the
+primary, so every push reaches GitHub Actions directly and no mirror sits in the
+trigger path for either `haskell.yml` or `build-offline.yml`. Switching actions
+on means standing up a runner with a persistent `~/.stack` and buildkit cache —
 otherwise every build is a cold GHC build — and
 `build-offline.yml`'s macOS and Windows matrix has no self-hosted answer at all.
 
@@ -441,10 +455,13 @@ Three things, and only the first two matter:
 1. `forgejo dump` — database (SQLite file), repositories, LFS, config,
    attachments, in one archive. Run it on a schedule and put it in object
    storage.
-2. The push mirror to GitHub. A second copy of every commit, continuously, for
-   free.
+2. The pull mirror from GitHub. It runs the other way from what this document
+   first planned, so it is not a backup *of* the forge — GitHub holds the
+   primary and the forge holds the copy. For the forge's own repository data,
+   item 1 is the whole answer.
 3. DO volume snapshots, for convenience rather than safety.
 
 A forge whose only copy of the repositories is one `ReadWriteOnce` volume on one
-node in one region is one bad Sunday from being gone. The mirror is what makes
-that survivable.
+node in one region is one bad Sunday from being gone. For `ArkhamHorror` that is
+survivable because GitHub has the primary; for anything created *on* the forge
+and mirrored nowhere, `forgejo dump` is the only copy there is.

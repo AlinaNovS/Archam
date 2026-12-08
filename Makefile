@@ -391,12 +391,18 @@ count:
 	cloc . --include-lang=Haskell,TypeScript,Vue --exclude-dir=node_modules,dist,.stack-work --timeout=0
 .PHONY: count
 
-## Tag HEAD with a date-based vYYYYMMDD.N tag and push it to every remote, which triggers the offline build workflow
+# Remotes the release tag is pushed to. Only GitHub: the forge's copy of this
+# repository is a *pull* mirror, so Forgejo rejects every push to it
+# ("Mirror Repository ... is read-only") and picks the tag up on its own next
+# sync. If the forge ever becomes the primary, list it here too.
+OFFLINE_BUILD_REMOTES ?= origin
+
+## Tag HEAD with a date-based vYYYYMMDD.N tag and push it, which triggers the offline build workflow
 offline-build:
 	@set -e; \
-	  REMOTES=$$(git remote); \
-	  if [ -z "$$REMOTES" ]; then echo "!! no remotes configured, nothing to trigger" >&2; exit 1; fi; \
-	  for R in $$REMOTES; do \
+	  REMOTES="$(OFFLINE_BUILD_REMOTES)"; \
+	  if [ -z "$$REMOTES" ]; then echo "!! OFFLINE_BUILD_REMOTES is empty, nothing to trigger" >&2; exit 1; fi; \
+	  for R in $$(git remote); do \
 	    git fetch --tags --quiet "$$R" \
 	      || echo "!! could not read tags from $$R; the next free N may be stale" >&2; \
 	  done; \
