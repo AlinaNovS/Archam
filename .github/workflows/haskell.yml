@@ -24,6 +24,32 @@ jobs:
         ghc: ["9.14.1"]
 
     steps:
+    # Private-repo runners ship a much smaller disk than the 4-core runners
+    # public repos get, and a full build of this tree does not fit in it.
+    # Measure before, reclaim, measure after.
+    - name: Disk space before reclaim
+      working-directory: .
+      run: df -h
+
+    - name: Free disk space
+      uses: jlumbroso/free-disk-space@v2
+      with:
+        android: true
+        dotnet: true
+        docker-images: true
+        large-packages: true
+        # GHC ${{ matrix.ghc }} is preinstalled under /usr/local/.ghcup and is
+        # what --system-ghc picks up; removing it forces a GHC download.
+        haskell: false
+        # ghcup lives in /opt/hostedtoolcache.
+        preinstalled-runtimes: false
+        # 8 GB of RAM and GHC linking: keep the swapfile.
+        swap-storage: false
+
+    - name: Disk space after reclaim
+      working-directory: .
+      run: df -h
+
     - uses: actions/checkout@v5
     - uses: haskell-actions/setup@v2
       name: Setup Haskell Stack
@@ -53,3 +79,10 @@ jobs:
       run: stack build --system-ghc --test --no-run-tests --bench --no-run-benchmarks cards-discover && stack build --system-ghc --test --no-run-tests --bench --no-run-benchmarks
     - name: Run tests
       run: stack test --system-ghc
+
+    - name: Disk space after build
+      if: always()
+      working-directory: .
+      run: |
+        df -h
+        du -sh ~/.stack ./backend/.stack-work ./backend/*/.stack-work 2>/dev/null || true
