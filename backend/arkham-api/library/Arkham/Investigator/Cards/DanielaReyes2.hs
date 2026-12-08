@@ -1,6 +1,7 @@
 module Arkham.Investigator.Cards.DanielaReyes2 (danielaReyes2) where
 
 import Arkham.Ability
+import Arkham.Helpers.Enemy (getDamageableEnemies)
 import Arkham.Helpers.Window (getEnemy)
 import Arkham.Investigator.Cards qualified as Cards
 import Arkham.Investigator.Import.Lifted hiding (EnemyAttacks)
@@ -43,10 +44,11 @@ instance RunMessage DanielaReyes2 where
         performActionAction iid (attrs.ability 1) #fight
       pure i
     ElderSignEffect iid | attrs `is` iid -> do
+      -- "You cannot damage enemies" (Grisly "Mask") is absolute, so there is nothing to
+      -- offer and no prompt to raise. getDamageableEnemies is the select that asks both
+      -- halves of that; nonAttackEnemyDamage re-checks at damage time (#6176).
       enemies <-
-        select
-          $ EnemyAt (locationWithInvestigator iid)
-          <> EnemyCanBeDamagedBySource (ElderSignEffectSource iid)
+        getDamageableEnemies iid (ElderSignEffectSource iid) (EnemyAt $ locationWithInvestigator iid)
       chooseTargetM iid enemies $ nonAttackEnemyDamage (Just iid) (ElderSignEffectSource iid) 1
       pure i
     _ -> DanielaReyes2 <$> liftRunMessage msg attrs

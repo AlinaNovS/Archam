@@ -2683,11 +2683,18 @@ nonAttackEnemyDamage
   :: (AsId enemy, IdOf enemy ~ EnemyId, ReverseQueue m, Sourceable a)
   => Maybe InvestigatorId -> a -> Int -> enemy -> m ()
 nonAttackEnemyDamage miid source damage enemy = do
-  isLocation <- selectAny $ LocationWithId $ coerce @_ @LocationId (asId enemy)
-  if isLocation
-    then push $ Msg.DealDamage (EnemyTarget (asId enemy)) (nonAttack miid source damage)
-    else whenM (asId enemy <=~> EnemyCanBeDamagedBySource (toSource source)) do
-      push $ Msg.DealDamage (EnemyTarget (asId enemy)) (nonAttack miid source damage)
+  {- "You cannot damage enemies" (Grisly "Mask", Ethereal Form, In the Shadows) covers
+  every damage you deal, not only a fight's. handleInvestigatorDamageEnemy already checks
+  it for attack damage and sourceCanDamageEnemy only answers for the enemy, so a Just iid
+  here -- the caller's own claim that this investigator deals it -- is where the other
+  half belongs (#6176). -}
+  canDeal <- maybe (pure True) (`Msg.withoutModifier` CannotDealDamage) miid
+  when canDeal do
+    isLocation <- selectAny $ LocationWithId $ coerce @_ @LocationId (asId enemy)
+    if isLocation
+      then push $ Msg.DealDamage (EnemyTarget (asId enemy)) (nonAttack miid source damage)
+      else whenM (asId enemy <=~> EnemyCanBeDamagedBySource (toSource source)) do
+        push $ Msg.DealDamage (EnemyTarget (asId enemy)) (nonAttack miid source damage)
 
 nonAttackEnemyDamage_
   :: (AsId enemy, IdOf enemy ~ EnemyId, ReverseQueue m, Sourceable a)

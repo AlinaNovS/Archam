@@ -31,7 +31,11 @@ instance HasAbilities GrislyMaskIsItActuallyAlive where
         $ controlled
           x
           2
+          -- CanDealDamage is the other half of the existing "the damage could land"
+          -- guard: ability 1 locks damage out until your next turn, and without this
+          -- the button is still offered at the price of a horror and the exhaust.
           ( glyphsAllKnown "JMSCB"
+              <> CanDealDamage
               <> exists (at_ YourLocation <> EnemyCanBeDamagedBySource (x.ability 2))
           )
         $ FastAbility (DirectHorrorCost (x.ability 2) You 1 <> exhaust x)
