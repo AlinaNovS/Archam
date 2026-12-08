@@ -244,8 +244,14 @@ archives on a GitHub release. Cutting one:
 make offline-build
 ```
 
-That tags HEAD as `vYYYYMMDD.N` — picking the next free `N` for today — and
-pushes the tag, which is the whole trigger.
+That tags HEAD as `vYYYYMMDD.N` — picking the next free `N` across every
+remote's tags — and pushes the tag to **every** configured remote, which is the
+whole trigger. GitHub is the remote that builds; the tag goes to the forge too
+so the two do not drift, and goes there *directly* rather than waiting on
+Forgejo's push mirror — a mirror sync is asynchronous and silent, so a release
+that depended on it could fail with nothing to show for it. A remote that
+rejects the push is named on stderr and the target exits non-zero; the tag stays
+on the remotes that took it.
 
 The GitHub release is for us; it is not a download anyone else can reach,
 because the repository is private. What the

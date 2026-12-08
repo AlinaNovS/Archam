@@ -391,10 +391,15 @@ count:
 	cloc . --include-lang=Haskell,TypeScript,Vue --exclude-dir=node_modules,dist,.stack-work --timeout=0
 .PHONY: count
 
-## Tag HEAD with a date-based vYYYYMMDD.N tag and push it to trigger the offline build workflow
+## Tag HEAD with a date-based vYYYYMMDD.N tag and push it to every remote, which triggers the offline build workflow
 offline-build:
 	@set -e; \
-	  git fetch --tags --quiet; \
+	  REMOTES=$$(git remote); \
+	  if [ -z "$$REMOTES" ]; then echo "!! no remotes configured, nothing to trigger" >&2; exit 1; fi; \
+	  for R in $$REMOTES; do \
+	    git fetch --tags --quiet "$$R" \
+	      || echo "!! could not read tags from $$R; the next free N may be stale" >&2; \
+	  done; \
 	  DATE=$$(date -u +%Y%m%d); \
 	  N=1; \
 	  while git rev-parse --verify --quiet "refs/tags/v$$DATE.$$N" >/dev/null; do \
@@ -403,5 +408,14 @@ offline-build:
 	  TAG="v$$DATE.$$N"; \
 	  echo ">> tagging $$(git rev-parse --short HEAD) as $$TAG"; \
 	  git tag "$$TAG"; \
-	  git push origin "$$TAG"
+	  FAILED=""; \
+	  for R in $$REMOTES; do \
+	    echo ">> pushing $$TAG to $$R ($$(git remote get-url $$R))"; \
+	    git push "$$R" "$$TAG" || FAILED="$$FAILED $$R"; \
+	  done; \
+	  if [ -n "$$FAILED" ]; then \
+	    echo "!! $$TAG did not reach:$$FAILED" >&2; \
+	    echo "!! it is tagged locally and on the remotes above that succeeded; push it by hand, or 'git tag -d $$TAG' and start over" >&2; \
+	    exit 1; \
+	  fi
 .PHONY: offline-build

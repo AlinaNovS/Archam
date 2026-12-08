@@ -75,12 +75,19 @@ rather than accepting the `forge-admin` default. Renaming it afterwards works
 `POST /api/v1/admin/users/<old>/rename` — but it moves every repository URL
 with it.
 
-Then create the repository and push:
+Then create the repository and push. The repository as it actually stands lives
+under the `arkham` organization rather than the admin user, so the owner segment
+is the organization name — see the organization section below, and remember a
+transfer moves every clone URL:
 
 ```
-git remote add forge git@git.arkhamhorror.app:halogenandtoast/ArkhamHorror.git
+git remote add forge ssh://git@git.arkhamhorror.app/arkham/ArkhamHorror.git
 git push forge --mirror
 ```
+
+SSH needs a key on the forge account of its own; the forge knows nothing about
+the keys GitHub holds, and without one the push fails with
+`Permission denied (publickey)`.
 
 Then **set up a push mirror back to GitHub** (repository settings → mirror
 settings). That is the cheapest disaster recovery available: the code exists in
@@ -418,9 +425,13 @@ pushes, not after.
 
 ## CI
 
-`actions.ENABLED` is **false**. GitHub Actions keeps doing the work through the
-push mirror. Switching it on means standing up a runner with a persistent
-`~/.stack` and buildkit cache — otherwise every build is a cold GHC build — and
+`actions.ENABLED` is **false**. GitHub Actions keeps doing the work. Branch CI
+(`haskell.yml`) arrives through the push mirror; the offline build does not
+depend on it, because `make offline-build` pushes the release tag to every
+configured remote and so hands GitHub the tag directly — a mirror sync is
+asynchronous and reports nothing locally when it fails. Switching actions on
+means standing up a runner with a persistent `~/.stack` and buildkit cache —
+otherwise every build is a cold GHC build — and
 `build-offline.yml`'s macOS and Windows matrix has no self-hosted answer at all.
 
 ## Backups
