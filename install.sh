@@ -3,18 +3,18 @@
 # Arkham Horror LCG — one-shot installer
 #
 # Usage (no git required):
-#   curl -fsSL https://raw.githubusercontent.com/halogenandtoast/ArkhamHorror/main/install.sh | bash
+#   curl -fsSL https://assets.arkhamhorror.app/install.sh | bash
 #
 # What this does:
 #   1. Creates an arkham-horror/ directory
-#   2. Downloads docker-compose.yml and setup.sql from GitHub
+#   2. Downloads docker-compose.yml and setup.sql from the CDN
 #   3. Generates a random Postgres password
 #   4. Optionally fetches all game images (~2.9 GB) via Docker
 #   5. Starts the app with docker compose up -d
 #
 set -euo pipefail
 
-REPO_RAW="https://raw.githubusercontent.com/halogenandtoast/ArkhamHorror/main"
+REPO_RAW="https://assets.arkhamhorror.app/bootstrap/main"
 INSTALL_DIR="${ARKHAM_INSTALL_DIR:-arkham-horror}"
 
 # ── Helpers ──────────────────────────────────────────────────────────────────

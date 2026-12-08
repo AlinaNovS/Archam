@@ -11,7 +11,7 @@ them.
 Run it from anywhere:
 
 ```
-curl -fsSL https://raw.githubusercontent.com/halogenandtoast/ArkhamHorror/main/upgrade.sh | bash
+curl -fsSL https://assets.arkhamhorror.app/upgrade.sh | bash
 ```
 
 Or, from inside your install directory (or a git checkout):
@@ -19,6 +19,20 @@ Or, from inside your install directory (or a git checkout):
 ```
 ./upgrade.sh
 ```
+
+## Installed before December 2026? Replace upgrade.sh once
+
+Installs made before then have an `upgrade.sh` that fetches its control files
+from `raw.githubusercontent.com`, which no longer serves them. The script
+notices it cannot refresh *itself* and carries on with a warning, then dies on
+the next fetch, because those are not guarded. One command fixes it for good:
+
+```
+curl -fsSL https://assets.arkhamhorror.app/upgrade.sh -o upgrade.sh && chmod +x upgrade.sh
+```
+
+Then `./upgrade.sh` as usual. Every later update self-updates from the new
+location, so this is a one-time thing.
 
 Options (environment variables):
 
@@ -29,7 +43,7 @@ Options (environment variables):
 
 ```
 # Upgrade an install in a custom directory
-ARKHAM_INSTALL_DIR=~/games/arkham curl -fsSL https://raw.githubusercontent.com/halogenandtoast/ArkhamHorror/main/upgrade.sh | bash
+ARKHAM_INSTALL_DIR=~/games/arkham curl -fsSL https://assets.arkhamhorror.app/upgrade.sh | bash
 
 # Force re-syncing English + French images
 ARKHAM_IMAGE_TARGET=en+fr ./upgrade.sh

@@ -245,7 +245,24 @@ make offline-build
 ```
 
 That tags HEAD as `vYYYYMMDD.N` — picking the next free `N` for today — and
-pushes the tag, which is the whole trigger. Two builds run, macOS ARM64 and
+pushes the tag, which is the whole trigger.
+
+The GitHub release is for us; it is not a download anyone else can reach,
+because the repository is private. What the
+[prebuilt page](./docs/install/prebuilt.md) links is the CDN bucket, so a cut
+release is only *published* once its archives are there:
+
+```
+scripts/publish-bootstrap.sh --releases <dir-of-tar-gz> vYYYYMMDD.N
+```
+
+That writes `releases/<version>/` and overwrites `releases/latest/` with
+unversioned names, which is what the documented links point at. The same script
+with no arguments publishes the installer bootstrap set — `install.sh`,
+`upgrade.sh` and the files they fetch — and `make publish-bootstrap` is the
+same thing; run it whenever one of those changes, or a self-hosted install
+cannot bootstrap. It refuses to publish if `install.sh` or `upgrade.sh` fetches
+a path it would not upload. Two builds run, macOS ARM64 and
 Linux x86_64; the other two platforms are in the matrix but commented out.
 Each job is allowed two hours, which it needs — it compiles the Haskell and
 builds PostgreSQL and nginx from source on top of that.

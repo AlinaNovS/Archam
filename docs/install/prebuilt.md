@@ -4,14 +4,13 @@ The least work, if there is a build for your machine. One archive with the
 backend, the frontend, PostgreSQL and nginx already in it — nothing to
 install, not even Docker.
 
-Grab the archive for your platform from the
-[releases page](https://github.com/halogenandtoast/ArkhamHorror/releases):
+Grab the archive for your platform:
 
 | You have | Download | Then |
 | --- | --- | --- |
-| An Apple Silicon Mac | `ArkhamHorror-macos-arm64.tar.gz` | double-click `Start-ArkhamHorror.command` |
-| Windows | `ArkhamHorror-linux-x86_64.tar.gz` | double-click `Start-ArkhamHorror.bat` |
-| Linux on x86_64 | `ArkhamHorror-linux-x86_64.tar.gz` | `bash game/start.sh` |
+| An Apple Silicon Mac | [`ArkhamHorror-macos-arm64.tar.gz`](https://assets.arkhamhorror.app/releases/latest/ArkhamHorror-macos-arm64.tar.gz) | double-click `Start-ArkhamHorror.command` |
+| Windows | [`ArkhamHorror-linux-x86_64.tar.gz`](https://assets.arkhamhorror.app/releases/latest/ArkhamHorror-linux-x86_64.tar.gz) | double-click `Start-ArkhamHorror.bat` |
+| Linux on x86_64 | [`ArkhamHorror-linux-x86_64.tar.gz`](https://assets.arkhamhorror.app/releases/latest/ArkhamHorror-linux-x86_64.tar.gz) | `bash game/start.sh` |
 
 Yes, Windows takes the Linux archive: the launcher runs it inside WSL. It
 installs WSL and Ubuntu if they are missing, which wants a reboot the first

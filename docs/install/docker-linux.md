@@ -3,7 +3,7 @@
 Install [Docker](https://www.docker.com/), then run:
 
 ```
-curl -fsSL https://raw.githubusercontent.com/halogenandtoast/ArkhamHorror/main/install.sh | bash
+curl -fsSL https://assets.arkhamhorror.app/install.sh | bash
 ```
 
 This creates an `arkham-horror/` directory, downloads the required files, generates

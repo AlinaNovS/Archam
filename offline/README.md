@@ -8,7 +8,7 @@
 
 ## Background
 
-[Arkham Horror LCG](https://github.com/halogenandtoast/ArkhamHorror) is a web-based implementation of the Arkham Horror LCG card game.
+[Arkham Horror LCG](https://arkhamhorror.app) is a web-based implementation of the Arkham Horror LCG card game.
 
 The upstream project is deployed with Docker. This offline build system provides an **offline build pipeline** that produces a **self-contained distribution package**. In other words, everything required at runtime is bundled during the build, so end users can simply extract the package and run it without installing additional development tools.
 

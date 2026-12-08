@@ -285,6 +285,11 @@ watermark-cards:
 	./scripts/watermark-cards.sh
 .PHONY: watermark-cards
 
+## Publish the installer bootstrap set to the CDN bucket (REF=<git-ref> optional)
+publish-bootstrap:
+	ASSET_BUCKET="$(V2_ASSET_BUCKET)" ./scripts/publish-bootstrap.sh $(REF)
+.PHONY: publish-bootstrap
+
 ## Backfill Cache-Control on images already in the bucket (see --canary first)
 set-cache-control:
 	./scripts/set-cache-control.sh
