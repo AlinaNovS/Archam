@@ -11,6 +11,7 @@ import Arkham.Location.CardDefs.TheCircleUndone.TheWagesOfSin qualified as Locat
 import Arkham.Location.Import.Lifted
 import Arkham.Matcher
 import Arkham.Scenario.Types (Field (..))
+import Arkham.Scenarios.TheCircleUndone.TheWagesOfSin.Helpers
 import Arkham.Trait (Trait (Witch))
 
 newtype HereticsGravesSpectral_172 = HereticsGravesSpectral_172 LocationAttrs
@@ -22,21 +23,28 @@ hereticsGravesSpectral_172 = location HereticsGravesSpectral_172 Cards.hereticsG
 
 instance HasAbilities HereticsGravesSpectral_172 where
   getAbilities (HereticsGravesSpectral_172 a) =
-    extendRevealed1 a
-      $ mkAbility a 1
-      $ forced
-      $ IfEnemyDefeated #after Anyone ByAny
-      $ enemyAt (toId a)
-      <> EnemyWithTrait Witch
+    extendRevealed
+      a
+      [ mkAbility a 1
+          $ forced
+          $ IfEnemyDefeated #after Anyone ByAny
+          $ enemyAt (toId a)
+          <> EnemyWithTrait Witch
+      , scenarioI18n $ hauntedI "hereticsGravesSpectral_172.haunted" a 2
+      ]
 
 instance RunMessage HereticsGravesSpectral_172 where
   runMessage msg l@(HereticsGravesSpectral_172 attrs) = runQueueT $ case msg of
     FlipThis (isTarget attrs -> True) -> do
-      swapLocation attrs =<< genCard Locations.hereticsGravesSpectral_172
+      swapLocation attrs =<< genCard Locations.hereticsGraves_172
       pure l
     UseThisAbility _ (isSource attrs -> True) 1 -> do
       -- We normally want to avoid this, but we need to target the correct deck
       cards <- scenarioFieldMap ScenarioEncounterDeck (take 2 . unDeck)
       addToEncounterDiscard cards
+      pure l
+    UseThisAbility _ (isSource attrs -> True) 2 -> do
+      enemies <- select $ EnemyWithTrait Witch
+      pushAll [HealDamage (toTarget enemy) (attrs.ability 2) 1 | enemy <- enemies]
       pure l
     _ -> HereticsGravesSpectral_172 <$> liftRunMessage msg attrs
