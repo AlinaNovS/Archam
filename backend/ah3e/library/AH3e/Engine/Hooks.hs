@@ -117,18 +117,25 @@ freeActionsFor iid = do
       pure (if ok then Just (CodexRef e.number, n, a) else Nothing)
   pure (cards <> codex)
 
-{- | The "Encounter:" abilities its owner may take in place of an encounter
-(Under Dark Waves). Only a card in their own possession offers one, and an
-ability whose cost they cannot pay is not among them.
+{- | The "Encounter:" abilities an investigator may take in place of an encounter
+(Under Dark Waves): their own cards' and the codex's, since a codex card prints
+them too (the Lantern Club's Infiltration). An ability whose cost they cannot pay
+is not among them.
 -}
 encounterAbilitiesFor :: InvestigatorId -> GameM [(ComponentRef, Int, ComponentActionDef)]
 encounterAbilitiesFor iid = do
   i <- getInvestigator iid
-  fmap concat $ for [c | c <- i.assets, c `notElem` i.lockedAssets] \cid -> do
+  cards <- fmap concat $ for [c | c <- i.assets, c `notElem` i.lockedAssets] \cid -> do
     b <- assetBehavior cid
     fmap catMaybes $ for (zip [0 ..] b.encounterAbilities) \(n, a) -> do
       ok <- a.canPerform iid
       pure (if ok then Just (CardRef cid, n, a) else Nothing)
+  entries <- use #codex
+  codex <- fmap concat $ for entries \e ->
+    fmap catMaybes $ for (zip [0 ..] (codexBehavior e.number).encounterAbilities) \(n, a) -> do
+      ok <- a.canPerform iid
+      pure (if ok then Just (CodexRef e.number, n, a) else Nothing)
+  pure (cards <> codex)
 
 lookupEncounterAbility :: InvestigatorId -> ComponentRef -> Int -> GameM (Maybe ComponentActionDef)
 lookupEncounterAbility iid ref n = do
@@ -748,6 +755,12 @@ codexSpaceEncounter :: SpaceId -> GameM (Maybe Effect)
 codexSpaceEncounter sid = do
   codex <- use #codex
   pure $ listToMaybe (mapMaybe (\e -> (codexBehavior e.number).spaceEncounter e sid) codex)
+
+-- | What the codex exacts after a test this investigator passed, in codex order.
+codexAfterPassedTest :: InvestigatorId -> GameM [Message]
+codexAfterPassedTest iid = do
+  codex <- use #codex
+  concat <$> for codex \e -> (codexBehavior e.number).afterPassedTest e iid
 
 {- | Actions an investigator may take on their turn: the usual two (402.2), plus
 bonuses earned this phase, plus additional actions from what they hold (402.3).

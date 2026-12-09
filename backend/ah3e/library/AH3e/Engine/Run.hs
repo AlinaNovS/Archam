@@ -525,13 +525,7 @@ dispatch msg = case msg of
     anomaly <- case mnid of
       Just nid -> (.anomaly) <$> getNeighborhood nid
       Nothing -> pure False
-    let deck = case s.kind of
-          LocationSpace -> NeighborhoodDeck (fromJustNote "neighborhood" s.neighborhood)
-          StreetSpace _ -> StreetDeck
-          TravelRouteSpace _ -> TravelRouteDeck
-          ThresholdSpace _ -> ThresholdDeck
-          MysterySpace -> MysteryDeck sid
-          SpecialSpace -> AnomalyDeck
+    deck <- encounterDeckFor sid
     case (s.kind, special) of
       (SpecialSpace, Just eff) -> pushAll [ResolveEffect (EffectCtx iid SourceScenario Nothing) eff, EndEncounterTurn iid]
       (SpecialSpace, Nothing) -> push (EndEncounterTurn iid)

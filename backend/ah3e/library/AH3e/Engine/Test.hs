@@ -520,11 +520,16 @@ finishTest = do
   for_ (reverse ts.riders) \(ctx, eff) ->
     push (ResolveEffect ctx {testResult = Just successes} eff)
   resolveAfter ts successes
+  {- What the codex exacts of a passed test flatly, rather than offering: it goes
+  behind the test's own work, beside the reactions that answer the same moment. -}
+  exacted <- if successes == 0 then pure [] else codexAfterPassedTest ts.investigator
   -- a sheet may answer a failure, behind whatever the failure itself set going
-  pushEnd
-    $ CheckReactions
-      (if successes == 0 then AfterFailedTest ts.investigator else AfterPassedTest ts.investigator)
-      []
+  pushAllEnd
+    $ exacted
+    <> [ CheckReactions
+           (if successes == 0 then AfterFailedTest ts.investigator else AfterPassedTest ts.investigator)
+           []
+       ]
 
 -- 490.5: blessed is discarded after a failed test, cursed after a passed one.
 -- Pushed before 'resolveAfter' so the discard lands behind the test's own effect.

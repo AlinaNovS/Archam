@@ -50,32 +50,35 @@ behaviors =
       , ("lantern-storm-fades", stormFades)
       , ("lantern-nodens", aidOfNodens)
       , ("lantern-nodens-aid", nodensAid)
-      , ("lantern-garner", garnerAnInvitation)
-      , ("lantern-corner", cornerAnOfficer)
-      , ("lantern-secrets", societySecrets)
-      , ("lantern-turn-marker", turnAMarker)
-      , ("lantern-storm", stormTest)
       , ("lantern-beacon", beaconTest)
+      , ("lantern-beacon-seed", seedTheBeacon)
       ]
-    & #customPredicates
-    .~ Map.fromList [("lantern-at-unstable", atUnstable)]
     & #customAfterTests
     .~ Map.fromList
-      [ ("lantern-doom", doomWhereTheyStand)
-      , ("lantern-dues", lanternDues)
-      , ("infiltration", \_ r -> when (r >= 6) (push (FlipCodexCard 77)))
-      , ("interrogation", interrogationResult)
-      , ("steal-the-lantern", \_ r -> when (r >= 4) (push (FlipCodexCard 82)))
-      , ("sunder", sunderResult)
-      , ("storm-doom", stormDoom)
-      , ("storm-beacon", stormBeacon)
-      ]
+      ( [ ("lantern-doom", doomWhereTheyStand)
+        , ("lantern-dues", lanternDues)
+        , ("infiltration", \_ r -> when (r >= 6) (push (FlipCodexCard 77)))
+        , ("interrogation", interrogationResult)
+        , ("steal-the-lantern", \_ r -> when (r >= 4) (push (FlipCodexCard 82)))
+        , ("sunder", sunderResult)
+        ]
+          -- 87's back places "a focus token matching that skill", so the skill
+          -- tested has to reach the continuation; its name carries it
+          <> [("storm-beacon:" <> tshow s, stormBeacon s) | s <- [minBound .. maxBound]]
+      )
 
 bloodlessMan :: CardCode
 bloodlessMan = "archive-89"
 
 hallSchool :: SpaceId
 hallSchool = spaceIdFor "Hall School"
+
+strangeHighHouse :: SpaceId
+strangeHighHouse = spaceIdFor "Strange High House"
+
+-- | Whether that card in the codex is turned over, several of which read both ways.
+showingBack :: ArchiveNumber -> GameM Bool
+showingBack n = uses #codex (any (\e -> e.number == n && e.flipped))
 
 {- | Card 76. Two clues in and the client's disappearance is worth chasing; the
 investigators pick how, and the Society starts noticing either way.
@@ -91,7 +94,8 @@ aMissingClient =
             , condition = \e -> do
                 doom <- use #sheetDoom
                 pure (not e.flipped && doom >= 4)
-            , action = \_ -> pushAll [AddArchiveToCodexFlipped 84, RemoveCodexCard 76]
+            , -- 76's front says only "add card 84"; its back is the one that names a side
+              action = \_ -> pushAll [AddArchiveToCodex 84, RemoveCodexCard 76]
             }
         ]
     , onFlip = \e -> when e.flipped do
@@ -109,29 +113,35 @@ asks something of its members every round.
 infiltration :: CodexBehavior
 infiltration =
   defaultCodexBehavior
-    { spaceEncounter = \e sid ->
-        if e.flipped || sid /= hallSchool
-          then Nothing
-          else Just (Custom "lantern-garner")
-    , componentActions =
-        [ ComponentActionDef
-            { label = "Spend the Club's secrets"
-            , allowedWhileEngaged = False
-            , canPerform = \_ -> do
-                clues <- use #sheetClues
-                flipped <- uses #codex (any (\e -> e.number == 77 && e.flipped))
-                pure (flipped && clues >= 2)
-            , perform = \_ ->
-                pushAll
-                  [ SpendSheetClues 2
-                  , GateBurst
-                  , AddArchiveToCodex 79
-                  , AddArchiveToCodex 82
-                  , RemoveCodexCard 77
-                  ]
-            }
-        ]
-    }
+    & #encounterAbilities
+    .~ [ ComponentActionDef
+           { label = "Garner an invitation to the Club"
+           , allowedWhileEngaged = False
+           , canPerform = \iid -> do
+               flipped <- showingBack 77
+               here <- investigatorSpace iid
+               pure (not flipped && here == Just hallSchool)
+           , perform = garnerAnInvitation
+           }
+       ]
+    & #componentActions
+    .~ [ ComponentActionDef
+           { label = "Spend the Club's secrets"
+           , allowedWhileEngaged = False
+           , canPerform = \_ -> do
+               clues <- use #sheetClues
+               flipped <- showingBack 77
+               pure (flipped && clues >= 2)
+           , perform = \_ ->
+               pushAll
+                 [ SpendSheetClues 2
+                 , GateBurst
+                 , AddArchiveToCodex 79
+                 , AddArchiveToCodex 82
+                 , RemoveCodexCard 77
+                 ]
+           }
+       ]
     & #reckoning
     .~ \e -> if e.flipped then Just (Custom "lantern-club-reckoning") else Nothing
 
@@ -141,10 +151,17 @@ him alive long enough to talk.
 interrogation :: CodexBehavior
 interrogation =
   defaultCodexBehavior
-    { spaceEncounter = \e _ ->
-        if e.flipped
-          then Nothing
-          else Just (If (CustomPredicate "lantern-at-unstable") (Custom "lantern-corner") NoEffect)
+    { encounterAbilities =
+        [ ComponentActionDef
+            { label = "Corner one of the Society's officers"
+            , allowedWhileEngaged = False
+            , canPerform = \iid -> do
+                flipped <- showingBack 78
+                at' <- atUnstable iid
+                pure (not flipped && at')
+            , perform = cornerAnOfficer
+            }
+        ]
     , onFlip = \e -> when e.flipped do
         here <- unstableSpaces
         for_ (take 1 here) (spawnHeldBack "declan-pearce" >=> pushAll)
@@ -174,7 +191,18 @@ theSociety :: CodexBehavior
 theSociety =
   defaultCodexBehavior
     { -- "Society Secrets" is the back: an encounter that buys a space back from the doom
-      spaceEncounter = \e _ -> if e.flipped then Just (Custom "lantern-secrets") else Nothing
+      encounterAbilities =
+        [ ComponentActionDef
+            { label = "Trade on the Society's secrets"
+            , allowedWhileEngaged = False
+            , canPerform = \iid -> do
+                flipped <- showingBack 79
+                -- an encounter spent on a neighborhood with no doom buys nothing
+                doomed <- doomedSpacesNear iid
+                pure (flipped && not (null doomed))
+            , perform = societySecrets
+            }
+        ]
     , -- "Inner Workings" is the front: the Club's own way of reading a ward
       wardSkills = \e -> pure [Influence | not e.flipped]
     }
@@ -229,7 +257,17 @@ blue one, which is the Club caught in the act.
 findTheTruth :: CodexBehavior
 findTheTruth =
   defaultCodexBehavior
-    { spaceEncounter = \e _ -> if e.flipped then Nothing else Just (Custom "lantern-turn-marker")
+    { encounterAbilities =
+        [ ComponentActionDef
+            { label = "Reveal a marker in your space"
+            , allowedWhileEngaged = False
+            , canPerform = \iid -> do
+                flipped <- showingBack 81
+                hidden <- hiddenMarkersUnder iid
+                pure (not flipped && not (null hidden))
+            , perform = turnAMarker
+            }
+        ]
     , onFlip = \e -> when e.flipped do
         #board . #spaces . traversed . #markers %= filter (.faceUp)
         invs <- playingInvestigators
@@ -489,10 +527,36 @@ aStormRages :: CodexBehavior
 aStormRages =
   defaultCodexBehavior
     { onAdd = \_ -> markCard "doom" 87 3
-    , spaceEncounter = \e sid ->
-        if sid /= spaceIdFor "Strange High House"
-          then Nothing
-          else Just (Custom (if e.flipped then "lantern-beacon" else "lantern-storm"))
+    , {- 87's front: "After you pass a test as part of an encounter at the Strange
+      High House, replace one doom token on this card with a clue token." Flat, so
+      it is taken rather than offered. -}
+      afterPassedTest = \e iid -> do
+        inEncounter <- uses #encounter (maybe False ((== iid) . (.investigator)))
+        here <- investigatorSpace iid
+        left <- tokensOn "doom" 87
+        pure
+          [ msg
+          | not e.flipped
+          , inEncounter
+          , here == Just strangeHighHouse
+          , left > 0
+          , msg <- [MarkCodexToken 87 "doom" (-1), MarkCodexToken 87 "clue" 1]
+          ]
+    , {- 87's back: "After an investigator resolves an encounter at the Strange High
+      House, they may choose and test a skill." -}
+      reactions = \e iid -> \case
+        AfterEncounter who
+          | e.flipped
+          , who == iid -> do
+              here <- investigatorSpace iid
+              pure
+                [ Reaction
+                    "lantern-beacon"
+                    "Test a skill for the beacon"
+                    [ResolveEffect (lanternCtx 87 iid) (Custom "lantern-beacon")]
+                | here == Just strangeHighHouse
+                ]
+        _ -> pure []
     , triggers =
         [ CodexTrigger
             { key = "storm-beacon-ready"
@@ -504,9 +568,9 @@ aStormRages =
             }
         ]
     , onFlip = \e -> when e.flipped do
-        held <- tokensOn "clue" 87
-        markCard "clue" 87 (negate held)
         logText "The storm breaks over the Strange High House"
+        invs <- playingInvestigators
+        for_ (take 1 invs) \i -> push (ResolveEffect (lanternCtx 87 i.id) (Custom "lantern-beacon-seed"))
     }
     & #reckoning
     .~ \e -> if e.flipped then Nothing else Just (Custom "lantern-storm-fades")
@@ -524,17 +588,16 @@ stormFades _ = do
   left <- tokensOn "doom" 87
   when (left <= 0) (push (FlipCodexCard 87))
 
--- | 87's back: a passed test at the house leaves a focus of that kind on the card.
-stormBeacon :: Source -> Int -> GameM ()
-stormBeacon src result = when (result > 0) case src of
-  SourceInvestigator iid -> do
-    i <- getInvestigator iid
-    let kinds = [s | (s, k) <- Map.toList i.focus, k > 0]
-    unless (null kinds)
-      $ chooseFor
-        iid
-        "Set a focus on the beacon"
-        [label (tshow s) [MarkCodexToken 87 ("focus:" <> tshow s) 1] | s <- kinds]
+-- | 87's back: "If they pass, they may place a focus token matching that skill."
+stormBeacon :: Skill -> Source -> Int -> GameM ()
+stormBeacon s src result = when (result > 0) case src of
+  SourceInvestigator iid ->
+    chooseFor
+      iid
+      ("Place a " <> tshow s <> " focus on the beacon?")
+      [ label "Place it" [MarkCodexToken 87 ("focus:" <> tshow s) 1]
+      , label "Leave it" []
+      ]
   _ -> pure ()
 
 {- | Card 88. What the beacon called: either one of them walks away from all of
@@ -621,28 +684,40 @@ cornerAnOfficer ctx =
     , label "Leave him" []
     ]
 
-atUnstable :: EffectCtx -> GameM Bool
-atUnstable ctx = do
-  here <- investigatorSpace ctx.investigator
+atUnstable :: InvestigatorId -> GameM Bool
+atUnstable iid = do
+  here <- investigatorSpace iid
   unstable <- unstableSpaces
   pure (maybe False (`elem` unstable) here)
+
+-- | The spaces in an investigator's own neighborhood that have doom to take off.
+doomedSpacesNear :: InvestigatorId -> GameM [SpaceId]
+doomedSpacesNear iid = do
+  board <- use #board
+  mnid <- investigatorNeighborhood iid
+  pure
+    [ sid
+    | Just nid <- [mnid]
+    , Just n <- [Map.lookup nid board.neighborhoods]
+    , sid <- n.spaces
+    , doomInSpace board sid > 0
+    ]
 
 -- | 79's back: "You may remove one doom from any space in your neighborhood."
 societySecrets :: EffectCtx -> GameM ()
 societySecrets ctx = do
-  board <- use #board
-  mnid <- investigatorNeighborhood ctx.investigator
-  let spaces =
-        [ sid
-        | Just nid <- [mnid]
-        , Just n <- [Map.lookup nid board.neighborhoods]
-        , sid <- n.spaces
-        , doomInSpace board sid > 0
-        ]
+  spaces <- doomedSpacesNear ctx.investigator
   unless (null spaces)
     $ chooseFor ctx.investigator "Remove one doom from a space in your neighborhood"
     $ label "Leave it" []
     : [Choice (SpaceLabel sid) [RemoveDoom sid 1] | sid <- spaces]
+
+-- | The face-down markers in an investigator's own space, which 81 turns over.
+hiddenMarkersUnder :: InvestigatorId -> GameM [Marker]
+hiddenMarkersUnder iid = do
+  here <- investigatorSpace iid
+  board <- use #board
+  pure [m | Just sid <- [here], Just s <- [Map.lookup sid board.spaces], m <- s.markers, not m.faceUp]
 
 {- | 81's encounter: a marker turned over is white (nothing), green (manifests) or
 blue (the Club caught in the act).
@@ -650,60 +725,57 @@ blue (the Club caught in the act).
 turnAMarker :: EffectCtx -> GameM ()
 turnAMarker ctx = do
   here <- investigatorSpace ctx.investigator
-  board <- use #board
-  for_ here \sid -> do
-    let hidden = [m | Just s <- [Map.lookup sid board.spaces], m <- s.markers, not m.faceUp]
-    for_ (take 1 hidden) \m -> do
-      spaceL sid . #markers %= dropHidden
-      logText ("The marker is a " <> m.color <> " one")
-      case m.color of
-        "blue" -> push (FlipCodexCard 81)
-        "green" -> push (ResolveEffect ctx (DrawMythosTokens 2))
-        _ -> pure ()
+  hidden <- hiddenMarkersUnder ctx.investigator
+  for_ here \sid -> for_ (take 1 hidden) \m -> do
+    spaceL sid . #markers %= dropHidden
+    logText ("The marker is a " <> m.color <> " one")
+    case m.color of
+      "blue" -> push (FlipCodexCard 81)
+      "green" -> push (ResolveEffect ctx (DrawMythosTokens 2))
+      {- "you find nothing conclusive when you search the area; resolve an
+      encounter in your space as normal" -- taking the ability was the encounter,
+      so the one it stood in for has to be put back. -}
+      _ -> encounterDeckFor sid >>= push . ResolveEncounterFrom ctx.investigator
 
 dropHidden :: [Marker] -> [Marker]
 dropHidden ms = case span (.faceUp) ms of
   (before, _ : after) -> before <> after
   _ -> ms
 
--- | 87's front: a passed test at the house turns one of its doom into a clue.
-stormTest :: EffectCtx -> GameM ()
-stormTest ctx =
-  push
-    ( BeginTest
-        ( newTest
-            ctx.investigator
-            Will
-            0
-            OtherTest
-            (AfterCustom (SourceInvestigator ctx.investigator) "storm-doom")
-        )
-    )
+{- | 87's back, as it turns: "For each clue on this card, place a focus token of
+your choice on this card. Then discard those clues." One clue at a time, so the
+table chooses each of them.
+-}
+seedTheBeacon :: EffectCtx -> GameM ()
+seedTheBeacon ctx = do
+  held <- tokensOn "clue" 87
+  when (held > 0) do
+    markCard "clue" 87 (-1)
+    chooseGroup
+      "Place a focus token on the beacon"
+      [ Choice
+          (SkillLabel s)
+          [ MarkCodexToken 87 ("focus:" <> tshow s) 1
+          , ResolveEffect ctx (Custom "lantern-beacon-seed")
+          ]
+      | s <- [minBound .. maxBound]
+      ]
 
--- | 87's front: a passed test turns one of the storm's doom into a clue.
-stormDoom :: Source -> Int -> GameM ()
-stormDoom _ result = when (result > 0) do
-  left <- tokensOn "doom" 87
-  when (left > 0) do
-    markCard "doom" 87 (-1)
-    markCard "clue" 87 1
-    logText "The storm gives a little ground"
-
--- | 87's back: a passed test leaves a focus of the investigator's choosing.
+-- | 87's back: "they may choose and test a skill", the skill carried to the result.
 beaconTest :: EffectCtx -> GameM ()
 beaconTest ctx =
   chooseFor
     ctx.investigator
     "Test a skill for the beacon"
-    [ label
-        (tshow s)
+    [ Choice
+        (SkillLabel s)
         [ BeginTest
             ( newTest
                 ctx.investigator
                 s
                 0
                 OtherTest
-                (AfterCustom (SourceInvestigator ctx.investigator) "storm-beacon")
+                (AfterCustom (SourceInvestigator ctx.investigator) ("storm-beacon:" <> tshow s))
             )
         ]
     | s <- [minBound .. maxBound]

@@ -62,6 +62,22 @@ id so a neighborhood that is not on this board still prints something.
 neighborhoodName :: NeighborhoodId -> GameM Text
 neighborhoodName nid = uses (#board . #neighborhoods) (maybe (coerce nid) (.name) . Map.lookup nid)
 
+{- | The deck a space's own encounter is read from (203.2), which is what a card
+printed "resolve an encounter in your space as normal" asks for. A special space
+has no deck of its own and only ever reads what a codex card gives it, so it
+answers 'AnomalyDeck' here and the caller is expected to know better.
+-}
+encounterDeckFor :: HasCallStack => SpaceId -> GameM EncounterDeck
+encounterDeckFor sid = do
+  s <- getSpace sid
+  pure case s.kind of
+    LocationSpace -> NeighborhoodDeck (fromJustNote "neighborhood" s.neighborhood)
+    StreetSpace _ -> StreetDeck
+    TravelRouteSpace _ -> TravelRouteDeck
+    ThresholdSpace _ -> ThresholdDeck
+    MysterySpace -> MysteryDeck sid
+    SpecialSpace -> AnomalyDeck
+
 spaceL :: SpaceId -> Lens' Game Space
 spaceL sid = singular (#board . #spaces . ix sid)
 

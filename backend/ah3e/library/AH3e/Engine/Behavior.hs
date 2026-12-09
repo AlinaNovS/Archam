@@ -567,6 +567,11 @@ data CodexBehavior = CodexBehavior
   , componentActions :: [ComponentActionDef]
   , freeActions :: [ComponentActionDef]
   -- ^ what the card offers during a turn without spending an action
+  , encounterAbilities :: [ComponentActionDef]
+  {- ^ what a card printed "Encounter:" offers in place of the encounter an
+  investigator would resolve this phase (Under Dark Waves). Taking one is the
+  encounter. 'AssetBehavior' carries the same list for a card in hand.
+  -}
   , actionWarning :: CodexEntry -> InvestigatorId -> ActionSlot -> GameM (Maybe Text)
   -- ^ as 'AH3e.Engine.Behavior.AssetBehavior', for one of the two lists above
   , investigatorClueReplacement :: CodexEntry -> InvestigatorId -> Int -> GameM (Maybe [Message])
@@ -598,6 +603,15 @@ data CodexBehavior = CodexBehavior
   -- ^ what a card does about a monster reaching a space it had an interest in
   , blockedSpaces :: CodexEntry -> GameM [SpaceId]
   , spaceEncounter :: CodexEntry -> SpaceId -> Maybe Effect
+  {- ^ the whole encounter a special space reads, which has no deck of its own
+  (Approach of Azathoth's the Future). A card printed "Encounter:" wants
+  'encounterAbilities' instead: this is asked only of a 'SpecialSpace'.
+  -}
+  , afterPassedTest :: CodexEntry -> InvestigatorId -> GameM [Message]
+  {- ^ what the card exacts after a test that investigator passed, wherever the
+  test came from. Not offered but done, for a card that states it flatly (the
+  storm over the Strange High House giving ground).
+  -}
   , reckoningLast :: Bool
   {- ^ this card's reckoning is held back until every other one has resolved, for a
   card printed "resolve this effect after all other reckoning effects" (Control the
@@ -638,6 +652,7 @@ defaultCodexBehavior =
     , sheetDoomReplacement = \_ _ -> pure Nothing
     , componentActions = []
     , freeActions = []
+    , encounterAbilities = []
     , actionWarning = \_ _ _ -> pure Nothing
     , investigatorClueReplacement = \_ _ _ -> pure Nothing
     , tokenDrawn = \_ _ _ -> pure []
@@ -649,6 +664,7 @@ defaultCodexBehavior =
     , afterMonsterArrives = \_ _ _ -> pure []
     , blockedSpaces = \_ -> pure []
     , spaceEncounter = \_ _ -> Nothing
+    , afterPassedTest = \_ _ -> pure []
     , reckoningLast = False
     , afterInvestigatorDefeated = \_ _ -> pure []
     , atEndOfMonsterPhase = \_ -> pure []

@@ -54,8 +54,6 @@ behaviors =
             | (n, against) <- [(113, 117), (114, 118), (115, 119), (116, 120)]
             ]
       )
-    & #customPredicates
-    .~ Map.fromList [("rlyeh-white-marker", standsOnWhite)]
 
 nb :: Text -> NeighborhoodId
 nb = NeighborhoodId . coerce . spaceIdFor
@@ -201,11 +199,21 @@ maddeningMelody =
             , action = \_ -> push (FlipCodexCard 107)
             }
         ]
-    , -- "You may suffer one direct horror to research a clue."
-      spaceEncounter = \e sid ->
-        if e.flipped || sid == SpaceId ""
-          then Nothing
-          else Just (If (CustomPredicate "rlyeh-white-marker") melodyResearch NoEffect)
+    , {- "Encounter: You may suffer one direct horror to research a clue. This
+      ability may only be performed by an investigator in a space with a white
+      marker." Taking it is the encounter, so it is the choice and needs no may.
+      -}
+      encounterAbilities =
+        [ ComponentActionDef
+            { label = "Suffer one direct horror to research a clue"
+            , allowedWhileEngaged = False
+            , canPerform = \iid -> do
+                flipped <- uses #codex (any (\e -> e.number == 107 && e.flipped))
+                marked <- whiteMarkerUnder iid
+                pure (not flipped && isJust marked)
+            , perform = \ctx -> push (ResolveEffect ctx melodyResearch)
+            }
+        ]
     , onFlip = \e -> when e.flipped do
         drawn <- revealInvestigation
         #decks . #investigation .= []
@@ -218,10 +226,7 @@ maddeningMelody =
     }
 
 melodyResearch :: Effect
-melodyResearch =
-  May
-    "Suffer one direct horror to research a clue"
-    (Seq [DirectHorror (N 1), Custom "rlyeh-research"])
+melodyResearch = Seq [DirectHorror (N 1), Custom "rlyeh-research"]
 
 whiteMarkers :: GameM Int
 whiteMarkers = do
@@ -413,10 +418,6 @@ whiteMarkersInArkham = do
   let arkham = [n.id | n <- Map.elems board.neighborhoods, n.town == Arkham]
       inArkham s = maybe False (`elem` arkham) s.neighborhood
   pure (length [m | s <- Map.elems board.spaces, inArkham s, m <- s.markers, m.color == "white"])
-
--- | "only be performed by an investigator in a space with a white marker"
-standsOnWhite :: EffectCtx -> GameM Bool
-standsOnWhite ctx = isJust <$> whiteMarkerUnder ctx.investigator
 
 {- | Cards 109-112, one of which card 108 deals out: the four ways the cult can be
 broken. Each ends the game the moment its own condition is met.

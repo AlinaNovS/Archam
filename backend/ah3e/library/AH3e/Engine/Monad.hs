@@ -16,7 +16,10 @@ pushAll :: [Message] -> GameM ()
 pushAll ms = #queue %= (ms <>)
 
 pushEnd :: Message -> GameM ()
-pushEnd m = #queue %= (<> [m])
+pushEnd m = pushAllEnd [m]
+
+pushAllEnd :: [Message] -> GameM ()
+pushAllEnd ms = #queue %= (<> ms)
 
 logText :: Text -> GameM ()
 logText t = #log %= (<> [t])
