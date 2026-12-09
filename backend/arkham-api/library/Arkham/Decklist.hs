@@ -1,10 +1,12 @@
 module Arkham.Decklist (module Arkham.Decklist, module Arkham.Decklist.Type) where
 
+import Arkham.Asset.Cards (allEncounterAssetCards)
 import Arkham.Card hiding (setTaboo)
 import Arkham.Card.PlayerCard
 import Arkham.Customization
 import Arkham.Decklist.RandomBasicWeakness (ArkhamBuildCardPool, parseArkhamBuildCardPool)
 import Arkham.Decklist.Type
+import Arkham.EncounterSet (EncounterSet (Tasks))
 import Arkham.Id
 import Arkham.Investigator.Cards (allInvestigatorCards)
 import Arkham.Name
@@ -65,10 +67,27 @@ loadDecklist decklist =
     <*> pure (url decklist)
     <*> pure (decklistAttachments decklist)
 
+{- | Cards a decklist may name that the campaign deals out itself.
+
+The Drowned City's Tasks are the whole set: each investigator picks one during
+Interlude 1 and the campaign adds it with 'addCampaignCardToDeck', so the engine
+registers all sixteen sides as *encounter* assets. ArkhamDB and arkham.build both
+record the chosen Task in the deck's slots anyway, which made every Drowned City
+deck fail validation as an unimplemented card ("11756a"). Taking the slot at face
+value instead would deal the investigator a second copy, so drop it on both paths
+-- the validator ignores these, and 'loadDecklistCards' leaves them out of the deck.
+-}
+campaignDealtCardCodes :: Set CardCode
+campaignDealtCardCodes =
+  setFromList [k | (k, def) <- Map.toList allEncounterAssetCards, def.encounterSet == Just Tasks]
+
+isCampaignDealtCardCode :: CardCode -> Bool
+isCampaignDealtCardCode = (`member` campaignDealtCardCodes)
+
 loadDecklistCards
   :: CardGen m => (ArkhamDBDecklist -> Map CardCode Int) -> ArkhamDBDecklist -> m [PlayerCard]
 loadDecklistCards f decklist =
-  fold <$> for (Map.toList $ f decklist) \(cardCode, count') ->
+  fold <$> for (filter (not . isCampaignDealtCardCode . fst) (Map.toList $ f decklist)) \(cardCode, count') ->
     replicateM count' do
       genPlayerCardWith (lookupPlayerCardDef cardCode)
         $ applyDecklistCardMeta decklist

@@ -136,7 +136,9 @@ toDeckErrors decklist = flip mapMaybe cardCodes \cardCode ->
     then Nothing
     else Just $ UnimplementedCard cardCode
  where
-  cardCodes = Map.keys $ slots decklist
+  -- A Task is implemented, but as an encounter asset the campaign deals out, so it
+  -- is never in 'allPlayerCards'; see 'campaignDealtCardCodes'.
+  cardCodes = filter (not . isCampaignDealtCardCode) . Map.keys $ slots decklist
 
 postApiV1ArkhamDecksR :: Handler (Entity ArkhamDeck)
 postApiV1ArkhamDecksR = do
