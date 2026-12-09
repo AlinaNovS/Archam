@@ -71259,7 +71259,7 @@
     "name": "秘社地窖",
     "real_name": "Lodge Cellar",
     "subname": "我们一直在等你",
-    "text": "<b>强制</b> - 秘社地窖揭示后：将随机1个放在一边的钥匙放在前厅上。",
+    "text": "<b>强制</b> - 秘社地窖揭示后：将随机1个放在一边的钥匙放在秘社地窖上。",
     "real_text": "<b>Forced</b> - After the Lodge Cellar is revealed: Place 1 random set-aside key on it.",
     "quantity": 1,
     "shroud": 3,

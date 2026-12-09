@@ -43,6 +43,15 @@ entry here and re-import.
 
   The `flavor` on those entries is already correct and is left to upstream.
 
+- `05208` (Lodge Cellar: *We've Been Expecting You*) names the wrong location in its own
+  **Forced** ability. `translations/zh-cn/pack/tcu/fgg_encounter.json` renders "Place 1 random
+  set-aside key on it" as "放在前厅上" (*on the Lobby*) instead of "放在秘社地窖上" (*on the
+  Lodge Cellar*) — almost certainly copied from `05207`, the Lobby, whose identical ability really
+  does place the key on itself. The engine places the key on the Lodge Cellar, so only the text was
+  wrong, and it told Simplified Chinese players to look for the key one location away. The
+  Traditional Chinese copy of the same card is already correct. See report
+  [#6183](https://arkhamhorror.app/#/reports/6183).
+
 ### `fr.json`
 
 Two upstream pack files disagree, which made `--source-locale fr` throw and left
