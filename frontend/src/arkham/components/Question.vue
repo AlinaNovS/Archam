@@ -1560,13 +1560,22 @@ button:hover {
 }
 
 /* How many picks this ChooseN still wants. Without it, the re-ask is
- * indistinguishable from the first ask. */
+ * indistinguishable from the first ask. It carries its own contrast: the host
+ * window is pale translucent glass, and plain text there inherits the near-black
+ * body color, which is barely readable. */
 .choose-n-remaining {
   align-self: center;
   font-size: 0.95em;
-  opacity: 0.85;
   text-align: center;
   text-wrap: pretty;
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: rgba(10, 13, 16, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #e7dcc2;
+  font-weight: bold;
+  letter-spacing: 0.04em;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.75);
 }
 
 .choices button:not(.amount-submit) {
