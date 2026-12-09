@@ -29,7 +29,7 @@ instance RunMessage UnfinishedBusiness_L where
         then do
           batched \_ -> do
             checkWhen $ Window.ScenarioEvent "wouldBanish" (Just iid) (toJSON card)
-            sendBanished $ format card
+            sendBanished card
             addToVictory iid attrs
         else do
           afterStoryResolution attrs do

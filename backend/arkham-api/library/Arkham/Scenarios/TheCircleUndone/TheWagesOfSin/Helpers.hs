@@ -16,7 +16,7 @@ import Arkham.Helpers.Modifiers
 import Arkham.Helpers.Scenario
 import Arkham.I18n
 import Arkham.Keyword (Keyword (Aloof))
-import Arkham.Log (LogKind (..), sendLogI18n)
+import Arkham.Log (ikeyScoped, narrative, sendLog, (~>))
 import Arkham.Matcher
 import Arkham.Message.Lifted (checkWindows)
 import Arkham.Modifier
@@ -33,9 +33,9 @@ import Data.Map.Monoidal.Strict (MonoidalMap)
 scenarioI18n :: (HasI18n => a) -> a
 scenarioI18n a = campaignI18n $ scope "theWagesOfSin" a
 
-sendBanished :: HasGameLogger m => Text -> m ()
+sendBanished :: (HasGameLogger m, IsCard card) => card -> m ()
 sendBanished card =
-  scenarioI18n $ withVar "card" (String card) $ sendLogI18n Narrative "messages.banished"
+  scenarioI18n $ sendLog $ narrative [ikeyScoped "messages.banished" ["card" ~> toCard card]]
 
 getSpectralDeck :: HasGame m => m (Deck EncounterCard)
 getSpectralDeck =

@@ -21,6 +21,7 @@
   "attackCancelledBy": "{enemy}'s attack is cancelled by {source}",
   "attackOfOpportunityIgnored": "{name}'s attack of opportunity is ignored",
   "attackOfOpportunityIgnoredBy": "{name}'s attack of opportunity is ignored by {source}",
+  "banished": "{card} is \"banished\"",
   "baseValue": "base value",
   "cannotActivateAbility": "{investigator} cannot activate the ability on {source} ({blocker})",
   "cannotDreamAnotherCard": "{investigator} cannot dream another card (already controlling {count})",

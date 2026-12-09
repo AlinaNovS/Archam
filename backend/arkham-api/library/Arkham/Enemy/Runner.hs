@@ -66,6 +66,7 @@ import Arkham.I18n
 import Arkham.Investigator.Types (Field (..))
 import Arkham.Keyword (_Swarming)
 import Arkham.Keyword qualified as Keyword
+import Arkham.Log (ikeyScoped, mechanic, sendLog, (~>))
 import Arkham.Matcher (
   AssetMatcher (..),
   EnemyMatcher (..),
@@ -1627,9 +1628,9 @@ instance RunMessage EnemyAttrs where
                   else do
                     -- A forced ignore drops the attack silently, but it was still made
                     let ignoredBy = mapMaybe (\m -> m.card) $ filter (\m -> m.kind == IgnoreAttacksOfOpportunity) fullMods
-                    withI18n $ cardNameVar a $ case ignoredBy of
-                      (card : _) -> withVar "source" (String $ format card) $ sendI18n "log.attackOfOpportunityIgnoredBy"
-                      [] -> sendI18n "log.attackOfOpportunityIgnored"
+                    withI18n $ cardNameVar a $ sendLog $ mechanic $ case ignoredBy of
+                      (card : _) -> [ikeyScoped "log.attackOfOpportunityIgnoredBy" ["source" ~> card]]
+                      [] -> [ikeyScoped "log.attackOfOpportunityIgnored" []]
                     push $ UpdateHistory iid (HistoryItem HistoryAttacksOfOpportunity 1)
               else push $ Do msg
           _ -> push $ Do msg

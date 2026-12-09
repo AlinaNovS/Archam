@@ -67,7 +67,7 @@ instance RunMessage ReturnToUnfinishedBusiness_39 where
       let card = lookupCard Enemies.returnToHeretic_39 (toCardId attrs)
       batched \_ -> do
         checkWhen $ Window.ScenarioEvent "wouldBanish" (Just iid) (toJSON card)
-        sendBanished $ format card
+        sendBanished card
         addToVictory iid attrs
       pure s
     _ -> ReturnToUnfinishedBusiness_39 <$> liftRunMessage msg attrs

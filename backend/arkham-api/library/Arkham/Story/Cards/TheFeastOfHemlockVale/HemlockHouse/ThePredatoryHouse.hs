@@ -14,6 +14,7 @@ import Arkham.Helpers.Modifiers
 import Arkham.Helpers.Query (getLead)
 import Arkham.I18n
 import Arkham.Location.Types (Field (..))
+import Arkham.Log (ikeyScoped, mechanic, sendLog, (~>))
 import Arkham.Matcher hiding (LocationCard)
 import Arkham.Message.Lifted.Choose
 import Arkham.Projection
@@ -84,10 +85,9 @@ instance RunMessage ThePredatoryHouse where
         $ attrs {storyMeta = toJSON bag'}
     SendMessage (isTarget attrs -> True) (ResolveChaosToken {}) | Just token <- attrs.predationBag.currentToken -> do
       let tokenFace = token.face
-      send
-        $ scenarioI18n
-        $ withVar "token" (String $ format $ asChaosToken token)
-        $ ikey' "message.predationTokenDrawn"
+      scenarioI18n
+        $ sendLog
+        $ mechanic [ikeyScoped "message.predationTokenDrawn" ["token" ~> tokenFace]]
       mods <- getModifiers attrs
       let bag = setAsideBagToken attrs.predationBag
       let

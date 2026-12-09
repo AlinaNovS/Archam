@@ -11,8 +11,8 @@ import Arkham.Helpers.Query (getInvestigators)
 import Arkham.Helpers.Ref
 import Arkham.Matcher
 import Arkham.Message.Lifted.Choose
-import Arkham.Source
 import Arkham.Scenarios.TheCircleUndone.TheWagesOfSin.Helpers (sendBanished)
+import Arkham.Source
 import Arkham.Story.CardDefs.TheCircleUndone.TheWagesOfSin qualified as Cards
 import Arkham.Story.Import.Lifted
 import Arkham.Trait (Trait (Spectral))
@@ -35,7 +35,7 @@ instance RunMessage UnfinishedBusiness_J where
           let card = lookupCard Enemies.heretic_I (toCardId attrs)
           batched \_ -> do
             checkWhen $ Window.ScenarioEvent "wouldBanish" (Just iid) (toJSON card)
-            sendBanished $ format card
+            sendBanished card
             for_ mEnemy (push . RemoveEnemy)
             push $ ReplaceCard attrs.cardId (flipCard $ toCard attrs)
             addToVictory iid attrs

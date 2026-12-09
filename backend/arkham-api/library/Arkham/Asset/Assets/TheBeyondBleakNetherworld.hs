@@ -13,6 +13,7 @@ import Arkham.Helpers.Message (createEnemyWithPlacement_)
 import Arkham.Helpers.Modifiers (ModifierType (..), modifySelect)
 import Arkham.I18n
 import Arkham.Investigator.Types (Field (..))
+import Arkham.Log (ikeyPart, narrative, sendLog, (~>))
 import Arkham.Matcher hiding (Discarded)
 import Arkham.Message.Lifted.Choose
 import Arkham.Name (toTitle)
@@ -183,7 +184,7 @@ instance RunMessage TheBeyondBleakNetherworld where
     ScenarioSpecific "theBeyond:banishTop" _ -> case spiritDeck meta of
       [] -> pure a
       card : rest -> do
-        send $ format card <> " is \"banished\""
+        sendLog $ narrative [ikeyPart "log.banished" ["card" ~> card]]
         pure . TheBeyondBleakNetherworld $ attrs `with` meta {spiritDeck = rest <> [card]}
     ScenarioSpecific "theBeyond:returnSpirit" v -> do
       pure . TheBeyondBleakNetherworld $ attrs `with` meta {spiritDeck = spiritDeck meta <> [toResult v]}
