@@ -197,7 +197,14 @@ instance RunMessage NightOfVespers where
       nextCampaignStep
       pure c
     CampaignStep (InterludeStep 1 _) -> scope "twoMessages" do
-      flavor $ setTitle "title" >> p "intro" >> p "telegram1" >> p "telegram2"
+      flavor do
+        setTitle "title"
+        p "intro"
+        ul $ li "readTelegrams"
+        -- Each telegram is printed in its own box, the prose and the message it
+        -- quotes together.
+        p.blue "telegram1"
+        p.blue "telegram2"
       storyWithChooseOneM (setTitle "title" >> p "decision") do
         labeled "cavalier" do
           flavor $ setTitle "title" >> p "cavalier1" >> p "cavalier2" >> p.basic "finlayAward"
