@@ -267,6 +267,8 @@ data Arrival = Arrival
   , blue :: Text
   , doomAt :: Text
   , monsterAt :: Text
+  , end :: ArchiveNumber
+  -- ^ the end card its back adds at seven doom
   }
 
 -- | Innsmouth arrives above Arkham, its two tiles side by side.
@@ -283,6 +285,7 @@ innsmouth =
     , blue = ""
     , doomAt = ""
     , monsterAt = ""
+    , end = 0
     }
 
 -- | Kingsport arrives below Arkham, its harbor set down and to the right.
@@ -299,6 +302,7 @@ kingsport =
     , blue = ""
     , doomAt = ""
     , monsterAt = ""
+    , end = 0
     }
 
 card117, card118, card119, card120 :: Arrival
@@ -309,6 +313,7 @@ card117 =
     , blue = "Gilman House"
     , doomAt = "Falcon Point"
     , monsterAt = "Innsmouth Jail"
+    , end = 113
     }
 card118 =
   kingsport
@@ -317,6 +322,7 @@ card118 =
     , blue = "Hall School"
     , doomAt = "Congregational Hospital"
     , monsterAt = "The Rope and Anchor"
+    , end = 114
     }
 card119 =
   innsmouth
@@ -325,6 +331,7 @@ card119 =
     , blue = "Innsmouth Jail"
     , doomAt = "Esoteric Order of Dagon"
     , monsterAt = "Gilman House"
+    , end = 115
     }
 card120 =
   kingsport
@@ -333,6 +340,7 @@ card120 =
     , blue = "St. Erasmus's Home"
     , doomAt = "North Point Lighthouse"
     , monsterAt = "Hall School"
+    , end = 116
     }
 
 eventCodes :: [Int] -> [CardCode]
@@ -343,6 +351,11 @@ Shuffle the event discard pile and the set-aside event cards into the event deck
 Place one doom in the indicated space for each white marker in Arkham, then
 discard all white markers. Spawn one monster in the indicated space. Then flip
 this card." The flip comes last, so the card is read front up before any of it.
+
+Its back names the markers -- which the blue and red lookups already do -- adds
+card 108, and holds the end card back until seven doom. Both of those are read as
+state triggers rather than off the flip, so a card already turned over still picks
+them up.
 -}
 arrival :: ArchiveNumber -> Arrival -> CodexBehavior
 arrival n a =
@@ -360,6 +373,26 @@ arrival n a =
              , SpawnMonsterAt (Just (spaceIdFor a.monsterAt)) False
              , FlipCodexCard n
              ]
+    , triggers =
+        [ -- "Add card 108 to the codex."
+          CodexTrigger
+            { key = "arrival-cult"
+            , once = True
+            , condition = pure . (.flipped)
+            , action = \_ -> do
+                there <- codexHas 108
+                pushAll [AddArchiveToCodex 108 | not there]
+            }
+        , -- "When there is seven or more doom on the scenario sheet, add card N to the codex."
+          CodexTrigger
+            { key = "arrival-end"
+            , once = True
+            , condition = \e -> (\doom -> e.flipped && doom >= 7) <$> use #sheetDoom
+            , action = \_ -> do
+                there <- codexHas a.end
+                pushAll [AddArchiveToCodex a.end | not there]
+            }
+        ]
     }
 
 -- | The town's events join the deck along with everything already discarded.
