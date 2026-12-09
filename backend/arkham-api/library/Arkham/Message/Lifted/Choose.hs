@@ -114,6 +114,28 @@ chooseOneM iid choices = do
           Nothing -> questionLabel l iid $ ChooseOne choices'
           Just cCode -> questionLabelWithCard l cCode iid $ ChooseOne choices'
 
+{- | One question per investigator, asked at the same time rather than one after
+another. "Each investigator does X" is N independent decisions, so a seat-by-seat
+cascade only hides from every other seat that it still owes an answer (#6182, and
+#6029 before it). 'Retain' is what keeps the other seats alive once one of them
+answers; see 'survivesAnotherSeat' in @Entity.Answer@. A single seat publishes a
+plain 'Ask', so the solo case is unchanged.
+-}
+eachChooseOneM :: ReverseQueue m => [(InvestigatorId, ChooseT m a)] -> m ()
+eachChooseOneM entries = do
+  asks' <- forMaybeM entries \(iid, choices) -> do
+    ((_, ChooseState {label, labelCardCode, source}), choices') <- runChooseT choices
+    if shouldSkipQuestion choices'
+      then pure Nothing
+      else do
+        pid <- getPlayer iid
+        let q = labelWrap label labelCardCode $ ChooseOne choices'
+        pure $ Just (pid, maybe q (\s -> QuestionWithSource s Nothing q) source)
+  case asks' of
+    [] -> pure ()
+    [(pid, q)] -> push $ Msg.Ask pid q
+    _ -> push $ Msg.Retain $ Msg.AskMap (mapFromList asks')
+
 chooseSomeM :: (HasI18n, ReverseQueue m) => InvestigatorId -> Text -> ChooseT m a -> m ()
 chooseSomeM iid txt choices = do
   ((_, ChooseState {label}), choices') <- runChooseT choices
