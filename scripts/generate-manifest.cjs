@@ -6,12 +6,20 @@
 //
 // One manifest per frontend: frontend/ and the third edition's frontend-3ed/.
 //
-// Usage: node scripts/generate-manifest.cjs
+// Usage:
+//   node scripts/generate-manifest.cjs            # rewrite both manifests
+//   node scripts/generate-manifest.cjs --check    # exit 1 if either is stale
+//
+// --check writes nothing. It exists so a deploy can tell, without touching the
+// working tree, whether the committed manifest still describes the image tree
+// -- a manifest left behind is what makes `make fetch-images` hand a fresh
+// checkout a set of images the app no longer asks for.
 //
 const fs = require('fs');
 const path = require('path');
 
 const APPS = ['frontend', 'frontend-3ed'];
+const CHECK_ONLY = process.argv.includes('--check');
 
 function walkDir(dir, excluded) {
   const results = [];
@@ -66,8 +74,38 @@ function generate(app) {
     totalCount += sortedManifest[key].length;
   }
 
-  fs.writeFileSync(outputFile, JSON.stringify(sortedManifest, null, 2) + '\n');
+  const next = JSON.stringify(sortedManifest, null, 2) + '\n';
+
+  if (CHECK_ONLY) {
+    const current = fs.existsSync(outputFile) ? fs.readFileSync(outputFile, 'utf8') : '';
+    if (current === next) return true;
+
+    // Report the drift rather than just the verdict: "3 added, 1 removed" is
+    // actionable, "stale" sends you to a 38,000-line diff to find out why.
+    const before = current ? JSON.parse(current) : {};
+    const flat = (m) => new Set(Object.values(m).flat());
+    const had = flat(before);
+    const has = flat(sortedManifest);
+    const added = [...has].filter((f) => !had.has(f));
+    const removed = [...had].filter((f) => !has.has(f));
+    console.error(
+      `${outputFile} is out of date: ${added.length} added, ${removed.length} removed`
+    );
+    for (const f of added.slice(0, 10)) console.error(`  + ${f}`);
+    if (added.length > 10) console.error(`  + ... and ${added.length - 10} more`);
+    for (const f of removed.slice(0, 10)) console.error(`  - ${f}`);
+    if (removed.length > 10) console.error(`  - ... and ${removed.length - 10} more`);
+    return false;
+  }
+
+  fs.writeFileSync(outputFile, next);
   console.log(`Wrote ${totalCount} files across ${Object.keys(sortedManifest).length} directories to ${outputFile}`);
+  return true;
 }
 
-for (const app of APPS) generate(app);
+let ok = true;
+for (const app of APPS) ok = generate(app) && ok;
+if (CHECK_ONLY) {
+  if (ok) console.log('image manifests are up to date');
+  process.exit(ok ? 0 : 1);
+}

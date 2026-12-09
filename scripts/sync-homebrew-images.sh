@@ -16,7 +16,10 @@ HOMEBREW_DIR="$ROOT_DIR/frontend/homebrew"
 for dir in "$HOMEBREW_DIR"/*/img; do
   [ -d "$dir" ] || continue
   campaign="$(basename "$(dirname "$dir")")"
-  echo "Syncing homebrew images: $campaign -> img/arkham/homebrew/$campaign/"
+  echo "Syncing homebrew images: $campaign -> img/arkham/homebrew/$campaign/" >&2
+  # S3_DRYRUN is set to --dryrun by `make sync-images-check`, which asks this
+  # script what it would upload rather than uploading it.
   aws s3 sync "$dir" "s3://arkham-horror-assets/img/arkham/homebrew/$campaign" \
-    --exclude "*.DS_Store" --cache-control "${IMAGE_CACHE_CONTROL:-public, max-age=604800}"
+    --exclude "*.DS_Store" --cache-control "${IMAGE_CACHE_CONTROL:-public, max-age=604800}" \
+    ${S3_DRYRUN:-}
 done

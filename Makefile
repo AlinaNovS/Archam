@@ -221,6 +221,22 @@ v2-publish-assets: v2-buildx-setup
 	@$(V2_PUBLISH_ASSETS) $(V2_GIT_REF)
 .PHONY: v2-publish-assets
 
+# What `make v2-deploy-committed-multiarch && git push` used to be by hand, plus
+# the steps that pair of commands says nothing about -- image manifests,
+# setup.sql, and migrations production has not been given. The CDN image sync is
+# handled by hand, so it is checked only on request: `make sync-images-check`,
+# or DEPLOY_ARGS=--check-assets.
+# Pass flags through DEPLOY_ARGS, e.g. `make deploy DEPLOY_ARGS=--dry-run`.
+## Full production deploy: preflight checks, build + rollout, push
+deploy:
+	@./scripts/deploy.sh $(DEPLOY_ARGS)
+.PHONY: deploy
+
+## Run the deploy preflight checks and stop before the build
+deploy-check:
+	@./scripts/deploy.sh --dry-run $(DEPLOY_ARGS)
+.PHONY: deploy-check
+
 ## Tail logs from the DigitalOcean k8s deployment
 v2-logs: v2-kubeconfig-ensure
 	KUBECONFIG=$(V2_KUBECONFIG) kubectl -n $(V2_NAMESPACE) logs \
@@ -276,17 +292,36 @@ CARD_EXCLUDES = --exclude "img/arkham/cards/*" --include "img/arkham/cards/back_
 # a sync actually uploads get this; `make set-cache-control` backfills the rest.
 IMAGE_CACHE_CONTROL = public, max-age=604800
 
+# Threaded into every sync below so `sync-images-check` can ask the same five
+# commands what they WOULD upload. The exclude rules are intricate enough (the
+# card split, the stale .jpg under card dirs) that a check reimplementing them
+# would drift from the sync it is meant to describe; --dryrun cannot.
+S3_DRYRUN ?=
+
 sync-images: watermark-cards
-	cd frontend/public && aws s3 sync . s3://arkham-horror-assets --exclude "*.DS_Store" --exclude "img/custom/*" --exclude "img/reports/*" --cache-control "$(IMAGE_CACHE_CONTROL)" $(CARD_EXCLUDES)
-	aws s3 sync frontend/.watermarked/img/arkham s3://arkham-horror-assets/img/arkham --exclude "*.DS_Store" --exclude ".build-settings" --cache-control "$(IMAGE_CACHE_CONTROL)"
+	cd frontend/public && aws s3 sync . s3://arkham-horror-assets --exclude "*.DS_Store" --exclude "img/custom/*" --exclude "img/reports/*" --cache-control "$(IMAGE_CACHE_CONTROL)" $(CARD_EXCLUDES) $(S3_DRYRUN)
+	aws s3 sync frontend/.watermarked/img/arkham s3://arkham-horror-assets/img/arkham --exclude "*.DS_Store" --exclude ".build-settings" --cache-control "$(IMAGE_CACHE_CONTROL)" $(S3_DRYRUN)
 	cd frontend/public && aws s3 sync . s3://arkham-horror-originals --exclude "*" \
 		--include "img/arkham/cards/*" --include "img/arkham/es/cards/*" \
 		--include "img/arkham/fr/cards/*" --include "img/arkham/ita/cards/*" \
 		--include "img/arkham/ko/cards/*" --include "img/arkham/rus/cards/*" \
-		--include "img/arkham/zh/cards/*" --exclude "*.DS_Store"
-	./scripts/sync-homebrew-images.sh
-	aws s3 sync frontend-3ed/public/img/ah3e s3://arkham-horror-assets/img/ah3e --exclude "*.DS_Store" --cache-control "$(IMAGE_CACHE_CONTROL)"
+		--include "img/arkham/zh/cards/*" --exclude "*.DS_Store" $(S3_DRYRUN)
+	S3_DRYRUN="$(S3_DRYRUN)" ./scripts/sync-homebrew-images.sh
+	aws s3 sync frontend-3ed/public/img/ah3e s3://arkham-horror-assets/img/ah3e --exclude "*.DS_Store" --cache-control "$(IMAGE_CACHE_CONTROL)" $(S3_DRYRUN)
 .PHONY: sync-images
+
+# Runs watermark-cards first (incremental, and a dryrun over a missing or stale
+# rendition tree would cheerfully report nothing to do), then every sync with
+# --dryrun. Lines on stdout are the pending uploads; silence means in step.
+## Report what `make sync-images` would upload, without uploading anything
+sync-images-check:
+	@$(MAKE) --no-print-directory sync-images S3_DRYRUN=--dryrun
+.PHONY: sync-images-check
+
+## Check the committed image manifests still describe the image tree
+manifest-check:
+	@node scripts/generate-manifest.cjs --check
+.PHONY: manifest-check
 
 ## Build the watermarked, resolution-capped card renditions (incremental)
 watermark-cards:
@@ -385,6 +420,14 @@ dev.up.no3ed:
 dev.down:
 	@./scripts/boot --stop
 .PHONY: dev.down
+
+# Print any Makefile variable: `make print-V2_NAMESPACE`. scripts/deploy.sh reads
+# the namespace, deployment and kubeconfig path through this rather than
+# repeating them, so renaming one here cannot leave the deploy script annotating
+# something that no longer exists.
+print-%:
+	@echo '$($*)'
+.PHONY: print-%
 
 ## Count lines of code
 count:
