@@ -223,6 +223,18 @@ const modifiers = computed(() => {
 
 const investigatorId = computed(() => Object.values(props.game.investigators).find((i) => i.playerId === props.playerId)?.id)
 
+/* The hover playability panel (CardOverlay) reads these off the element, the way
+ * HandCard.vue does, so a card the game is not offering can be asked why. It
+ * matters most for the cards a stack holds -- Stick to the Plan, a hunch deck --
+ * which are played from outside the hand and had no way to answer that. Only for
+ * a card with nothing to click: a playable card has no question to answer. */
+const playabilityTarget = computed(() => {
+  if (cardAction.value !== -1) return undefined
+  const iid = investigatorId.value
+  if (!iid) return undefined
+  return { gameId: props.game.id, investigatorId: iid, cardId: id.value }
+})
+
 const canDebugCustomize = computed(() => debug.active && !!investigatorId.value && (cardDef.value?.customizations?.length ?? 0) > 0)
 
 function debugCustomize() {
@@ -272,6 +284,9 @@ function startDrag(event: DragEvent) {
       :data-customizations="JSON.stringify(cardContents.customizations)"
       :data-chained="cardContents.chained || undefined"
       :data-pc="modifiedPlayingCard ? modifiedPlayingCard : null"
+      :data-playability-game-id="playabilityTarget?.gameId"
+      :data-playability-investigator-id="playabilityTarget?.investigatorId"
+      :data-playability-card-id="playabilityTarget?.cardId"
       :draggable="debug.active"
       @dragstart="startDrag"
       @click="emit('choose', cardAction)"

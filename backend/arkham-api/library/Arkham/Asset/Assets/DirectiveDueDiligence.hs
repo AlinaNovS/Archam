@@ -50,7 +50,14 @@ instance RunMessage DirectiveDueDiligence where
         enemies <- selectCount $ enemyEngagedWith iid
         skillTestModifier sid (attrs.ability 1) iid (AnySkillValue $ 2 * enemies)
       pure a
-    FightEnemy _ choose | Just choose.investigator == attrs.controller -> do
+    -- Counted on AttackEnemy, not FightEnemy: the engine re-dispatches the same
+    -- FightEnemy message more than once per fight -- an action fight re-pushes itself
+    -- with chooseFightIsAction cleared, and handleSkillTestNesting re-queues it behind
+    -- EndSkillTestWindow when a test is still open (Butterfly Swords' second attack).
+    -- Counting those made one fight spend two, cutting Roland to a single fight a round.
+    -- AttackEnemy has one producer, the tail of that handler, so it arrives exactly once
+    -- per fight and still before the skill test. #6185
+    AttackEnemy _ choose | Just choose.investigator == attrs.controller -> do
       pure
         $ DirectiveDueDiligence
         $ attrs

@@ -1457,11 +1457,12 @@ function closeHand() {
               :playerId="playerId"
               @choose="$emit('choose', $event)"
             >
-              <template #cardOverlay="{ card }">
+              <template #cardOverlay="{ card, onOffer }">
                 <ProhibitedBadge
                   :game="game"
                   :ownerId="investigator.id"
                   :cardId="toCardContents(card).id"
+                  :suppressed="onOffer"
                 />
               </template>
             </CardsUnderIndicator>
@@ -1592,11 +1593,12 @@ function closeHand() {
             :playerId="playerId"
             @choose="$emit('choose', $event)"
           >
-            <template #cardOverlay="{ card }">
+            <template #cardOverlay="{ card, onOffer }">
               <ProhibitedBadge
                 :game="game"
                 :ownerId="investigator.id"
                 :cardId="toCardContents(card).id"
+                :suppressed="onOffer"
               />
             </template>
           </CardsUnderIndicator>

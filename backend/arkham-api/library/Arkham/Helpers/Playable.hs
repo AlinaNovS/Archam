@@ -1,6 +1,7 @@
 module Arkham.Helpers.Playable where
 
-import Arkham.Actions (isOrActions)
+import Arkham.Action (Action)
+import Arkham.Actions (Actions (..), isOrActions)
 import Arkham.Asset.Types (Field (..))
 import Arkham.Calculation
 import Arkham.Card
@@ -292,6 +293,44 @@ preventsPlay c = \case
  where
   def = toCardDef c
 
+{- | A modifier that forbids an action outright, whatever the target, so a pure
+predicate can tell that it applies. A /narrowed/ 'CannotFight' is deliberately
+left out: deciding it means evaluating an 'EnemyMatcher', which this cannot do,
+and a half-answer here would badge cards that are perfectly playable.
+-}
+blocksActionOutright :: Action -> ModifierType -> Bool
+blocksActionOutright action = \case
+  CannotFight AnyEnemy -> action == #fight
+  CannotEvade AnyEnemy -> action == #evade
+  CannotInvestigate -> action == #investigate
+  _ -> False
+
+{- | Blanket action prohibitions that stop a card whose play /is/ that action.
+Counterpunch is a Fight; an investigator under @CannotFight AnyEnemy@ cannot play
+it, and the engine already declines to offer it -- this is the half that can say
+so, and name what is responsible (#6185).
+
+Deliberately NOT folded into 'preventsPlay', so the playability gate is left
+exactly as it was and nothing playable today becomes unplayable. The gate
+already refuses these cards by its own fight/evade/investigate checks, which
+know things a pure predicate cannot; this only explains that refusal.
+-}
+preventsPlayByBlockedAction :: Card -> ModifierType -> Bool
+preventsPlayByBlockedAction c m =
+  notNull def.actions
+    && not (cdOverrideActionPlayableIfCriteriaMet def)
+    && noActionChoice (cdActions def)
+    && any (`blocksActionOutright` m) def.actions
+ where
+  def = toCardDef c
+  -- Every action the card names has to be taken, so a prohibition on any one of them
+  -- stops the play. An OrActions anywhere means the card offers a choice ("Get over
+  -- here!" engages or fights) and the other branch may still be legal, so stay quiet.
+  noActionChoice = \case
+    SingleAction _ -> True
+    AndActions as -> all noActionChoice as
+    OrActions _ -> False
+
 {- | For each card the investigator could be asked to play -- their hand, plus
 whatever an effect lets them play from elsewhere -- the modifiers that forbid
 playing it, in full, so a caller can say which effect is responsible.
@@ -311,7 +350,9 @@ getPlayProhibitions iid = do
   pure [(c, prohibiting mods c) | c <- nub (hand <> asIfInHand)]
  where
   prohibiting mods = \case
-    c@(PlayerCard _) -> filter (preventsPlay c . modifierType) mods
+    c@(PlayerCard _) ->
+      flip filter mods \m ->
+        preventsPlay c (modifierType m) || preventsPlayByBlockedAction c (modifierType m)
     _ -> []
 
 getPlayabilityChecks
@@ -709,11 +750,31 @@ getPlayabilityChecksWithResources
               else do
                 lids <- nub . concat <$> traverse select canPlayAtLocationMatchers
                 anyM checkEvadeAtGrantedLocation lids
+        -- "No enemy at your location that can be evaded/fought" is a lie when the real
+        -- answer is that this investigator cannot evade or fight at all -- Roland under
+        -- Directive: Due Diligence was told there was no enemy to fight while one was
+        -- engaged with him (#6185). Name what is stopping them instead. Diagnostic path
+        -- only: the boolean path never reads the detail, and getFullModifiers is not free.
+        let
+          blockedActionDetail action verb fallback
+            | shortCircuit = pure fallback
+            | otherwise = do
+                blockers <- filter (blocksActionOutright action . modifierType) <$> getFullModifiers iid
+                pure $ case blockers of
+                  [] -> fallback
+                  _ ->
+                    let
+                      names = nub [display (cdName (toCardDef card)) | Just card <- map modifierCard blockers]
+                      cannot = "You cannot " <> verb
+                     in if null names then cannot else cannot <> " (" <> intercalate ", " names <> ")"
         evadeOk <-
           if hasEvade && not cheapFail
             then checkEvadeLocalOrGranted
             else pure True
-        let evadeDetail = if evadeOk then Nothing else Just "No enemy at your location that can be evaded"
+        evadeDetail <-
+          if evadeOk
+            then pure Nothing
+            else Just <$> blockedActionDetail #evade "evade" "No enemy at your location that can be evaded"
 
         -- Fight actions check (only if card has fight action)
         let hasFight =
@@ -741,7 +802,10 @@ getPlayabilityChecksWithResources
                   lids <- nub . concat <$> traverse select canPlayAtLocationMatchers
                   anyM checkFightAtGrantedLocation lids
             else pure True
-        let fightDetail = if fightOk then Nothing else Just "No enemy at your location that can be fought"
+        fightDetail <-
+          if fightOk
+            then pure Nothing
+            else Just <$> blockedActionDetail #fight "fight" "No enemy at your location that can be fought"
 
         -- Investigate check (only if card has investigate action)
         let hasInvestigate = #investigate `elem` pcDef.actions && not cardHasOrActions

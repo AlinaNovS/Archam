@@ -268,7 +268,7 @@ onBeforeUnmount(() => finishDrag())
               :src="imgsrc(cardImage(card))"
               class="card cards-under-popover__card"
             />
-            <slot name="cardOverlay" :card="card" :index="i" />
+            <slot name="cardOverlay" :card="card" :index="i" :onOffer="isCardInChoices(card)" />
           </div>
         </div>
       </div>
