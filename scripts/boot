@@ -24,6 +24,10 @@
 #   a / f / t     stop or start the api, the frontend, the 3ed frontend
 #   A / F / T     restart it
 #   l / L         cycle which server's output is shown (L the other way)
+#   u / d         page back and forward through the log (also PgUp / PgDn)
+#   k / j         a line at a time (also the up and down arrows)
+#   g / G         the oldest line we still have / back to the live tail
+#   v             switch layout: logs under the status block, or beside it
 #   s             print a status block
 #   b             open the frontend in a browser
 #   ?             the key list
@@ -36,13 +40,27 @@
 #                                      # dev.up` runs
 #   scripts/boot --no-3ed              # leave the third edition frontend out
 #   scripts/boot --only api,web        # just those
+#   scripts/boot --layout split        # the status in a narrow left column and
+#                                      # the logs full height beside it
 #   scripts/boot --stop                # stop a stack left running by an
 #                                      # earlier run (make dev.down)
 #   DEBUG=1 scripts/boot               # same as --debug
 #   API_TARGET=api.watch.test.entr.log scripts/boot   # same as --test
 #
 # Knobs: API_TARGET, API_PORT, WEB_PORT, WEB3ED_PORT, LOG_DIR, DEBUG,
-# THIRD_EDITION_URL.
+# THIRD_EDITION_URL, BOOT_LAYOUT, BOOT_LEFT_W, BOOT_SCROLLBACK.
+#
+# BOOT_LAYOUT=split (or --layout split, or v while it runs) is the layout for a
+# wide terminal: the status goes down a left column of BOOT_LEFT_W characters
+# and the logs get the whole height of what is left, instead of the height
+# below the pinned block. Keep it in your shell's profile if you always want it.
+#
+# Paging is ours rather than the terminal's, in both layouts, and it has to be:
+# the split layout paints its log in place, so there is nothing above the top
+# of it, and the stacked layout's log scrolls inside a scroll region -- which a
+# terminal does not save to its scrollback, since only the full screen
+# scrolling does that. The scrollback is therefore BOOT_SCROLLBACK lines kept
+# here, 2000 by default, of whichever server's output is being shown.
 #
 # THIRD_EDITION_URL is set for the api automatically whenever the 3ed frontend
 # is part of the run, because the two facts are the same fact: the home page
@@ -65,6 +83,9 @@
 # whether or not you keep a .env.development.local around.
 #
 set -uo pipefail
+# For the one pattern that needs it: taking the colour out of a log line before
+# it is clipped to a column (see ring_push).
+shopt -s extglob
 
 if [ -z "${BASH_VERSINFO:-}" ] || [ "${BASH_VERSINFO[0]}" -lt 4 ]; then
   echo "scripts/boot needs bash 4 or newer (this is ${BASH_VERSION:-unknown})." >&2
@@ -86,6 +107,7 @@ LOG_DIR=${LOG_DIR:-$ROOT/tmp/dev}
 WANT=api,web,3ed
 WANT_TEST=
 WANT_DEBUG=
+WANT_LAYOUT=
 MODE=run
 while [ $# -gt 0 ]; do
   case $1 in
@@ -99,6 +121,8 @@ while [ $# -gt 0 ]; do
     --no-test) WANT_TEST=0 ;;
     --debug) WANT_DEBUG=1 ;;
     --no-debug) WANT_DEBUG=0 ;;
+    --layout) shift; WANT_LAYOUT=${1:-} ;;
+    --layout=*) WANT_LAYOUT=${1#--layout=} ;;
     -h | --help)
       sed -n '2,/^set -uo/p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//; $d'
       exit 0
@@ -135,10 +159,110 @@ else
   BOLD= DIM= RED= GREEN= YELLOW= BLUE= MAGENTA= CYAN= RESET=
 fi
 
-step() { printf '%s>>%s %s\n' "$BOLD" "$RESET" "$*"; }
-ok()   { printf '   %s+%s %s\n' "$GREEN" "$RESET" "$*"; }
-warn() { printf '   %s!%s %s\n' "$YELLOW" "$RESET" "$*"; }
-note() { printf '   %s-%s %s\n' "$BLUE" "$RESET" "$*"; }
+# ------------------------------------------------------------------- the layout
+#
+# Two ways of showing the same thing:
+#
+#   stacked  the status block pinned to the top, the logs scrolling below it --
+#            the full width of the terminal, but only its height less N + 5
+#   split    the status down a narrow column on the left, for the whole height
+#            of the terminal, and the logs in the full height of what is left
+#
+# split is for a wide terminal, where there are columns to spare and the eight
+# rows the block costs are rows of a build you wanted to read.
+#
+# The two are drawn in quite different ways, and that is forced rather than
+# chosen. The stacked layout pins its block by shrinking the terminal's scroll
+# region to the rows below it, so the logs are the terminal's own scrollback:
+# appending a line is one write and costs nothing. There is no equivalent for a
+# column -- a scroll region is a band of rows, never of columns -- so the split
+# layout has to keep the last few hundred lines itself and paint every row of
+# the screen from them. Hence the ring buffer here, and the pacing in
+# paint_due: a cold build would otherwise repaint the screen for every line of
+# GHC output it prints.
+LAYOUT=${BOOT_LAYOUT:-stacked}
+case $WANT_LAYOUT in
+  '') ;;
+  split | wide | beside) LAYOUT=split ;;
+  stacked | stack | under | top) LAYOUT=stacked ;;
+  *) printf 'unknown layout: %s (split or stacked)\n' "$WANT_LAYOUT" >&2; exit 2 ;;
+esac
+case $LAYOUT in
+  split | stacked) ;;
+  *) printf 'unknown BOOT_LAYOUT: %s (split or stacked)\n' "$LAYOUT" >&2; exit 2 ;;
+esac
+LEFT_W_WANT=${BOOT_LEFT_W:-46}
+case $LEFT_W_WANT in '' | *[!0-9]*) LEFT_W_WANT=46 ;; esac
+LEFT_W=$LEFT_W_WANT
+SCREEN=0            # is the pinned/painted screen up? (so say knows where to go)
+DIRTY=1
+
+# The log lines the split layout paints, and what a switch between layouts
+# replays, since each layout's history is invisible to the other: a line
+# printed into the scrollback is not on the painted screen, and a line painted
+# into the column was never in the scrollback.
+RING_MAX=${BOOT_SCROLLBACK:-2000}
+case $RING_MAX in '' | *[!0-9]*) RING_MAX=2000 ;; esac
+[ "$RING_MAX" -lt 50 ] && RING_MAX=50
+RING_N=0
+RING_KEY=()
+RING_TXT=()
+
+# Where the window over the ring is. Following means its bottom row is the
+# newest line and stays there; paged means its top row is the line VIEW_FIRST,
+# and that is an absolute line number rather than a distance from the end on
+# purpose -- the end moves, and a reader who paged back to read something has
+# not asked for it to drift up the screen as a build prints.
+FOLLOW=1
+VIEW_FIRST=0
+
+# What a string says, without what it says about colour: the two escape forms
+# a terminfo-driven terminal actually puts in our strings, a colour change
+# (CSI) and a charset selection, which is how `tput sgr0` ends -- ESC ( B ESC
+# [ m. Taking only the CSI half off leaves three characters that are three
+# columns of nothing in any arithmetic done on the result, and that is a
+# column of status painted three characters into the log beside it.
+PLAIN=
+plain_of() {
+  local s=${1//$'\033'\[*([0-9;?])[a-zA-Z]/}
+  PLAIN=${s//$'\033'[()*+]?/}
+}
+
+# ring_push <slot|-> <text>. Stored without colour, tabs or carriage returns,
+# because the column clips every line to a width and a byte count taken over a
+# string with escape sequences in it is not a width -- clip by it and you cut a
+# sequence in half, which paints the rest of the screen in whatever colour the
+# half said.
+ring_push() {
+  local t=${2//$'\r'/}
+  t=${t//$'\t'/    }
+  plain_of "$t"
+  t=$PLAIN
+  RING_KEY[RING_N % RING_MAX]=$1
+  RING_TXT[RING_N % RING_MAX]=${t:0:400}
+  RING_N=$((RING_N + 1))
+  [ "$LAYOUT" = split ] && DIRTY=1
+  return 0
+}
+
+# A line of our own. With the stacked screen up this is a write into its
+# scrolling area; with the split screen up there is nowhere to write to, so it
+# joins the log column instead. Before either is up -- the startup steps, and
+# everything printed after the screen is given back -- it is plain output.
+say() {
+  if [ "$SCREEN" = 1 ] && [ "$LAYOUT" = split ]; then
+    ring_push - "$*"
+  elif [ "$SCREEN" = 1 ] && [ "$FOLLOW" != 1 ]; then
+    ring_push - "$*"      # paged: see emit
+  else
+    printf '%s\n' "$*"
+  fi
+}
+
+step() { say "${BOLD}>>${RESET} $*"; }
+ok()   { say "   ${GREEN}+${RESET} $*"; }
+warn() { say "   ${YELLOW}!${RESET} $*"; }
+note() { say "   ${BLUE}-${RESET} $*"; }
 die()  { printf '   %sx%s %s\n' "$RED" "$RESET" "$*" >&2; exit 1; }
 
 # ------------------------------------------------------------- service table
@@ -439,18 +563,26 @@ exec 3<>"$BUS"
 
 TTY=0
 [ -t 0 ] && [ -t 1 ] && TTY=1
+# Without a terminal there is nothing to divide and nothing to paint: a pipe or
+# a log file wants the lines themselves, which is what the stacked layout is.
+[ "$TTY" = 1 ] || LAYOUT=stacked
 STTY_SAVE=
 FILTER=all
 SCR_LINES=24
 SCR_COLS=80
 HDR=$((N + 5))
-DIRTY=1
 LAST_TICK=0
 QUIT=0
 
 # ------------------------------------------------------------------- the screen
 
 ESC=$'\033'
+
+# Read once a second by the main loop's tick and used by both layouts. The
+# split layout paints many times a second, and `date` in a paint is a fork in
+# a paint.
+TNOW=$(date +%s)
+CLOCK=$(date +%H:%M:%S)
 
 screen_on() {
   [ "$TTY" = 1 ] || return 0
@@ -463,40 +595,210 @@ screen_on() {
   # terminal that was left reporting -- by this pane's last program, or by a
   # multiplexer -- turns a click into keystrokes here (see the read loop).
   printf '\033[?1000l\033[?1002l\033[?1003l\033[?1005l\033[?1006l\033[?1015l'
+  SCREEN=1
   region
 }
 
-# Pin the status block to the top by shrinking the terminal's scroll region to
-# everything below it. Output printed from here on scrolls inside that region
-# and leaves the block alone, so there is no redraw-on-every-line flicker.
+# Stacked: pin the status block to the top by shrinking the terminal's scroll
+# region to everything below it. Output printed from here on scrolls inside
+# that region and leaves the block alone, so there is no redraw-on-every-line
+# flicker. Split: give the scroll region back, because nothing scrolls -- every
+# row of the screen is painted, so a column of status can sit beside a column
+# of logs without either moving the other.
+#
+# Also where the terminal's size is read, on the WINCH below as well as at the
+# start, and where the left column is sized: a column wide enough to read the
+# status in is no use if it leaves no room for the logs it was widened for.
 region() {
   [ "$TTY" = 1 ] || return 0
-  SCR_LINES=$(tput lines 2>/dev/null || echo 24)
-  SCR_COLS=$(tput cols 2>/dev/null || echo 80)
+  # stty rather than tput, and that is not a preference. tput asks ncurses for
+  # the size, ncurses takes it from tput's own standard output -- and inside a
+  # command substitution that is a pipe, not the terminal, so it falls back to
+  # $COLUMNS and $LINES and then to terminfo's 80x24. An interactive bash keeps
+  # COLUMNS and LINES but does not export them, and nothing between a terminal
+  # and here (make, sh -c, this script) puts them back, so the answer was 80x24
+  # on every terminal: the status block ruled to 76 columns and the logs
+  # scrolling in sixteen rows of a tall window, with the rest of it left empty.
+  # stty asks the terminal on standard input, which is the one we are reading
+  # keys from and is a terminal whenever this runs at all.
+  local sz=
+  sz=$(stty size 2>/dev/null) || sz=
+  SCR_LINES=${sz%% *}
+  SCR_COLS=${sz##* }
   # Anything but a number here would reach $(( )) below, and arithmetic on a
   # word that is not a number is a fatal expansion error under `set -u` --
   # the same family of error that was stopping the stack, two stages on.
+  case $SCR_LINES in '' | *[!0-9]*) SCR_LINES=$(tput lines 2>/dev/null || echo 24) ;; esac
+  case $SCR_COLS in '' | *[!0-9]*) SCR_COLS=$(tput cols 2>/dev/null || echo 80) ;; esac
   case $SCR_LINES in '' | *[!0-9]*) SCR_LINES=24 ;; esac
   case $SCR_COLS in '' | *[!0-9]*) SCR_COLS=80 ;; esac
-  printf '\033[%d;%dr' $((HDR + 1)) "$SCR_LINES"
-  printf '\033[%d;1H' $((HDR + 1))
+  if [ "$LAYOUT" = split ]; then
+    LEFT_W=$LEFT_W_WANT
+    [ "$LEFT_W" -gt $((SCR_COLS - 24)) ] && LEFT_W=$((SCR_COLS - 24))
+    [ "$LEFT_W" -lt 24 ] && LEFT_W=24
+    # A terminal too narrow for both of them still has to be painted something
+    # that fits: a column wider than the screen wraps every row of the frame
+    # onto the next one, which is the whole frame misdrawn rather than a
+    # cramped one.
+    [ "$LEFT_W" -gt $((SCR_COLS - 4)) ] && LEFT_W=$((SCR_COLS - 4))
+    [ "$LEFT_W" -lt 8 ] && LEFT_W=8
+    printf '\033[r'              # the whole screen, and nothing scrolling in it
+    printf '\033[2J'             # a resize moves every row: start from nothing
+  else
+    printf '\033[%d;%dr' $((HDR + 1)) "$SCR_LINES"
+    printf '\033[%d;1H' $((HDR + 1))
+  fi
 }
 
 screen_off() {
   [ "$TTY" = 1 ] || return 0
+  SCREEN=0
   printf '\033[r'                 # the whole terminal scrolls again
-  # Wipe the pinned block before giving the screen back. Whatever is printed
-  # from here on would otherwise land on top of it and overwrite each row only
-  # as far as it reached, leaving one service's name beside another's note and
-  # port -- a shutdown that reads as though 3ed were serving on :3002.
-  local row
-  for ((row = 1; row <= HDR; row++)); do
-    printf '\033[%d;1H\033[K' "$row"
-  done
-  printf '\033[1;1H'
+  if [ "$LAYOUT" = split ]; then
+    # Nothing here was ever in the scrollback -- the column was painted in
+    # place -- so clear the screen and print the tail of it, and the shutdown
+    # then reads as a continuation of the log rather than as a fresh terminal
+    # that happens to be stopping three servers.
+    printf '\033[2J\033[1;1H'
+    replay_ring $((SCR_LINES - 4))
+  else
+    # Wipe the pinned block before giving the screen back. Whatever is printed
+    # from here on would otherwise land on top of it and overwrite each row
+    # only as far as it reached, leaving one service's name beside another's
+    # note and port -- a shutdown that reads as though 3ed were serving on
+    # :3002.
+    local row
+    for ((row = 1; row <= HDR; row++)); do
+      printf '\033[%d;1H\033[K' "$row"
+    done
+    printf '\033[1;1H'
+  fi
   printf '\033[?25h'              # cursor back
   [ -n "$STTY_SAVE" ] && stty "$STTY_SAVE" 2>/dev/null
   printf '\n'
+}
+
+# How many rows of log each layout has: all of them beside the column, and
+# everything below the pinned block bar one -- the last row is left for the
+# cursor to sit on, so that a line printed after a painted window lands on a
+# row nobody is reading.
+LOG_ROWS=0
+log_rows() {
+  if [ "$LAYOUT" = split ]; then LOG_ROWS=$SCR_LINES; else LOG_ROWS=$((SCR_LINES - HDR - 1)); fi
+  [ "$LOG_ROWS" -lt 1 ] && LOG_ROWS=1
+  return 0
+}
+
+# Where the window actually starts, and how far back from the live tail that
+# is. Also where every limit is applied, so that the keys can move the view by
+# a plain number of lines and arrive here to be told what was possible: the
+# oldest line the ring still holds, and the tail, which the view snaps back to
+# -- following again -- the moment paging forward reaches it.
+LOG_FIRST=0
+LOG_BACK=0
+log_first() { # log_first <rows>
+  local vis=$1 oldest=0 tail
+  [ "$RING_N" -gt "$RING_MAX" ] && oldest=$((RING_N - RING_MAX))
+  tail=$((RING_N - vis))
+  [ "$tail" -lt "$oldest" ] && tail=$oldest
+  if [ "$FOLLOW" = 1 ]; then
+    LOG_FIRST=$tail
+  else
+    LOG_FIRST=$VIEW_FIRST
+    [ "$LOG_FIRST" -gt "$tail" ] && LOG_FIRST=$tail
+    [ "$LOG_FIRST" -lt "$oldest" ] && LOG_FIRST=$oldest
+    VIEW_FIRST=$LOG_FIRST
+    [ "$LOG_FIRST" -ge "$tail" ] && FOLLOW=1
+  fi
+  LOG_BACK=$((tail - LOG_FIRST))
+  return 0
+}
+
+# One line of the log as it is shown: the server's colour on its name, and the
+# text clipped to the width given.
+RLINE=
+rline() { # rline <line number> <width>
+  local k=${RING_KEY[$1 % RING_MAX]} t=${RING_TXT[$1 % RING_MAX]} w=$2
+  # The name is six columns of a width that may not have them, and a negative
+  # length is not a short string in bash -- it counts back from the end.
+  if [ "$k" = - ] || [ "$w" -lt 10 ]; then
+    RLINE=${t:0:w}
+  else
+    RLINE="${HUES[k]}[${KEYS[k]}]${RESET} ${t:0:$((w - 6))}"
+  fi
+}
+
+# The stacked layout's log, painted rather than printed: what paging it looks
+# like. While the view is paged nothing prints into the region (see emit), so
+# this is the only thing that writes there, and it leaves the cursor on an
+# empty last row -- the row the next printed line will land on when the view
+# goes back to following.
+draw_log_region() {
+  [ "$TTY" = 1 ] || return 0
+  local r idx out='' w=$((SCR_COLS - 1))
+  [ "$w" -lt 8 ] && w=8
+  log_rows
+  log_first "$LOG_ROWS"
+  for ((r = 0; r < LOG_ROWS; r++)); do
+    idx=$((LOG_FIRST + r))
+    RLINE=
+    [ "$idx" -lt "$RING_N" ] && rline "$idx" "$w"
+    out+="${ESC}[$((HDR + 1 + r));1H${ESC}[K${RLINE}"
+  done
+  out+="${ESC}[${SCR_LINES};1H${ESC}[K"
+  printf '%s' "$out"
+}
+
+# The keys. Positive is back into the history, since that is the direction
+# there is anything in.
+scroll_by() { # scroll_by <lines>
+  log_rows
+  log_first "$LOG_ROWS"
+  FOLLOW=0
+  VIEW_FIRST=$((LOG_FIRST - $1))
+  log_first "$LOG_ROWS"
+  DIRTY=1
+  [ "$LAYOUT" = split ] || draw_log_region
+  return 0
+}
+
+scroll_oldest() {
+  FOLLOW=0
+  VIEW_FIRST=0
+  log_rows
+  log_first "$LOG_ROWS"
+  DIRTY=1
+  [ "$LAYOUT" = split ] || draw_log_region
+  return 0
+}
+
+# Back to the live tail. In the stacked layout that also hands the region back
+# to ordinary printing, which is why it paints one last time: the painted
+# window is what the printing then continues from.
+follow_log() {
+  [ "$FOLLOW" = 1 ] && return 0
+  FOLLOW=1
+  DIRTY=1
+  [ "$LAYOUT" = split ] || draw_log_region
+  return 0
+}
+
+# The last n log lines as plain output: what the split layout leaves behind on
+# the way out, and what a switch to the stacked layout puts into a scrollback
+# that has never seen them.
+replay_ring() { # replay_ring <n>
+  local n=$1 j first k
+  [ "$n" -lt 1 ] && return 0
+  first=$((RING_N - n))
+  [ "$first" -lt 0 ] && first=0
+  for ((j = first; j < RING_N; j++)); do
+    k=${RING_KEY[j % RING_MAX]}
+    if [ "$k" = - ]; then
+      printf '%s\n' "${RING_TXT[j % RING_MAX]}"
+    else
+      printf '%s[%s]%s %s\n' "${HUES[k]}" "${KEYS[k]}" "$RESET" "${RING_TXT[j % RING_MAX]}"
+    fi
+  done
 }
 
 trap 'region; DIRTY=1' WINCH
@@ -525,11 +827,24 @@ draw_header() {
   local i line rule clock w=$((SCR_COLS - 4))
   [ "$w" -lt 40 ] && w=40
   rule=$(printf '─%.0s' $(seq 1 "$w"))
-  clock=$(date +%H:%M:%S)
+  clock=$CLOCK
+
+  # A paged view freezes this layout's log -- nothing prints into a window
+  # somebody is reading -- so the title row has to say that it is frozen, or a
+  # stack that is building looks like one that has stopped talking.
+  local mark= markp=
+  if [ "$FOLLOW" != 1 ]; then
+    log_rows
+    log_first "$LOG_ROWS"
+    markp="   ↑$LOG_BACK paged -- G for live"
+    mark="   ${YELLOW}↑$LOG_BACK paged${RESET}${DIM} -- G for live${RESET}"
+  fi
+  local pad=$((w - 10 - ${#markp} - ${#clock}))
+  [ "$pad" -lt 1 ] && pad=1
 
   printf '\0337'                                  # save the cursor
-  printf '\033[1;1H\033[K  %sarkham dev%s%*s%s%s\n' \
-    "$BOLD" "$RESET" $((w - 10 - ${#clock})) "" "$DIM$clock" "$RESET"
+  printf '\033[1;1H\033[K  %sarkham dev%s%s%*s%s%s\n' \
+    "$BOLD" "$RESET" "$mark" "$pad" "" "$DIM$clock" "$RESET"
   printf '\033[2;1H\033[K  %s%s%s\n' "$DIM" "$rule" "$RESET"
 
   local row=3
@@ -552,16 +867,164 @@ draw_header() {
 
   printf '\033[%d;1H\033[K  %s%s%s\n' "$row" "$DIM" "$rule" "$RESET"
   row=$((row + 1))
-  printf '\033[%d;1H\033[K  %sa/f/t%s toggle %s·%s %sA/F/T%s restart %s·%s %sl/L%s logs:%s %s·%s %ss%s status %s·%s %sb%s browser %s·%s %sq%s quit\n' \
+  # The layout key only when the line has room for it: this row is printed
+  # inside the pinned block, so a row that does not fit wraps onto the one
+  # below and takes a service's line with it.
+  local wide=
+  [ "$SCR_COLS" -ge 104 ] && wide=" ${DIM}·${RESET} ${BOLD}u/d${RESET} page"
+  [ "$SCR_COLS" -ge 116 ] && wide="$wide ${DIM}·${RESET} ${BOLD}v${RESET} wide"
+  printf '\033[%d;1H\033[K  %sa/f/t%s toggle %s·%s %sA/F/T%s restart %s·%s %sl/L%s logs:%s%s %s·%s %ss%s status %s·%s %sb%s browser %s·%s %sq%s quit\n' \
     "$row" "$BOLD" "$RESET" "$DIM" "$RESET" "$BOLD" "$RESET" "$DIM" "$RESET" \
-    "$BOLD" "$RESET" "$FILTER" "$DIM" "$RESET" "$BOLD" "$RESET" "$DIM" "$RESET" \
+    "$BOLD" "$RESET" "$FILTER" "$wide" "$DIM" "$RESET" "$BOLD" "$RESET" "$DIM" "$RESET" \
     "$BOLD" "$RESET" "$DIM" "$RESET" "$BOLD" "$RESET"
   printf '\033[%d;1H\033[K' $((row + 1))
   printf '\0338'                                  # and back where we were
 }
 
-say() { # a line of our own into the scrolling area
-  printf '%s\n' "$*"
+# ----------------------------------------------------------- the split layout
+#
+# Everything below paints rather than prints, and nothing here forks: a paint
+# happens whenever the log has moved, which during a cold build is as often as
+# the main loop goes round.
+
+AGO=
+ago_of() { # how long ago, short enough for a narrow column
+  local s=$((TNOW - $1))
+  if [ "$s" -lt 60 ]; then AGO="${s}s"
+  elif [ "$s" -lt 3600 ]; then AGO="$((s / 60))m"
+  else AGO="$((s / 3600))h"; fi
+}
+
+DOT=
+dot_for() { # phase_dot without the subshell it is called in
+  case $1 in
+    up)           DOT="${GREEN}●${RESET}" ;;
+    building)     DOT="${YELLOW}◐${RESET}" ;;
+    starting)     DOT="${YELLOW}○${RESET}" ;;
+    error)        DOT="${RED}●${RESET}" ;;
+    exited)       DOT="${RED}●${RESET}" ;;
+    *)            DOT="${DIM}○${RESET}" ;;
+  esac
+}
+
+LCELL=
+lcell() { # a row of the left column, exactly LEFT_W wide whatever colour it has
+  plain_of "$1"
+  if [ "${#PLAIN}" -gt "$LEFT_W" ]; then
+    # Clipping inside colour is how you paint the rest of the screen yellow,
+    # so an over-long row loses its colour rather than its escape sequences.
+    LCELL=${PLAIN:0:LEFT_W}
+  else
+    printf -v LCELL '%s%s%*s' "$1" "$RESET" $((LEFT_W - ${#PLAIN})) ''
+  fi
+}
+
+# The left column, row by row, as strings with their colour in them: the same
+# facts as the pinned block, re-cut for a column a third of its width. The
+# note goes on a line of its own underneath the service, which is the one thing
+# the narrow column does better -- in the block it is clipped at 22 characters,
+# here a long GHC module name or a test count has the whole width.
+LEFT=()
+build_left() {
+  local i r=0 ph hue keyf phasef port gap pad rule detail
+  LEFT=()
+
+  printf -v pad '%*s' $((LEFT_W - 2)) ''
+  rule=${pad// /─}
+
+  printf -v pad '%*s' $((LEFT_W - 12 - 8 > 0 ? LEFT_W - 12 - 8 : 1)) ''
+  LEFT[r++]="  ${BOLD}arkham dev${RESET}${pad}${DIM}${CLOCK}${RESET}"
+  LEFT[r++]="  ${DIM}${rule}${RESET}"
+
+  for ((i = 0; i < N; i++)); do
+    if [ "${ENABLED[i]}" = 1 ]; then ph=${PHASE[i]}; hue=${HUES[i]}; else ph=out; hue=$DIM; fi
+    dot_for "$ph"
+    printf -v keyf '%-4s' "${KEYS[i]}"
+    printf -v phasef '%-9s' "$ph"
+    port=":${PORTS[i]}"
+    # 22 is everything before the gap: two spaces, [x], the dot, the key and
+    # the phase, with a space between each.
+    printf -v gap '%*s' $((LEFT_W - 22 - ${#port} > 0 ? LEFT_W - 22 - ${#port} : 1)) ''
+    LEFT[r++]="  ${DIM}[${TOGGLE[i]}]${RESET} $DOT ${hue}${keyf}${RESET} ${phasef}${gap}${DIM}${port}${RESET}"
+    [ "${ENABLED[i]}" = 1 ] || continue
+    detail=
+    if [ -n "${NOTE[i]}" ]; then
+      ago_of "${SINCE[i]}"; detail="$AGO · ${NOTE[i]}"
+    elif [ "${PHASE[i]}" != stopped ]; then
+      ago_of "${SINCE[i]}"; detail=$AGO
+    fi
+    [ -n "$detail" ] && LEFT[r++]="      ${DIM}${detail}${RESET}"
+  done
+
+  LEFT[r++]="  ${DIM}${rule}${RESET}"
+  if [ "$FOLLOW" = 1 ]; then
+    LEFT[r++]="  ${DIM}showing${RESET} ${BOLD}${FILTER}${RESET} ${DIM}· live${RESET}"
+  else
+    LEFT[r++]="  ${DIM}showing${RESET} ${BOLD}${FILTER}${RESET} ${YELLOW}· ↑${LOG_BACK}${RESET}"
+  fi
+  LEFT[r++]="  ${DIM}${LOG_DIR#$ROOT/}/{api,web,3ed}.log${RESET}"
+  LEFT[r++]="  ${DIM}${rule}${RESET}"
+  LEFT[r++]="  ${BOLD}a f t${RESET}  stop or start"
+  LEFT[r++]="  ${BOLD}A F T${RESET}  restart"
+  LEFT[r++]="  ${BOLD}l L${RESET}    which log"
+  LEFT[r++]="  ${BOLD}u d${RESET}    page the log"
+  LEFT[r++]="  ${BOLD}k j${RESET}    a line     ${BOLD}g${RESET}  oldest"
+  LEFT[r++]="  ${BOLD}G${RESET}      live       ${BOLD}v${RESET}  layout"
+  LEFT[r++]="  ${BOLD}s${RESET}      status     ${BOLD}b${RESET}  browser"
+  LEFT[r++]="  ${BOLD}?${RESET}      keys       ${BOLD}q${RESET}  quit"
+  return 0
+}
+
+# One write for the whole screen: a row at a time would let the terminal show
+# half a frame, and on a slow connection that reads as flicker.
+draw_split() {
+  local out='' r rw idx
+  rw=$((SCR_COLS - LEFT_W - 3))
+  [ "$rw" -lt 1 ] && rw=1
+  # Before the column is built, because the column says how far back the view
+  # is and this is what works that out.
+  log_rows
+  log_first "$LOG_ROWS"
+  build_left
+  for ((r = 0; r < LOG_ROWS; r++)); do
+    lcell "${LEFT[r]-}"
+    idx=$((LOG_FIRST + r))
+    RLINE=
+    [ "$idx" -lt "$RING_N" ] && rline "$idx" "$rw"
+    out+="${ESC}[$((r + 1));1H${LCELL}${DIM} │ ${RESET}${RLINE}${ESC}[K"
+  done
+  printf '%s%s[1;1H' "$out" "$ESC"
+}
+
+draw_screen() {
+  [ "$TTY" = 1 ] || return 0
+  case $LAYOUT in
+    split) draw_split ;;
+    *)
+      draw_header
+      # Paged, the log below the block is painted too, and has to be repainted
+      # after a resize moved every row of it.
+      [ "$FOLLOW" = 1 ] || draw_log_region
+      ;;
+  esac
+}
+
+# The stacked block redraws once a second off the tick; the split layout
+# redraws because a log line arrived, and a cold build arrives in thousands.
+# Painting every one of them is a screenful of writes per line of GHC output,
+# so the paint is paced and the frames in between are simply the ones nobody
+# would have been able to read. The pacing needs a clock finer than a second
+# and will not fork for one: without EPOCHREALTIME (bash before 5) every frame
+# is painted, which is what this did before the pacing existed.
+PAINT_AT=0
+NOW_MS=0
+paint_due() {
+  [ "$LAYOUT" = split ] || return 0
+  [ -n "${EPOCHREALTIME:-}" ] || return 0
+  local t=${EPOCHREALTIME}
+  NOW_MS=$(( ${t%%[.,]*} * 1000 + 10#${t#*[.,]} / 1000 ))
+  [ $((NOW_MS - PAINT_AT)) -ge 80 ] || return 1
+  PAINT_AT=$NOW_MS
 }
 
 # Boot's own record, separate from the servers' logs: every key it acted on,
@@ -580,6 +1043,15 @@ emit() { # emit <slot> <text> -- a server's line, labelled
     "${KEYS[i]}") ;;
     *) return 0 ;;
   esac
+  # Kept in either layout, not just the one that paints from it, so that
+  # switching layouts shows the log you were already reading rather than an
+  # empty column waiting for an idle server to say something.
+  ring_push "$i" "$*"
+  [ "$SCREEN" = 1 ] && [ "$LAYOUT" = split ] && return 0
+  # Paged back in the stacked layout the log is painted, not printed: a line
+  # printed now would scroll the region and take what is being read with it.
+  # It is in the ring, and G brings the view back to it.
+  [ "$SCREEN" = 1 ] && [ "$FOLLOW" != 1 ] && return 0
   printf '%s[%s]%s %s\n' "${HUES[i]}" "${KEYS[i]}" "$RESET" "$*"
 }
 
@@ -959,6 +1431,7 @@ status_block() {
     fi
   done
   say "   logs  ${LOG_DIR#$ROOT/}/{api,web,3ed}.log  (showing: $FILTER)"
+  say "   view  $LAYOUT -- v switches it; --layout split starts in it"
   say "   boot  ${LOG_DIR#$ROOT/}/boot.log -- keys, starts and stops, and why it last exited"
   say "   api   make $API_TARGET${DEBUG:+  DEBUG=$DEBUG}${THIRD_EDITION_URL:+  THIRD_EDITION_URL=$THIRD_EDITION_URL}"
   say ""
@@ -970,15 +1443,97 @@ help_block() {
   say "   a f t   stop or start the api, the frontend, the 3ed frontend"
   say "   A F T   restart it"
   say "   l L     cycle the output shown: all, api, web, 3ed (L backwards)"
+  say "   u d     page back and forward through the log (also PgUp PgDn)"
+  say "   k j     a line at a time (also the up and down arrows)"
+  say "   g G     the oldest line kept ($RING_MAX of them) / back to live"
+  say "   v       layout: the logs under the status block, or beside it"
   say "   s       this status block"
   say "   b       open the frontend in a browser"
   say "   q       quit, stopping everything"
   say ""
 }
 
+# An escape sequence, read to its end and named only if it is one of the keys
+# we offer -- the paging keys, because somebody who wants to page back up a log
+# reaches for Page Up. Everything else is swallowed, which is the point of
+# reading it here at all:
+#
+#   * a mouse report is ESC [ M and then three bytes of anything, or the SGR
+#     form ESC [ < n ; n ; n M. Those bytes are ordinary characters -- 'a' for
+#     a wheel tick, 'q' for column 81 -- so a click used to quit the stack.
+#     Dropping the ESC alone was never enough: the rest stayed on the input.
+#   * a terminal answering a query (a cursor position report, a device
+#     attribute) is a sequence we do not name, so it is read and dropped.
+#
+# Bounded everywhere, so that a burst of something unknown cannot be read as
+# one endless sequence, and short timeouts, because this is in the key path and
+# a person is waiting on it.
+ESCKEY=
+read_esc() {
+  local b c junk seq='' n
+  ESCKEY=
+  IFS= read -rsn1 -t 0.03 b 2>/dev/null || return 0     # a bare Escape: nothing
+  [ "$b" = '[' ] || [ "$b" = O ] || return 0
+  IFS= read -rsn1 -t 0.03 c 2>/dev/null || return 0
+  if [ "$b" = '[' ]; then
+    case $c in
+      M)
+        for ((n = 0; n < 3; n++)); do
+          IFS= read -rsn1 -t 0.03 junk 2>/dev/null || break
+        done
+        return 0
+        ;;
+      '<')
+        for ((n = 0; n < 24; n++)); do
+          IFS= read -rsn1 -t 0.03 junk 2>/dev/null || break
+          case $junk in [Mm]) break ;; esac
+        done
+        return 0
+        ;;
+    esac
+  fi
+  seq=$c
+  case $c in
+    [A-Za-z~]) ;;                                       # already the last byte
+    *)
+      for ((n = 0; n < 6; n++)); do
+        IFS= read -rsn1 -t 0.03 junk 2>/dev/null || break
+        seq=$seq$junk
+        case $junk in [A-Za-z~]) break ;; esac
+      done
+      ;;
+  esac
+  case $b$seq in
+    '[5~') ESCKEY=PGUP ;;
+    '[6~') ESCKEY=PGDN ;;
+    '[A' | 'OA') ESCKEY=LINEUP ;;
+    '[B' | 'OB') ESCKEY=LINEDN ;;
+    '[1~' | '[7~' | '[H' | 'OH') ESCKEY=OLDEST ;;
+    '[4~' | '[8~' | '[F' | 'OF') ESCKEY=LIVE ;;
+  esac
+  return 0
+}
+
 handle_key() {
   local k=$1 i line
+  # Every key but the paging ones brings the view back to the live tail first.
+  # They all answer by saying something -- a status block, a restart, a log
+  # replay -- and an answer that lands in the history a reader has paged away
+  # from has not been given. See emit.
   case $k in
+    PGUP | PGDN | LINEUP | LINEDN | OLDEST | LIVE | u | d | k | j | g | G) ;;
+    *) follow_log ;;
+  esac
+  case $k in
+    # The log's own scrollback: see the comment on log_first. A page keeps two
+    # rows of what was on screen, which is what makes a long GHC error
+    # readable across the boundary rather than guessable.
+    PGUP | u) log_rows; scroll_by $((LOG_ROWS > 3 ? LOG_ROWS - 2 : 1)) ;;
+    PGDN | d) log_rows; scroll_by -$((LOG_ROWS > 3 ? LOG_ROWS - 2 : 1)) ;;
+    LINEUP | k) scroll_by 1 ;;
+    LINEDN | j) scroll_by -1 ;;
+    OLDEST | g) scroll_oldest ;;
+    LIVE | G) follow_log ;;
     a | f | t)
       i=$(idx_of "$k") || return 0
       if [ -n "${PGID[i]}" ]; then stop_svc "$i"; else start_svc "$i"; fi
@@ -1011,6 +1566,23 @@ handle_key() {
           [ -n "$i" ] && emit "$i" "$line"
         done < <(tail -n 40 "$LOG_DIR/$FILTER.log")
       fi
+      DIRTY=1
+      ;;
+    v)
+      case $LAYOUT in
+        split) LAYOUT=stacked ;;
+        *) LAYOUT=split ;;
+      esac
+      blog "layout $LAYOUT"
+      if [ "$TTY" = 1 ]; then
+        printf '\033[r\033[2J\033[H'
+        region
+        # The stacked layout's log is the terminal's scrollback, which has
+        # nothing in it after a spell in the column, so put the tail back:
+        # an empty screen reads as a stack that has stopped talking.
+        [ "$LAYOUT" = stacked ] && replay_ring $((SCR_LINES - HDR - 1))
+      fi
+      say "   ${BLUE}-${RESET} layout: $LAYOUT"
       DIRTY=1
       ;;
     s) status_block ;;
@@ -1145,7 +1717,7 @@ if [ "$TTY" != 1 ]; then
   note "not a terminal, so no keys: streaming everything until interrupted"
 fi
 
-draw_header
+draw_screen
 
 # Where the loop last was, for the log: four assignments an iteration, and the
 # only thing that says anything at all about an unwind that leaves no other
@@ -1198,13 +1770,16 @@ main_loop() {
     # sends 'q'. Clicking into this pane could quit the whole stack, which is
     # precisely what it was seen doing.
     #
-    # So: an escape starts a sequence, never a command, and a byte with more
-    # already waiting behind it is part of something rather than a keypress.
-    # Drain the burst and ignore it. Nothing a person types arrives that way.
+    # So: an escape is read as a whole sequence and only a sequence we name is
+    # acted on (read_esc, which swallows a mouse report rather than leaving its
+    # bytes to be read as commands), and a byte with more already waiting
+    # behind it is part of something rather than a keypress. Drain the burst
+    # and ignore it. Nothing a person types arrives that way.
     STAGE=keys
     if [ "$TTY" = 1 ] && IFS= read -rsn1 -t 0.05 key 2>/dev/null; then
       if [ "$key" = "$ESC" ]; then
-        key=
+        read_esc
+        key=$ESCKEY
       elif IFS= read -rsn1 -t 0.01 junk 2>/dev/null; then
         key=
       fi
@@ -1220,6 +1795,8 @@ main_loop() {
     now=$(date +%s)
     if [ "$now" != "$LAST_TICK" ]; then
       LAST_TICK=$now
+      TNOW=$now
+      CLOCK=$(date +%H:%M:%S)
       for ((i = 0; i < N; i++)); do
         [ "${RETRY_AT[i]}" = 0 ] && continue
         [ "$now" -ge "${RETRY_AT[i]}" ] || continue
@@ -1231,7 +1808,7 @@ main_loop() {
     fi
 
     STAGE=draw
-    [ "$DIRTY" = 1 ] && { draw_header; DIRTY=0; }
+    if [ "$DIRTY" = 1 ] && paint_due; then draw_screen; DIRTY=0; fi
   done
 }
 
