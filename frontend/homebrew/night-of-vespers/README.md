@@ -3,8 +3,9 @@
 Development version of Alex / Exhaled Innards’ campaign. Campaign progression,
 prologue, interludes, scenario introductions, rules and epilogue are implemented.
 Both the campaign and all eight scenarios remain `dev: true` while scenario
-boards, encounter cards and resolutions are developed. Five interlude reward
-cards are registered; all other card behavior remains deferred.
+boards, encounter cards and the remaining resolutions are developed. Five
+interlude reward cards are registered; all other card behavior remains
+deferred.
 
 ## Locations
 
@@ -105,7 +106,9 @@ IV is retained with its owner in campaign storage for Mother's Mercy setup.
 Scenario introductions remember selected leads and the Garden of Bones starting
 route for their future board setup. Their board-dependent instructions are shown
 as guide text; board creation, setup effects involving unimplemented encounter
-cards, scenario resolutions, and the remaining cards are still deferred. The
+cards and the remaining cards are still deferred. The End of Seasons has its
+three resolutions, including the shared Resolution 2 tail that both the escape
+and the no-resolution branch join; the other seven scenarios have none. The
 campaign remains development-only.
 
 See [JINX.md](JINX.md) for the shared keyword mechanics and source-wide audit.

@@ -5,7 +5,9 @@ import Arkham.Prelude
 import Data.Text qualified as T
 
 data NightOfVespersKey
-  = FinlayODoyleIsAssistingTheInvestigation
+  = YouWereShotAtTheHotelSeasons
+  | YouEscapedTheHotelSeasons
+  | FinlayODoyleIsAssistingTheInvestigation
   | GigiGiulianoIsAssistingTheInvestigation
   | KnowsTheNameOfTheRose
   | YouLearnedAboutTheTenebrarumMurders

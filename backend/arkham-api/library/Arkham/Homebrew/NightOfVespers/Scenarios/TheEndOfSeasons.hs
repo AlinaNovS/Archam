@@ -1,4 +1,4 @@
--- Chaos token effects and resolutions are not implemented yet.
+-- Chaos token effects are not implemented yet.
 module Arkham.Homebrew.NightOfVespers.Scenarios.TheEndOfSeasons (theEndOfSeasons) where
 
 import Arkham.Helpers.FlavorText
@@ -9,12 +9,17 @@ import Arkham.Homebrew.NightOfVespers.CardDefs.Enemies qualified as Enemies
 import Arkham.Homebrew.NightOfVespers.CardDefs.Locations qualified as Locations
 import Arkham.Homebrew.NightOfVespers.Helpers
 import Arkham.Homebrew.NightOfVespers.Jinx (runJinx)
+import Arkham.Homebrew.NightOfVespers.Key
 import Arkham.Homebrew.NightOfVespers.Sets qualified as Set
+import Arkham.Investigator.Types (Field (..))
 import Arkham.Matcher
 import Arkham.Message.Lifted.Choose
+import Arkham.Message.Lifted.Log
 import Arkham.Modifier (ModifierType (StartingClues))
+import Arkham.Projection
+import Arkham.Resolution
 import Arkham.Scenario.Import.Lifted
-import Arkham.Trait (Trait (Criminal, Detective, Police, Reporter))
+import Arkham.Trait (Trait (Criminal, Detective, Flaw, Injury, Police, Reporter))
 
 newtype TheEndOfSeasons = TheEndOfSeasons ScenarioAttrs
   deriving anyclass (IsScenario, HasModifiersFor)
@@ -97,4 +102,41 @@ instance RunMessage TheEndOfSeasons where
         startAt =<< place Locations.trattoriaDelParcheLaDolceVita
         setAsideEvery #location
         setAside [Enemies.declanODoyle]
+      ScenarioResolution r -> scope "resolutions" do
+        case r of
+          -- The guide gives one no-resolution branch, for the whole party being
+          -- defeated; it joins Resolution 1 at Resolution 2.
+          NoResolution -> do
+            resolution "noResolution"
+            eachInvestigator (`sufferPhysicalTrauma` 1)
+            record YouWereShotAtTheHotelSeasons
+            push R2
+          Resolution 1 -> do
+            resolution "resolution1"
+            record YouEscapedTheHotelSeasons
+            push R2
+          Resolution 2 -> do
+            resolutionWithXp "resolution2" $ allGainXp' attrs
+            -- Trauma is read off the investigator rather than matched: whoever
+            -- arrived here by way of the no-resolution branch is eliminated, and
+            -- an investigator matcher would quietly skip them.
+            eachInvestigator \iid -> do
+              hasPhysical <- fieldP InvestigatorPhysicalTrauma (> 0) iid
+              hasMental <- fieldP InvestigatorMentalTrauma (> 0) iid
+              when (hasPhysical || hasMental) do
+                chooseOneM iid do
+                  questionLabeledCard iid
+                  questionLabeled "healTrauma"
+                  -- The weakness is the price of healing, so it is paid inside the
+                  -- branch that heals rather than beside the question.
+                  when hasPhysical $ unscoped $ labeled "healPhysicalTrauma1" do
+                    push $ HealTrauma iid 1 0
+                    searchCollectionForRandomBasicWeakness iid attrs [Flaw, Injury]
+                  when hasMental $ unscoped $ labeled "healMentalTrauma1" do
+                    push $ HealTrauma iid 0 1
+                    searchCollectionForRandomBasicWeakness iid attrs [Flaw, Injury]
+                  unscoped $ labeled "doNotRemoveTrauma" nothing
+            endOfScenario
+          other -> error $ "Unknown resolution: " <> show other
+        pure s
       _ -> TheEndOfSeasons <$> liftRunMessage msg attrs
