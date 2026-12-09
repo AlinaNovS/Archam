@@ -90,6 +90,7 @@ import Arkham.Helpers.Playable (
   getPlayableDiscards,
  )
 import Arkham.Helpers.Ref (sourceToMaybeCard)
+import Arkham.Helpers.Scenario (getOriginalDeck)
 import Arkham.Helpers.SkillTest
 import Arkham.Helpers.Slot (
   canPutIntoSlot,
@@ -919,7 +920,13 @@ runInvestigatorMessage msg a@InvestigatorAttrs {..} = runQueueT $ case msg of
             )
             deck''
 
-    let bonded = nub $ concatMap (cdBondedWith . toCardDef) (unDeck investigatorDeck)
+    -- A bonded card comes from the deck you built, not from whatever is left in the deck
+    -- when setup runs: PreScenarioSetup is ahead of SetupInvestigators, so a scenario that
+    -- pulls the bond's parent out of the deck first (Read or Die sets Daisy's Tomes aside)
+    -- used to lose the bonded card entirely (#6184).
+    originalDeck <- unDeck <$> getOriginalDeck iid
+    let bonded =
+          nub $ concatMap (cdBondedWith . toCardDef) (unDeck investigatorDeck <> originalDeck)
 
     bondedCards <- concatForM bonded $ \(n, cCode) -> do
       -- A bonded card can be an investigator card (Your Other Half), which is in
