@@ -539,11 +539,13 @@ const skipAllWindow = ref<string | null>(null)
  * Space advances apply-results and lone forced prompts too, so one held key --
  * there is no auto-repeat on a keydown listener to stop it -- or a habitual
  * extra tap answered the reaction window queued behind them before it had
- * rendered, and the player's own reaction vanished unseen (#6073). Only the
- * Skip Triggers path is gated: the other Space fallbacks resolve forced prompts
- * with no alternative, and holding them off would make advancing sticky. */
+ * rendered, and the player's own reaction vanished unseen (#6073). Gates the
+ * Skip Triggers path and the lone-choice fallbacks, which are not always the
+ * forced prompts they were taken for -- a single-option WindowChooseOne is
+ * declinable. The other fallbacks match a named button, so they cannot take a
+ * choice the question does not offer. */
 const questionArrivedAt = ref(0)
-const SKIP_TRIGGERS_DWELL_MS = 250
+const QUESTION_DWELL_MS = 250
 const { t, te } = useI18n()
 const phaseNotification = ref<Phase | null>(null)
 const phaseNotificationQueue = ref<Phase[]>([])
@@ -1707,7 +1709,11 @@ function cancelSkipObjective() {
 
 /* Send this skip, or park it behind the confirmation first. */
 function sendSkipOrConfirm(entry: SkipTriggerEntry, viaSkipAll: boolean) {
-  const send = () => sendSkipFor(entry.playerId, entry.choiceIdx)
+  /* Stamped with the question the index was chosen against, not with whatever
+   * is current when the confirmation resolves -- another seat can advance the
+   * game while the dialog sits open. */
+  const atVersion = game.value?.scenarioSteps
+  const send = () => sendSkipFor(entry.playerId, entry.choiceIdx, atVersion)
   if (!entry.objective || (viaSkipAll && skipAllObjectiveConfirmed.value)) {
     send()
     return
@@ -1765,10 +1771,10 @@ function continueSkipAll() {
   sendSkipOrConfirm(next, true)
 }
 
-function sendSkipFor(targetPlayerId: string, choiceIdx: number) {
+function sendSkipFor(targetPlayerId: string, choiceIdx: number, atVersion?: number) {
   if (!game.value || props.spectate) return
   oldQuestion.value = game.value.question
-  const questionVersion = game.value.scenarioSteps
+  const questionVersion = atVersion ?? game.value.scenarioSteps
   setGameQuestion({})
   sendAnswer(
     JSON.stringify({
@@ -2551,7 +2557,7 @@ const handleKeyPress = (event: KeyboardEvent) => {
       (c) => c.tag === Message.MessageType.SKIP_TRIGGERS_BUTTON,
     )
     if (skipTriggers !== -1) {
-      if (performance.now() - questionArrivedAt.value < SKIP_TRIGGERS_DWELL_MS) return
+      if (performance.now() - questionArrivedAt.value < QUESTION_DWELL_MS) return
       choose(skipTriggers)
       return
     }
@@ -2572,13 +2578,11 @@ const handleKeyPress = (event: KeyboardEvent) => {
       )
       .filter((i) => i !== -1)
 
-    if (validIndices.length === 1) {
-      choose(validIndices[0])
-      return
-    }
-
-    if (choices.value.length === 1) {
-      choose(0)
+    const loneChoice =
+      validIndices.length === 1 ? validIndices[0] : choices.value.length === 1 ? 0 : -1
+    if (loneChoice !== -1) {
+      if (performance.now() - questionArrivedAt.value < QUESTION_DWELL_MS) return
+      choose(loneChoice)
       return
     }
     return
@@ -2981,16 +2985,18 @@ async function choose(idx: number) {
   if (skipWouldDiscardObjective(idx)) {
     // The deferred half is sendChoice, not choose: coming back through the
     // guard would find the same objective still on offer and re-ask forever.
-    pendingSkipConfirm.value = () => sendChoice(idx)
+    // Version stamped now, for the question `idx` indexes into.
+    const atVersion = game.value?.scenarioSteps
+    pendingSkipConfirm.value = () => sendChoice(idx, atVersion)
     return
   }
   sendChoice(idx)
 }
 
-function sendChoice(idx: number) {
+function sendChoice(idx: number, atVersion?: number) {
   if (idx !== -1 && game.value && !props.spectate) {
     oldQuestion.value = game.value.question
-    const questionVersion = game.value.scenarioSteps
+    const questionVersion = atVersion ?? game.value.scenarioSteps
     if (!shouldPreserveFocusedChaosWindow() && !shouldPreserveFocusedCardChoice()) {
       // A story screen is the whole page. Blanking its question empties the view
       // for the round-trip and the next passage pops in from nothing, so hold the
@@ -4041,7 +4047,7 @@ onUnmounted(() => {
       v-if="pendingSkipConfirm"
       :prompt="$t('investigator.skipObjectiveConfirm')"
       confirm-on-space
-      :confirm-dwell-ms="SKIP_TRIGGERS_DWELL_MS"
+      :confirm-dwell-ms="QUESTION_DWELL_MS"
       :yes="confirmSkipObjective"
       :no="cancelSkipObjective"
     />

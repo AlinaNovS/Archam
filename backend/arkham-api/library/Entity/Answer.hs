@@ -496,6 +496,16 @@ registerDeckOwnerCustomCards userId = do
 
 handleAnswer :: Game -> PlayerId -> Answer -> DB Reply
 handleAnswer game playerId = \case
+  {- The staleness check below is @Just v | v /= gameScenarioSteps@, so an
+  ABSENT version skips it rather than failing it -- the one guard against a
+  choice landing on the question that replaced it, fails open. Every web client
+  sender stamps it. Only this entry point is strict (it is reached only from
+  'updateGame'); 'handleAnswerPure' stays permissive for the replay CLI and the
+  specs, which build answers with no version. -}
+  Answer r | isNothing (qrQuestionVersion r) -> noVersion "Answer"
+  OrderedAnswer r | isNothing (orQuestionVersion r) -> noVersion "OrderedAnswer"
+  PaymentAmountsAnswer r | isNothing (parQuestionVersion r) -> noVersion "PaymentAmountsAnswer"
+  AmountsAnswer r | isNothing (arQuestionVersion r) -> noVersion "AmountsAnswer"
   DeckAnswer deckId _ mOverlay -> do
     deck <- get404 deckId
     -- The deck may be laid over with cards only its owner has, so their library
@@ -575,6 +585,9 @@ handleAnswer game playerId = \case
                 handled [JoinCampaign (PlayerId $ coerce pid)]
               else unhandled "A new player joins this game with its invite link"
   other -> liftIO $ handleAnswerPure game playerId other
+ where
+  noVersion :: Text -> DB Reply
+  noVersion name = unhandled $ name <> " carried no question version"
 
 -- | Whether two seats in a game belong to the same user.
 sameUser :: PlayerId -> PlayerId -> DB Bool
