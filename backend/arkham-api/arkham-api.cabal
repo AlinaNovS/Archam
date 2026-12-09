@@ -10165,6 +10165,7 @@ test-suite spec
       Arkham.Skill.Cards.OverpowerSpec
       Arkham.Skill.Cards.PerceptionSpec
       Arkham.Skill.Cards.SurvivalInstinctSpec
+      Arkham.Skill.Cards.TrueUnderstandingSpec
       Arkham.Skill.Cards.UnexpectedCourageSpec
       Arkham.Skill.Cards.Unrelenting1Spec
       Arkham.Skill.Cards.ViciousBlowSpec

@@ -325,15 +325,20 @@ investigate sid iid (toSource -> source) (toTarget -> target) sType n =
       { skillTestAction = Just #investigate
       }
 
--- NOTE: 100 and 102 are the range for the basic abilities
+{- | Whether the test comes from an ability printed on a scenario card. The basic
+actions are modeled as abilities hosted by the card they act on, but the rules
+grant them, not the card, so none of fight, evade, engage, investigate or move
+counts -- 'isBasicAbilitySource' is what draws that line.
+-}
 getIsScenarioAbility :: HasGame m => m Bool
 getIsScenarioAbility = do
   source <- fromJustNote "damage outside skill test" <$> getSkillTestSource
   go source
  where
-  go = \case
-    AbilitySource s n | n < 100 || n > 102 -> go s
-    UseAbilitySource _ s n | n < 100 || n > 102 -> go s
+  go s | isBasicAbilitySource s = pure False
+  go s = case s of
+    AbilitySource inner _ -> go inner
+    UseAbilitySource _ inner _ -> go inner
     ProxySource inner1 inner2 -> orM [go inner1, go inner2]
     IndexedSource _ inner -> go inner
     EnemySource _ -> pure True
