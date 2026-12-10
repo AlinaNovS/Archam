@@ -15,34 +15,22 @@ newtype IntoTheFire = IntoTheFire ActAttrs
   deriving anyclass (IsAct, HasModifiersFor)
   deriving newtype (Show, Eq, ToJSON, FromJSON, Entity)
 
--- The clue requirement is declared so the card prints it, but the advance is not
--- the engine's own free objective (ability 999, available during any
--- investigator's turn): this act only lets the clues be spent once every
--- undefeated investigator stands at one of the three escape routes.
 intoTheFire :: ActCard IntoTheFire
-intoTheFire =
-  act (3, A) IntoTheFire Cards.intoTheFire (Just $ GroupClueCost (PerPlayer 2) Anywhere)
+intoTheFire = act (3, A) IntoTheFire Cards.intoTheFire (groupClueCost $ PerPlayer 2)
 
 escapeRouteLocations :: LocationMatcher
 escapeRouteLocations =
   mapOneOf locationIs [Locations.conservatory, Locations.hedgeMaze, Locations.hotelRooftop]
 
--- The side guard and the removal's window both matter: a bare list drops the
--- attrs' guard along with ability 999, and the removal takes the after-enter
--- window, which resolves before the after-move window the locations add on.
 instance HasAbilities IntoTheFire where
-  getAbilities (IntoTheFire a) =
-    guard (onSide A a)
-      *> [ mkAbility a 1 $ forced $ Enters #after You Anywhere
-         , scenarioI18n "theEndOfSeasons" $ jinxAbilityI "intoTheFire.jinx" a 2
-         , restricted
-             a
-             3
-             (DuringTurn Anyone <> EachUndefeatedInvestigator (at_ escapeRouteLocations))
-             $ Objective
-             $ FastAbility
-             $ GroupClueCost (PerPlayer 2) Anywhere
-         ]
+  getAbilities = actAbilities \a ->
+    [ restricted a 1 (exists UnrevealedLocation) $ forced $ Enters #after You Anywhere
+    , scenarioI18n "theEndOfSeasons" $ jinxAbilityI "intoTheFire.jinx" a 2
+    , restricted a 3 (DuringTurn Anyone <> EachUndefeatedInvestigator (at_ escapeRouteLocations))
+        $ Objective
+        $ freeTrigger
+        $ GroupClueCost (PerPlayer 2) Anywhere
+    ]
 
 instance RunMessage IntoTheFire where
   runMessage msg a@(IntoTheFire attrs) = runQueueT $ case msg of
@@ -66,8 +54,7 @@ instance RunMessage IntoTheFire where
       chooseOrRunOneM lead $ targets occupied \lid -> do
         conservatory <- lid <=~> locationIs Locations.conservatory
         hedgeMaze <- lid <=~> locationIs Locations.hedgeMaze
-        addChaosTokenForGame
-          $ if conservatory then Tablet else if hedgeMaze then Cultist else ElderThing
+        addChaosTokenForGame $ if conservatory then Tablet else if hedgeMaze then Cultist else ElderThing
       push R1
       pure a
     _ -> IntoTheFire <$> liftRunMessage msg attrs
