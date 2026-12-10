@@ -78,3 +78,9 @@ instance HasField "then" (HandDiscard msg) (Maybe msg) where
 instance HasField "destination" (HandDiscard msg) DiscardDestination where
   getField = discardDestination
   {-# INLINE getField #-}
+
+namesSpecificCards :: CardMatcher -> Bool
+namesSpecificCards = \case
+  CardWithId _ -> True
+  CardWithOneOf ms -> notNull ms && all namesSpecificCards ms
+  _ -> False

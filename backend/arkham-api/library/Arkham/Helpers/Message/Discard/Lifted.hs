@@ -41,12 +41,23 @@ discardCard
   -> m ()
 discardCard iid source card = push . toMessage $ Msg.discardCard iid source card
 
+discardCardsEdit
+  :: (Sourceable source, IsCard card, ReverseQueue m)
+  => InvestigatorId
+  -> source
+  -> [card]
+  -> (HandDiscard Message -> HandDiscard Message)
+  -> m ()
+discardCardsEdit iid source cards f =
+  when (notNull cards) $ push . toMessage . f $ Msg.discardCards iid source cards
+
 randomDiscard
   :: (Sourceable source, ReverseQueue m) => InvestigatorId -> source -> m ()
 randomDiscard iid source = push . toMessage $ Msg.randomDiscard iid source
 
 randomDiscardEdit
-  :: (Sourceable source, ReverseQueue m) => InvestigatorId -> source -> (HandDiscard Message -> HandDiscard Message) -> m ()
+  :: (Sourceable source, ReverseQueue m)
+  => InvestigatorId -> source -> (HandDiscard Message -> HandDiscard Message) -> m ()
 randomDiscardEdit iid source f = push . toMessage . f $ Msg.randomDiscard iid source
 
 randomDiscardN

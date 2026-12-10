@@ -1,9 +1,10 @@
 module Arkham.Enemy.Cards.TheCircleUndone.TheSecretName.BrownJenkin (brownJenkin) where
 
 import Arkham.Ability
-import Arkham.Card
 import Arkham.Enemy.CardDefs.TheCircleUndone.TheSecretName qualified as Cards
 import Arkham.Enemy.Import.Lifted
+import Arkham.Helpers.Message qualified as Msg
+import Arkham.Helpers.Message.Discard.Lifted (discardCardsEdit, discardThen)
 import Arkham.Helpers.Modifiers
 import Arkham.Matcher
 import Arkham.Trait (Trait (Creature))
@@ -29,20 +30,13 @@ instance HasAbilities BrownJenkin where
 instance RunMessage BrownJenkin where
   runMessage msg e@(BrownJenkin attrs) = runQueueT $ case msg of
     UseThisAbility _ (isSource attrs -> True) 1 -> do
-      investigators <- select $ investigator_ $ at_ (locationWithEnemy attrs)
-      for_ investigators \iid -> do
-        -- Brown Jenkin discards the investigator's entire hand, including
-        -- non-hidden weaknesses. Hidden cards remain in hand. We discard the
-        -- cards directly rather than via DiscardHand, because DiscardHand
-        -- (like any player-facing discard) skips weaknesses.
+      selectEach (investigator_ $ at_ (locationWithEnemy attrs)) \iid -> do
         cards <-
           select
             $ inHandOf NotForPlay iid
             <> not_ HiddenInHandCard
             <> CardWithoutModifier CannotLeaveYourHand
-        when (notNull cards) do
-          batched \_ -> do
-            for_ cards \card -> push $ DiscardCard iid (toSource attrs) (toCardId card)
-            drawCards iid (attrs.ability 1) (length cards)
+        mDraw <- Msg.drawCardsIfCan iid (attrs.ability 1) (length cards)
+        discardCardsEdit iid (attrs.ability 1) cards \d -> d {discardThen = mDraw}
       pure e
     _ -> BrownJenkin <$> liftRunMessage msg attrs

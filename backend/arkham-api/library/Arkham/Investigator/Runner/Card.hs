@@ -270,16 +270,14 @@ handleDoDiscardFromHand a@InvestigatorAttrs {..} handDiscard = do
     [] | handDiscard.strategy /= DiscardRandom -> pure ()
     cs -> case handDiscard.strategy of
       DiscardChoose -> do
-        case handDiscard.filter of
-          CardWithId _ -> do
-            -- An explicit by-id discard names one specific card, so it must
-            -- bypass the voluntary-weakness restriction baked into
-            -- discardableCards (which otherwise hides weaknesses when the hand
-            -- also holds non-weakness cards).
+        if namesSpecificCards handDiscard.filter
+          then do
+            -- Not the player's choice, so the weakness restriction in
+            -- discardableCards does not apply.
             let cs' = filterCards handDiscard.filter investigatorHand
             pushAll [mkMsg c | c <- cs']
             pushDiscardedCards cs'
-          _ -> do
+          else do
             let cs' = filterCards handDiscard.filter cs
             let n = min handDiscard.amount (length cs')
             pushWhen (n > 0)

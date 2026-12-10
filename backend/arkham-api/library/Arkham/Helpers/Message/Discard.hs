@@ -46,6 +46,19 @@ discardCard
 discardCard iid source (toCardId -> cardId) =
   (chooseAndDiscardCard iid source) {discardFilter = CardWithId cardId}
 
+-- | One message, so one @WouldDiscardFromHand@ window for the whole discard.
+discardCards
+  :: (Sourceable source, IsCard card)
+  => InvestigatorId
+  -> source
+  -> [card]
+  -> HandDiscard Message
+discardCards iid source cards =
+  (chooseAndDiscardCard iid source)
+    { discardFilter = CardWithOneOf [CardWithId (toCardId c) | c <- cards]
+    , discardAmount = length cards
+    }
+
 randomDiscard
   :: Sourceable source => InvestigatorId -> source -> HandDiscard Message
 randomDiscard iid source = randomDiscardMatching iid source AnyCard
