@@ -207,6 +207,9 @@ drawFromSummitBottom n = do
   setScenarioDeck SummitDeck remaining
   pure (reverse bottom)
 
+revealedSummitCards :: [Card] -> [Card]
+revealedSummitCards = map showRevealed
+
 {- | "Each location is connected to each location (and open sky) adjacent to it",
 from the front of both agendas. Grid adjacency is not connection on its own, so
 the agenda has to declare it.
@@ -524,7 +527,7 @@ chooseSummitTopOrder cards = when (notNull cards) do
       $ putCardOnTopOfDeck lead (Deck.ScenarioDeckByKey SummitDeck)
   let promptLabel = scenarioI18n $ "$" <> labelKey "searchTheSpires.chooseOrder"
       autoLabel = scenarioI18n $ "$" <> labelKey "searchTheSpires.restOnTop"
-  focusCards cards
+  focusCards (revealedSummitCards cards)
     $ push
     $ Msg.chooseOrRunOneAtATimeWithAutoLabel promptLabel autoLabel player choices
 
@@ -535,7 +538,7 @@ searchTheSpires source iid x = when (x > 0) do
   -- An open sky card revealed from the deck is a location card too, but there is
   -- nothing to "put into play" about swapping one patch of sky for another.
   let placeable = filter (not . (`cardMatch` cardIs Locations.openSky)) revealed
-  focusCards revealed $ scenarioI18n do
+  focusCards (revealedSummitCards revealed) $ scenarioI18n do
     chooseOrRunOneM iid do
       questionLabeled "searchTheSpires.chooseLocation"
       when (notNull openSkies) $ targets placeable \card -> do
@@ -598,7 +601,7 @@ any order." Asked one card at a time; each answer settles that card's pile, and
 the order within a pile follows the order they are resolved in.
 -}
 placeOnSummitTopOrBottom :: ReverseQueue m => InvestigatorId -> [Card] -> m ()
-placeOnSummitTopOrBottom iid cards = focusCards cards $ chooseSummitPlacement iid cards
+placeOnSummitTopOrBottom iid cards = focusCards (revealedSummitCards cards) $ chooseSummitPlacement iid cards
 
 chooseSummitPlacement :: ReverseQueue m => InvestigatorId -> [Card] -> m ()
 chooseSummitPlacement _ [] = pure ()

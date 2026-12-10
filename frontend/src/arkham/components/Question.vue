@@ -1094,7 +1094,6 @@ const useCardPicker = computed(() => cardLabels.value.every(({ choice }) => !cho
                       :card="card"
                       :game="game"
                       :playerId="playerId"
-                      :revealed="isSummitDeckView"
                       @choose="$emit('choose', $event)"
                     />
                   </div>
