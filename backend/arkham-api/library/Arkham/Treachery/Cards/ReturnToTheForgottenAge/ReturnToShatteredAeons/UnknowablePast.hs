@@ -29,6 +29,7 @@ instance RunMessage UnknowablePast where
             shuffleIntoDeck ExplorationDeck attrs
       pure t
     RequestedChaosTokens (isSource attrs -> True) (Just iid) (map (.face) -> tokens) -> do
+      continue_ iid
       let n = count (`elem` [Skull, Cultist, Tablet, ElderThing, AutoFail]) tokens
       when (n > 0) $ assignDamageAndHorror iid attrs n n
       pure t

@@ -1,6 +1,7 @@
 module Arkham.Treachery.Cards.FinalRhapsodyAdvanced (finalRhapsodyAdvanced) where
 
 import Arkham.ChaosToken
+import Arkham.Helpers.ChaosToken (getModifiedChaosTokenFace)
 import Arkham.I18n
 import Arkham.Message.Lifted.Choose
 import Arkham.Treachery.CardDefs.Standalone qualified as Cards
@@ -19,14 +20,16 @@ instance RunMessage FinalRhapsodyAdvanced where
       requestChaosTokens iid attrs 5
       pure t
     RequestedChaosTokens (isSource attrs -> True) (Just iid) tokens -> do
-      let damageCount = count (`notElem` [#eldersign, #bless]) $ filter isSymbolChaosToken $ map (.face) tokens
-      when (damageCount > 0) do
-        chooseOneM iid do
-          ( withI18n
-              $ withVars ["damage" .= damageCount, "horror" .= damageCount]
-              $ labeled "takeDamageAndHorror"
-            )
+      let counts f = isSymbolChaosToken f && f `notElem` [#eldersign, #bless]
+      damageCount <- count (any counts) <$> traverse getModifiedChaosTokenFace tokens
+      if damageCount > 0
+        then
+          chooseOneM iid
+            $ withI18n
+            $ withVars ["damage" .= damageCount, "horror" .= damageCount]
+            $ labeled "takeDamageAndHorror"
             $ assignDamageAndHorror iid attrs damageCount damageCount
+        else continue_ iid
       resetChaosTokens attrs
       pure t
     _ -> FinalRhapsodyAdvanced <$> liftRunMessage msg attrs

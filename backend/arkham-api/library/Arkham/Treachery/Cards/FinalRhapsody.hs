@@ -1,6 +1,6 @@
 module Arkham.Treachery.Cards.FinalRhapsody (finalRhapsody) where
 
-import Arkham.ChaosToken
+import Arkham.Helpers.ChaosToken (getModifiedChaosTokenFace)
 import Arkham.I18n
 import Arkham.Message.Lifted.Choose
 import Arkham.Treachery.CardDefs.TheDunwichLegacy qualified as Cards
@@ -19,14 +19,16 @@ instance RunMessage FinalRhapsody where
       requestChaosTokens iid attrs 5
       pure t
     RequestedChaosTokens (isSource attrs -> True) (Just iid) tokens -> do
-      let damageCount = count ((`elem` [Skull, AutoFail]) . chaosTokenFace) tokens
-      when (damageCount > 0) do
-        chooseOneM iid do
-          ( withI18n
-              $ withVars ["damage" .= damageCount, "horror" .= damageCount]
-              $ labeled "takeDamageAndHorror"
-            )
+      damageCount <-
+        count (any (`elem` [#skull, #autofail])) <$> traverse getModifiedChaosTokenFace tokens
+      if damageCount > 0
+        then
+          chooseOneM iid
+            $ withI18n
+            $ withVars ["damage" .= damageCount, "horror" .= damageCount]
+            $ labeled "takeDamageAndHorror"
             $ assignDamageAndHorror iid attrs damageCount damageCount
+        else continue_ iid
       resetChaosTokens attrs
       pure t
     _ -> FinalRhapsody <$> liftRunMessage msg attrs
