@@ -38,7 +38,6 @@ import Arkham.Scenario.Import.Lifted
 import Arkham.Scenario.Types (Field (ScenarioCardsUnderScenarioReference))
 import Arkham.ScenarioLogKey
 import Arkham.Scenarios.ChildrenOfBlood.BloodMoney.Helpers
-import Arkham.SkillTest.Base
 import Arkham.Token
 import Arkham.Trait (Trait (Monster))
 import Arkham.Trait qualified as Trait
@@ -174,14 +173,13 @@ instance RunMessage BloodMoney where
         -- IndexedSource marks this as the codex test, so the horror below is not
         -- also added when Priscilla is fought or evaded the ordinary way.
         chooseOrRunOneM iid $ targets investigators \iid' ->
-          chooseBeginSkillTestEdit
+          chooseParley
             sid
             iid'
             (IndexedSource priscillaCodex source)
             priscilla
             [#willpower, #intellect]
             (Fixed 3)
-            (\st -> st {skillTestAction = Just #parley})
       pure s
     -- SkillTestInitiatorTarget only: PassedSkillTest is also pushed once per
     -- skill-test subscriber (committed cards, tokens), which would stack horror.

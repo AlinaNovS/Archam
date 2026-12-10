@@ -5,7 +5,6 @@ import Arkham.Asset.Cards qualified as Cards
 import Arkham.Asset.Import.Lifted
 import Arkham.Helpers.GameValue
 import Arkham.Message.Lifted.Choose
-import Arkham.SkillTest.Base
 
 newtype UniversityChemist = UniversityChemist AssetAttrs
   deriving anyclass (IsAsset, HasModifiersFor)
@@ -16,13 +15,13 @@ universityChemist = ally UniversityChemist Cards.universityChemist (3, 1)
 
 instance HasAbilities UniversityChemist where
   getAbilities (UniversityChemist a) =
-    [ restricted a 1 (Uncontrolled <> OnSameLocation) parleyAction_ ]
+    [restricted a 1 (Uncontrolled <> OnSameLocation) parleyAction_]
 
 instance RunMessage UniversityChemist where
   runMessage msg a@(UniversityChemist attrs) = runQueueT $ case msg of
     UseThisAbility iid (isSource attrs -> True) 1 -> do
       sid <- getRandom
-      chooseBeginSkillTestEdit sid iid (attrs.ability 1) attrs [#willpower, #intellect] (Fixed 3) \st -> st {skillTestAction = Just #parley}
+      chooseParley sid iid (attrs.ability 1) attrs [#willpower, #intellect] (Fixed 3)
       pure a
     PassedThisSkillTest iid (isAbilitySource attrs 1 -> True) -> do
       placeTokens (attrs.ability 1) attrs #resource 1

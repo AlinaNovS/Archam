@@ -4,6 +4,7 @@ import Arkham.Ability
 import Arkham.Enemy.CardDefs.ChildrenOfBlood.NewHorizons qualified as Cards
 import Arkham.Enemy.Import.Lifted
 import Arkham.Helpers.Modifiers (ModifierType (..), modifySelect)
+import Arkham.Helpers.SkillTest.Lifted (parley)
 import Arkham.Matcher
 
 newtype FactoryWorker = FactoryWorker EnemyAttrs
@@ -24,7 +25,7 @@ instance RunMessage FactoryWorker where
   runMessage msg e@(FactoryWorker attrs) = runQueueT $ case msg of
     UseThisAbility iid (isSource attrs -> True) 1 -> do
       sid <- getRandom
-      beginSkillTest sid iid (attrs.ability 1) attrs #intellect (Fixed 2)
+      parley sid iid (attrs.ability 1) attrs #intellect (Fixed 2)
       pure e
     PassedThisSkillTest iid (isAbilitySource attrs 1 -> True) -> do
       toDiscardBy iid (attrs.ability 1) attrs

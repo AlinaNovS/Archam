@@ -8,7 +8,6 @@ import Arkham.I18n
 import Arkham.Matcher hiding (InvestigatorEliminated)
 import Arkham.Message.Lifted.Choose
 import Arkham.Scenarios.FortuneAndFolly.Helpers
-import Arkham.SkillTest.Base
 import Arkham.Trait (Trait (Casino))
 
 newtype TheFaceUnpracticed = TheFaceUnpracticed AssetAttrs
@@ -28,7 +27,7 @@ instance RunMessage TheFaceUnpracticed where
       enemies <- select $ EnemyAt (locationWithInvestigator iid) <> EnemyWithTrait Casino
       sid <- getRandom
       chooseTargetM iid enemies \enemy -> do
-        chooseBeginSkillTestEdit sid iid (attrs.ability 1) enemy [#willpower, #intellect] (Fixed 3) \st -> st {skillTestAction = Just #parley}
+        chooseParley sid iid (attrs.ability 1) enemy [#willpower, #intellect] (Fixed 3)
       pure a
     PassedThisSkillTest iid (isAbilitySource attrs 1 -> True) -> do
       investigators <- getInvestigators >>= filterM \iid' -> (> 0) <$> getAlarmLevel iid'

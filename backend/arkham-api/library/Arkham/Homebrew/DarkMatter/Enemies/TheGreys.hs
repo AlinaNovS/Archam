@@ -4,11 +4,10 @@ import Arkham.Ability
 import Arkham.Card
 import Arkham.Enemy.Import.Lifted
 import Arkham.Helpers.Modifiers (ModifierType (..))
-import Arkham.Helpers.SkillTest.Lifted (combinationSkillTestEdit)
+import Arkham.Helpers.SkillTest.Lifted (combinationParley)
 import Arkham.Homebrew.DarkMatter.CardDefs.Enemies qualified as Cards
 import Arkham.Matcher
 import Arkham.Message (ReplaceStrategy (..))
-import Arkham.SkillTest.Base (setIsParley)
 import Arkham.Window qualified as Window
 
 newtype TheGreys = TheGreys EnemyAttrs
@@ -40,14 +39,13 @@ instance RunMessage TheGreys where
     UseThisAbility iid (isSource attrs -> True) 1 -> do
       sid <- getRandom
       skillTestModifier sid (attrs.ability 1) sid RevealAnotherChaosToken
-      combinationSkillTestEdit
+      combinationParley
         sid
         iid
         (attrs.ability 1)
         attrs
         [#willpower, #intellect]
         (Fixed 3)
-        setIsParley
       pure e
     PassedThisSkillTest _ (isAbilitySource attrs 1 -> True) -> do
       act <- selectJust AnyAct

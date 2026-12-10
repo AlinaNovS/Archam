@@ -2,6 +2,7 @@ module Arkham.Location.Cards.TheInnsmouthConspiracy.InTooDeep.FirstNationalGroce
 
 import Arkham.Ability
 import Arkham.Helpers.Investigator (getSkillValue)
+import Arkham.Helpers.SkillTest.Lifted (parley)
 import Arkham.Id
 import Arkham.Location.CardDefs.TheInnsmouthConspiracy.InTooDeep qualified as Cards
 import Arkham.Location.Import.Lifted
@@ -48,7 +49,7 @@ instance RunMessage FirstNationalGrocery where
       sid <- getRandom
       chooseOrRunOneM iid do
         for_ choices \skill ->
-          skillLabeled skill $ beginSkillTest sid iid (attrs.ability 2) iid skill (Fixed 2)
+          skillLabeled skill $ parley sid iid (attrs.ability 2) iid skill (Fixed 2)
       pure l
     PassedThisSkillTest iid (isAbilitySource attrs 2 -> True) -> do
       removeBarrierBetweenConnected iid attrs.id

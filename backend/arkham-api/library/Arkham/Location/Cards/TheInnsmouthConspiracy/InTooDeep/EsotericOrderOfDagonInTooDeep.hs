@@ -6,6 +6,7 @@ where
 
 import Arkham.Ability
 import Arkham.Campaigns.TheInnsmouthConspiracy.Helpers
+import Arkham.Helpers.SkillTest.Lifted (parley)
 import Arkham.Location.CardDefs.TheInnsmouthConspiracy.InTooDeep qualified as Cards
 import Arkham.Location.Helpers
 import Arkham.Location.Import.Lifted
@@ -40,7 +41,7 @@ instance RunMessage EsotericOrderOfDagonInTooDeep where
       pure l
     UseThisAbility iid (isSource attrs -> True) 2 -> do
       sid <- getRandom
-      beginSkillTest sid iid (attrs.ability 2) iid #intellect (Fixed 3)
+      parley sid iid (attrs.ability 2) iid #intellect (Fixed 3)
       pure l
     PassedThisSkillTest iid (isAbilitySource attrs 2 -> True) -> do
       removeBarrierBetweenConnected iid attrs.id

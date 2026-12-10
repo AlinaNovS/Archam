@@ -5,6 +5,7 @@ import Arkham.Campaigns.BrethrenOfAsh.Helpers
 import Arkham.Enemy.CardDefs.BrethrenOfAsh.SmokeAndMirrors qualified as Cards
 import Arkham.Enemy.Import.Lifted
 import Arkham.Helpers.Location
+import Arkham.Helpers.SkillTest.Lifted (parley)
 import Arkham.Location.Types (Field (..))
 
 newtype AbigailForemanWaryLibrarian = AbigailForemanWaryLibrarian EnemyAttrs
@@ -23,7 +24,7 @@ instance RunMessage AbigailForemanWaryLibrarian where
   runMessage msg e@(AbigailForemanWaryLibrarian attrs) = runQueueT $ case msg of
     UseThisAbility iid (isSource attrs -> True) 1 -> do
       sid <- getRandom
-      beginSkillTest sid iid (attrs.ability 1) attrs #intellect
+      parley sid iid (attrs.ability 1) attrs #intellect
         $ EnemyLocationFieldCalculation attrs.id LocationClues
       pure e
     PassedThisSkillTest iid (isAbilitySource attrs 1 -> True) -> do

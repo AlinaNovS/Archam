@@ -4,6 +4,7 @@ import Arkham.Ability
 import Arkham.Campaigns.GuardiansOfTheAbyss.Helpers (campaignI18n)
 import Arkham.Enemy.CardDefs.GuardiansOfTheAbyss.BrotherhoodOfTheBeast qualified as Cards
 import Arkham.Enemy.Import.Lifted
+import Arkham.Helpers.SkillTest.Lifted (parley)
 import Arkham.Investigator.Types (Field (..))
 import Arkham.Projection
 
@@ -30,7 +31,7 @@ instance RunMessage Farid where
     ResolveAmounts iid (getChoiceAmount "$resources" -> n) (isTarget attrs -> True) -> do
       sid <- getRandom
       when (n > 0) $ push $ SpendResources iid n
-      beginSkillTest sid iid (attrs.ability 1) attrs #intellect (Fixed $ max 0 (7 - n))
+      parley sid iid (attrs.ability 1) attrs #intellect (Fixed $ max 0 (7 - n))
       pure e
     PassedThisSkillTest iid (isAbilitySource attrs 1 -> True) -> do
       addToVictory iid attrs

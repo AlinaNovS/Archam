@@ -5,6 +5,7 @@ import Arkham.Campaigns.BrethrenOfAsh.Helpers
 import Arkham.Enemy.CardDefs.BrethrenOfAsh.SmokeAndMirrors qualified as Cards
 import Arkham.Enemy.Import.Lifted
 import Arkham.Enemy.Types (Field (EnemyDamage))
+import Arkham.Helpers.SkillTest.Lifted (parley)
 
 newtype SgtEarlMonroeDirtyCop = SgtEarlMonroeDirtyCop EnemyAttrs
   deriving anyclass (IsEnemy, HasModifiersFor)
@@ -21,7 +22,7 @@ instance RunMessage SgtEarlMonroeDirtyCop where
   runMessage msg e@(SgtEarlMonroeDirtyCop attrs) = runQueueT $ case msg of
     UseThisAbility iid (isSource attrs -> True) 1 -> do
       sid <- getRandom
-      beginSkillTest sid iid (attrs.ability 1) attrs #combat
+      parley sid iid (attrs.ability 1) attrs #combat
         $ SubtractCalculation (Fixed 4) (EnemyFieldCalculation attrs.id EnemyDamage)
       pure e
     PassedThisSkillTest iid (isAbilitySource attrs 1 -> True) -> do

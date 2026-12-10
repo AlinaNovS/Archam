@@ -33,7 +33,7 @@ instance RunMessage ChristineDaae where
   runMessage msg a@(ChristineDaae attrs) = runQueueT $ case msg of
     UseThisAbility iid p@(isProxySource attrs -> True) 1 -> do
       sid <- getRandom
-      chooseBeginSkillTest sid iid (AbilitySource p 1) iid [#willpower, #intellect] (Fixed 4)
+      chooseParley sid iid (AbilitySource p 1) iid [#willpower, #intellect] (Fixed 4)
       pure a
     PassedThisSkillTest iid source@(isProxyAbilitySource attrs 1 -> True) -> do
       selectOne (enemyIs Enemies.thePhantom) >>= traverse_ \eid -> do

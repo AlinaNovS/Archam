@@ -55,7 +55,7 @@ instance RunMessage InTheSearchlight where
           spendClues iid 1
           skillTestModifier sid source sid (Difficulty (-2))
         labeled "doNotSpendClues" nothing
-      chooseBeginSkillTest sid iid (AbilitySource source 1) iid [#intellect, #agility] (Fixed 6)
+      chooseParley sid iid (AbilitySource source 1) iid [#intellect, #agility] (Fixed 6)
       pure a
     PassedThisSkillTest iid (isProxyAbilitySource attrs 1 -> True) -> do
       chooseOneM iid do

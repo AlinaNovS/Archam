@@ -37,7 +37,7 @@ instance RunMessage CaughtRedHanded where
   runMessage msg a@(CaughtRedHanded attrs) = runQueueT $ case msg of
     UseThisAbility iid p@(isProxySource attrs -> True) 1 -> do
       sid <- getRandom
-      chooseBeginSkillTest sid iid (AbilitySource p 1) iid [#willpower, #intellect] (Fixed 5)
+      chooseParley sid iid (AbilitySource p 1) iid [#willpower, #intellect] (Fixed 5)
       pure a
     PassedThisSkillTest _iid source@(isProxyAbilitySource attrs 1 -> True) -> do
       mTheRedGlovedMan <- selectOne $ enemyIs Enemies.theRedGlovedManShroudedInMystery

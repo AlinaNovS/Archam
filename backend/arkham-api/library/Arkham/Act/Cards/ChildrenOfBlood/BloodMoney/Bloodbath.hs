@@ -10,7 +10,6 @@ import Arkham.Helpers.Modifiers hiding (skillTestModifier)
 import Arkham.I18n
 import Arkham.Matcher
 import Arkham.Message.Lifted.Choose
-import Arkham.SkillTest.Base
 import Arkham.Message.Lifted.Move
 import Arkham.Trait (Trait (Civilian))
 
@@ -42,8 +41,7 @@ instance RunMessage Bloodbath where
             payEffectCost iid attrs cost
             skillTestModifier sid (attrs.ability 1) sid SkillTestAutomaticallySucceeds
           unscoped skip_
-      chooseBeginSkillTestEdit sid iid (attrs.ability 1) attrs [#willpower, #intellect] (Fixed 4)
-        $ \st -> st {skillTestAction = Just #parley}
+      chooseParley sid iid (attrs.ability 1) attrs [#willpower, #intellect] (Fixed 4)
       pure a
     PassedThisSkillTest iid (isAbilitySource attrs 1 -> True) -> do
       civilians <- select $ EnemyWithTrait Civilian <> enemyAtLocationWith iid

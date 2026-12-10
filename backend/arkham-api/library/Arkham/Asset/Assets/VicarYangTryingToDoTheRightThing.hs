@@ -3,6 +3,7 @@ module Arkham.Asset.Assets.VicarYangTryingToDoTheRightThing (vicarYangTryingToDo
 import Arkham.Ability
 import Arkham.Asset.Cards qualified as Cards
 import Arkham.Asset.Import.Lifted
+import Arkham.Helpers.SkillTest.Lifted (parley)
 import Arkham.Location.CardDefs.TracesToNowhere qualified as Locations
 import Arkham.Matcher
 import Arkham.Message.Lifted.Choose
@@ -32,7 +33,7 @@ instance RunMessage VicarYangTryingToDoTheRightThing where
       investigators <- select $ investigatorAt (locationWithAsset attrs)
       twoPartCodex iid "codex.vicarYang" "vicarYang" $ targets investigators \chosen -> do
         sid <- getRandom
-        beginSkillTest sid chosen (attrs.ability 1) chosen #intellect (Fixed 3)
+        parley sid chosen (attrs.ability 1) chosen #intellect (Fixed 3)
       pure a
     PassedThisSkillTest _ (isAbilitySource attrs 1 -> True) -> do
       placeLocationIfNotInPlay_ Locations.meigerEstateUnderNewOwnership

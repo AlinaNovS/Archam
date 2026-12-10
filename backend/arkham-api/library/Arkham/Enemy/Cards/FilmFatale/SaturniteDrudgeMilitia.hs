@@ -3,6 +3,7 @@ module Arkham.Enemy.Cards.FilmFatale.SaturniteDrudgeMilitia (saturniteDrudgeMili
 import Arkham.Ability
 import Arkham.Enemy.CardDefs.FilmFatale qualified as Cards
 import Arkham.Enemy.Import.Lifted
+import Arkham.Helpers.SkillTest.Lifted (parley)
 
 newtype SaturniteDrudgeMilitia = SaturniteDrudgeMilitia EnemyAttrs
   deriving anyclass (IsEnemy, HasModifiersFor)
@@ -18,7 +19,7 @@ instance RunMessage SaturniteDrudgeMilitia where
   runMessage msg e@(SaturniteDrudgeMilitia attrs) = runQueueT $ case msg of
     UseThisAbility iid (isSource attrs -> True) 1 -> do
       sid <- getRandom
-      beginSkillTest sid iid (attrs.ability 1) iid #willpower (Fixed 3)
+      parley sid iid (attrs.ability 1) iid #willpower (Fixed 3)
       pure e
     PassedThisSkillTestBy iid (isAbilitySource attrs 1 -> True) n -> do
       nonAttackEnemyDamage (Just iid) (attrs.ability 1) n attrs

@@ -24,6 +24,7 @@ import Arkham.SkillTest.Base (
   SkillTestBaseValue (..),
   SkillTestDifficulty (..),
   buildSkillTest,
+  setIsParley,
  )
 import Arkham.SkillTest.Type (SkillTestType (..))
 import Arkham.SkillType
@@ -154,6 +155,23 @@ parley_
 parley_ iid source target sType n = do
   sid <- getRandom
   push $ Msg.parley sid iid source target sType n
+
+{- | A parley tested against a combination of skills, as 'combinationSkillTest'
+is to 'beginSkillTest'. The action has to be set here rather than left to the
+caller: a parley whose 'skillTestAction' stays 'Nothing' is invisible to every
+card that reads it, such as Know the Scene.
+-}
+combinationParley
+  :: (Sourceable source, Targetable target, ReverseQueue m)
+  => SkillTestId
+  -> InvestigatorId
+  -> source
+  -> target
+  -> [SkillType]
+  -> GameCalculation
+  -> m ()
+combinationParley sid iid source target sTypes n =
+  combinationSkillTestEdit sid iid source target sTypes n setIsParley
 
 fight
   :: (Sourceable source, Targetable target, ReverseQueue m)

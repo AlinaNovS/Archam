@@ -4,7 +4,7 @@ import Arkham.Ability
 import Arkham.ChaosBag.RevealStrategy
 import Arkham.Enemy.Import.Lifted
 import Arkham.Helpers.Modifiers (ModifierType (..), modifySelfWhen)
-import Arkham.Helpers.SkillTest.Lifted (combinationSkillTest)
+import Arkham.Helpers.SkillTest.Lifted (combinationParley)
 import Arkham.Helpers.Story (readStory)
 import Arkham.Homebrew.TheSymphonyOfErichZann.CardDefs.Enemies qualified as Cards
 import Arkham.Homebrew.TheSymphonyOfErichZann.CardDefs.Stories qualified as Stories
@@ -36,7 +36,7 @@ instance RunMessage ArnoldWalker where
     UseThisAbility iid (isSource attrs -> True) 1 -> do
       sid <- getRandom
       skillTestModifier sid (attrs.ability 1) iid (DrawAdditionalChaosTokens 2 ResolveEach)
-      combinationSkillTest
+      combinationParley
         sid
         iid
         (attrs.ability 1)

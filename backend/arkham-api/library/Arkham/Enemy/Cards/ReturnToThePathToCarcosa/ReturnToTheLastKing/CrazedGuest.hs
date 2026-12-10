@@ -3,6 +3,7 @@ module Arkham.Enemy.Cards.ReturnToThePathToCarcosa.ReturnToTheLastKing.CrazedGue
 import Arkham.Ability
 import Arkham.Enemy.CardDefs.ReturnToThePathToCarcosa.ReturnToTheLastKing qualified as Cards
 import Arkham.Enemy.Import.Lifted
+import Arkham.Helpers.SkillTest.Lifted (parley)
 
 newtype CrazedGuest = CrazedGuest EnemyAttrs
   deriving anyclass (IsEnemy, HasModifiersFor)
@@ -18,7 +19,7 @@ instance RunMessage CrazedGuest where
   runMessage msg e@(CrazedGuest attrs) = runQueueT $ case msg of
     UseThisAbility iid (isSource attrs -> True) 1 -> do
       sid <- getRandom
-      beginSkillTest sid iid (attrs.ability 1) attrs #intellect (Fixed 4)
+      parley sid iid (attrs.ability 1) attrs #intellect (Fixed 4)
       pure e
     PassedThisSkillTest iid (isAbilitySource attrs 1 -> True) -> do
       automaticallyEvadeEnemy iid attrs

@@ -5,6 +5,7 @@ import Arkham.Enemy.CardDefs.ChildrenOfBlood.NewHorizons qualified as Cards
 import Arkham.Enemy.Import.Lifted
 import Arkham.Helpers.Modifiers (ModifierType (..), modifiedWhen_)
 import Arkham.Helpers.SkillTest (getSkillTest)
+import Arkham.Helpers.SkillTest.Lifted (parley)
 import Arkham.Matcher
 import Arkham.Message.Lifted.Log
 import Arkham.ScenarioLogKey
@@ -32,7 +33,7 @@ instance RunMessage JavierRivera where
       sid <- getRandom
       when attrs.exhausted
         $ skillTestModifier sid (attrs.ability 1) sid SkillTestAutomaticallySucceeds
-      beginSkillTest sid iid (attrs.ability 1) attrs #agility (Fixed 4)
+      parley sid iid (attrs.ability 1) attrs #agility (Fixed 4)
       pure e
     PassedThisSkillTest _ (isAbilitySource attrs 1 -> True) -> do
       remember TheInvestigatorsStoleTheManagersKeys

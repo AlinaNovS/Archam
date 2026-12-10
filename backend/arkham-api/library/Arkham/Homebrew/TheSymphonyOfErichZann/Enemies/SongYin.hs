@@ -3,6 +3,7 @@ module Arkham.Homebrew.TheSymphonyOfErichZann.Enemies.SongYin (songYin) where
 import Arkham.Ability
 import Arkham.Enemy.Import.Lifted
 import Arkham.Helpers.Modifiers (ModifierType (..), modifySelfWhen)
+import Arkham.Helpers.SkillTest.Lifted (parley)
 import Arkham.Helpers.Story (readStory)
 import Arkham.Homebrew.TheSymphonyOfErichZann.CardDefs.Enemies qualified as Cards
 import Arkham.Homebrew.TheSymphonyOfErichZann.CardDefs.Stories qualified as Stories
@@ -52,4 +53,4 @@ instance RunMessage SongYin where
    where
     test iid = do
       sid <- getRandom
-      beginSkillTest sid iid (attrs.ability 1) attrs #combat (Fixed 2)
+      parley sid iid (attrs.ability 1) attrs #combat (Fixed 2)

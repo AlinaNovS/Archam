@@ -5,6 +5,7 @@ import Arkham.Asset.Cards qualified as Cards
 import Arkham.Asset.Import.Lifted
 import Arkham.GameEnv
 import Arkham.Helpers.Location (placementLocation, withLocationOf)
+import Arkham.Helpers.SkillTest.Lifted (parley)
 import Arkham.Matcher
 import Arkham.Message.Lifted.Choose
 import Arkham.Message.Lifted.Placement
@@ -35,7 +36,7 @@ instance RunMessage Engineer where
       sid <- getRandom
       chooseOneM iid do
         for_ [#willpower, #intellect] \kind ->
-          skillLabeled kind $ beginSkillTest sid iid (attrs.ability 1) attrs kind (Fixed 4)
+          skillLabeled kind $ parley sid iid (attrs.ability 1) attrs kind (Fixed 4)
       pure a
     PassedThisSkillTest iid (isAbilitySource attrs 1 -> True) -> do
       case attrs.controller of

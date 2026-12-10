@@ -6,6 +6,7 @@ where
 
 import Arkham.Ability
 import Arkham.Campaigns.TheInnsmouthConspiracy.Helpers
+import Arkham.Helpers.SkillTest.Lifted (parley)
 import Arkham.Location.CardDefs.TheInnsmouthConspiracy.InTooDeep qualified as Cards
 import Arkham.Location.Import.Lifted
 import Arkham.Matcher
@@ -36,7 +37,7 @@ instance RunMessage GilmanHouse where
       sid <- getRandom
       chooseOneM iid do
         for_ [#combat, #agility] \skill ->
-          skillLabeled skill $ beginSkillTest sid iid (attrs.ability 2) iid skill (Fixed 2)
+          skillLabeled skill $ parley sid iid (attrs.ability 2) iid skill (Fixed 2)
       pure l
     PassedThisSkillTest iid (isAbilitySource attrs 2 -> True) -> do
       removeBarrierBetweenConnected iid attrs.id

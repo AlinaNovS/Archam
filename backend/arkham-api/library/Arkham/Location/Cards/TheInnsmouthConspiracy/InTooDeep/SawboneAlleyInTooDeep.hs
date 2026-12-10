@@ -1,6 +1,7 @@
 module Arkham.Location.Cards.TheInnsmouthConspiracy.InTooDeep.SawboneAlleyInTooDeep (sawboneAlleyInTooDeep, SawboneAlleyInTooDeep (..)) where
 
 import Arkham.Ability
+import Arkham.Helpers.SkillTest.Lifted (parley)
 import Arkham.Location.CardDefs.TheInnsmouthConspiracy.InTooDeep qualified as Cards
 import Arkham.Location.Import.Lifted
 import Arkham.Matcher
@@ -27,7 +28,7 @@ instance RunMessage SawboneAlleyInTooDeep where
   runMessage msg l@(SawboneAlleyInTooDeep attrs) = runQueueT $ case msg of
     UseThisAbility iid (isSource attrs -> True) 1 -> do
       sid <- getRandom
-      beginSkillTest sid iid (attrs.ability 1) iid #willpower (GameValueCalculation $ PerPlayer 1)
+      parley sid iid (attrs.ability 1) iid #willpower (GameValueCalculation $ PerPlayer 1)
       pure l
     PassedThisSkillTest iid (isAbilitySource attrs 1 -> True) -> do
       removeBarrierBetweenConnected iid attrs.id

@@ -2,6 +2,7 @@ module Arkham.Location.Cards.TheScarletKeys.RiddlesAndRain.WestminsterAbbey (wes
 
 import Arkham.Ability
 import Arkham.Campaigns.TheScarletKeys.Concealed.Helpers
+import Arkham.Helpers.SkillTest.Lifted (parley)
 import Arkham.Helpers.SkillTest.Target (getSkillTestTarget)
 import Arkham.Location.CardDefs.TheScarletKeys.RiddlesAndRain qualified as Cards
 import Arkham.Location.Import.Lifted
@@ -25,7 +26,7 @@ instance RunMessage WestminsterAbbey where
       locations <- select Anywhere
       sid <- getRandom
       chooseTargetM iid locations \lid -> do
-        beginSkillTest sid iid (attrs.ability 1) lid #willpower (Fixed 1)
+        parley sid iid (attrs.ability 1) lid #willpower (Fixed 1)
       pure l
     PassedThisSkillTestBy iid (isAbilitySource attrs 1 -> True) n -> do
       whenJustM getSkillTestTarget \case

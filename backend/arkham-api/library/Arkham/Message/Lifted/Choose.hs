@@ -14,7 +14,7 @@ import Arkham.DamageEffect
 import Arkham.Game.Base (Game (gameCollectionCards, gameCustomCards), Transient (..))
 import Arkham.Helpers.FlavorText (FlavorTextBuilder, buildFlavor)
 import Arkham.Helpers.Query (getLead)
-import Arkham.Helpers.SkillTest.Lifted (beginSkillTestEdit)
+import Arkham.Helpers.SkillTest.Lifted (beginSkillTestEdit, parley)
 import Arkham.I18n
 import Arkham.Id
 import Arkham.Key
@@ -294,6 +294,22 @@ chooseBeginSkillTestEdit
   -> m ()
 chooseBeginSkillTestEdit sid iid source target kinds n f = do
   chooseOneM iid $ for_ kinds \kind -> skillLabeled kind $ beginSkillTestEdit sid iid source target kind n f
+
+{- | Let the investigator pick which skill to parley with. The parley twin of
+'chooseBeginSkillTest', which leaves 'skillTestAction' at 'Nothing' and so
+hides the parley from cards that test for one.
+-}
+chooseParley
+  :: (Sourceable source, Targetable target, ReverseQueue m)
+  => SkillTestId
+  -> InvestigatorId
+  -> source
+  -> target
+  -> [SkillType]
+  -> GameCalculation
+  -> m ()
+chooseParley sid iid source target kinds n = do
+  chooseOneM iid $ for_ kinds \kind -> skillLabeled kind $ parley sid iid source target kind n
 
 chooseRevelationSkillTest
   :: (Sourceable source, ReverseQueue m)

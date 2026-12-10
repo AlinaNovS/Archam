@@ -4,6 +4,7 @@ import Arkham.Ability
 import Arkham.Enemy.Import.Lifted
 import Arkham.Enemy.Types (Field (EnemyClues))
 import Arkham.Helpers.GameValue (perPlayer)
+import Arkham.Helpers.SkillTest.Lifted (parley)
 import Arkham.Helpers.Story (readStory)
 import Arkham.Homebrew.AgesUnwound.CardDefs.Enemies qualified as Cards
 import Arkham.Homebrew.AgesUnwound.CardDefs.Stories qualified as Stories
@@ -42,7 +43,7 @@ instance RunMessage AncientSphinx where
   runMessage msg e@(AncientSphinx attrs) = runQueueT $ case msg of
     UseThisAbility iid (isSource attrs -> True) 1 -> do
       sid <- getRandom
-      beginSkillTest sid iid (attrs.ability 1) attrs #intellect (Fixed 4)
+      parley sid iid (attrs.ability 1) attrs #intellect (Fixed 4)
       pure e
     PassedThisSkillTest iid (isAbilitySource attrs 1 -> True) -> do
       moveTokens (attrs.ability 1) iid attrs #clue 1

@@ -7,6 +7,7 @@ import Arkham.Card (toCard)
 import Arkham.Deck qualified as Deck
 import Arkham.Helpers (Deck (..))
 import Arkham.Helpers.Scenario (getEncounterDeck)
+import Arkham.Helpers.SkillTest.Lifted (parley)
 import Arkham.I18n
 import Arkham.Location.CardDefs.GuardiansOfTheAbyss.SandsOfEgypt qualified as Cards
 import Arkham.Location.Import.Lifted
@@ -33,7 +34,7 @@ instance RunMessage ExpeditionCamp where
   runMessage msg l@(ExpeditionCamp attrs) = runQueueT $ case msg of
     UseThisAbility iid (isSource attrs -> True) 1 -> do
       sid <- getRandom
-      beginSkillTest sid iid (attrs.ability 1) attrs #intellect (Fixed 2)
+      parley sid iid (attrs.ability 1) attrs #intellect (Fixed 2)
       pure l
     PassedThisSkillTestBy iid (isAbilitySource attrs 1 -> True) n | n > 0 -> do
       explorationDeck <- getExplorationDeck

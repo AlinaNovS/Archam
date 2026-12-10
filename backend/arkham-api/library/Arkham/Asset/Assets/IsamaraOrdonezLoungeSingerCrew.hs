@@ -4,6 +4,7 @@ import Arkham.Ability
 import Arkham.Asset.Cards qualified as Cards
 import Arkham.Asset.Import.Lifted
 import Arkham.Helpers.Location (withLocationOf)
+import Arkham.Helpers.SkillTest.Lifted (parley)
 import Arkham.Matcher
 import Arkham.Message.Lifted.Log
 import Arkham.ScenarioLogKey
@@ -41,7 +42,7 @@ instance RunMessage IsamaraOrdonezLoungeSingerCrew where
         )
         (automaticallyEvadeEnemy iid)
       sid <- getRandom
-      beginSkillTest sid iid (attrs.ability 2) iid #willpower (Fixed 3)
+      parley sid iid (attrs.ability 2) iid #willpower (Fixed 3)
       withLocationOf iid \loc -> do
         whenMatch loc (LocationWithTrait Restricted) do
           remember IsamaraMesmerizedTheGuardsWithHerSong

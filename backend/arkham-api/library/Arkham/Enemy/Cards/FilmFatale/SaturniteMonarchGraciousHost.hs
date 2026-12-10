@@ -5,6 +5,7 @@ import Arkham.Card
 import Arkham.Enemy.CardDefs.FilmFatale qualified as Cards
 import Arkham.Enemy.Import.Lifted
 import Arkham.Helpers.GameValue
+import Arkham.Helpers.SkillTest.Lifted (parley)
 import Arkham.Message (ReplaceStrategy (..))
 import Arkham.Token
 
@@ -22,7 +23,7 @@ instance RunMessage SaturniteMonarchGraciousHost where
   runMessage msg e@(SaturniteMonarchGraciousHost attrs) = runQueueT $ case msg of
     UseThisAbility iid (isSource attrs -> True) 1 -> do
       sid <- getRandom
-      beginSkillTest sid iid (attrs.ability 1) iid #willpower (Fixed 4)
+      parley sid iid (attrs.ability 1) iid #willpower (Fixed 4)
       pure e
     PassedThisSkillTest _iid (isAbilitySource attrs 1 -> True) -> do
       placeTokens (attrs.ability 1) attrs #resource 1

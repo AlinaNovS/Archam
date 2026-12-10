@@ -13,7 +13,6 @@ import Arkham.Keyword qualified as Keyword
 import Arkham.Matcher
 import Arkham.Message.Lifted.Choose
 import Arkham.Projection
-import Arkham.SkillTest.Base (setIsParley)
 import Arkham.Trait (Trait (Criminal))
 
 newtype TheSheldonGang = TheSheldonGang ActAttrs
@@ -48,14 +47,13 @@ instance RunMessage TheSheldonGang where
   runMessage msg a@(TheSheldonGang attrs) = runQueueT $ case msg of
     UseCardAbility iid source@(isProxySource attrs -> True) 1 _ payment -> do
       sid <- getRandom
-      chooseBeginSkillTestEdit
+      chooseParley
         sid
         iid
         source
         attrs
         [#willpower, #combat]
         (Fixed $ max 0 $ 5 - payment.resources)
-        setIsParley
       pure a
     PassedThisSkillTestBy iid source@(isProxySource attrs -> True) n -> do
       clues <- fieldMap InvestigatorClues (min n) iid

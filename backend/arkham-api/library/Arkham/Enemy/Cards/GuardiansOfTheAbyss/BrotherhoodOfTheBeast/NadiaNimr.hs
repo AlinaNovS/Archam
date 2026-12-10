@@ -4,6 +4,7 @@ import Arkham.Ability
 import Arkham.Campaigns.GuardiansOfTheAbyss.Helpers (campaignI18n)
 import Arkham.Enemy.CardDefs.GuardiansOfTheAbyss.BrotherhoodOfTheBeast qualified as Cards
 import Arkham.Enemy.Import.Lifted
+import Arkham.Helpers.SkillTest.Lifted
 
 newtype NadiaNimr = NadiaNimr EnemyAttrs
   deriving anyclass (IsEnemy, HasModifiersFor)
@@ -27,7 +28,7 @@ instance RunMessage NadiaNimr where
     ResolveAmounts iid (getChoiceAmount "$horror" -> n) (isTarget attrs -> True) -> do
       sid <- getRandom
       when (n > 0) $ assignHorror iid (attrs.ability 1) n
-      beginSkillTest sid iid (attrs.ability 1) attrs #willpower (Fixed $ max 0 (7 - 2 * n))
+      parley sid iid (attrs.ability 1) attrs #willpower (Fixed $ max 0 (7 - 2 * n))
       pure e
     PassedThisSkillTest iid (isAbilitySource attrs 1 -> True) -> do
       addToVictory iid attrs

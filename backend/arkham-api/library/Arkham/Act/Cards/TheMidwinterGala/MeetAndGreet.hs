@@ -8,6 +8,7 @@ import Arkham.Helpers.Location (connectBothWays)
 import Arkham.Helpers.Modifiers (ModifierType (..), modifySelect)
 import Arkham.Helpers.Query (getSetAsideCardsMatching)
 import Arkham.Helpers.SkillTest (getSkillTestTarget)
+import Arkham.Helpers.SkillTest.Lifted (parley)
 import Arkham.Location.CardDefs.TheMidwinterGala qualified as Locations
 import Arkham.Matcher hiding (DuringTurn)
 import Arkham.Message.Lifted.Choose
@@ -68,7 +69,7 @@ instance RunMessage MeetAndGreet where
       sid <- getRandom
       chooseOneM iid do
         for_ skillKinds \kind -> do
-          skillLabeled kind $ beginSkillTest sid iid (attrs.ability 1) aid kind (Fixed 3)
+          skillLabeled kind $ parley sid iid (attrs.ability 1) aid kind (Fixed 3)
 
       pure a
     PassedThisSkillTest iid (isAbilitySource attrs 1 -> True) -> do

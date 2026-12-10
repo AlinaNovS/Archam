@@ -45,7 +45,7 @@ instance RunMessage FindingTheJewel where
           SkillIcon kind -> Just kind
           _ -> Nothing
       sid <- getRandom
-      chooseBeginSkillTest sid iid (attrs.ability 1) aid skillKinds (Fixed 3)
+      chooseParley sid iid (attrs.ability 1) aid skillKinds (Fixed 3)
       pure a
     PassedThisSkillTest iid (isAbilitySource attrs 1 -> True) -> do
       getSkillTestTarget >>= traverse_ \case

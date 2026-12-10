@@ -6,6 +6,7 @@ import Arkham.Enemy.CardDefs.GuardiansOfTheAbyss.TheNightsUsurper qualified as C
 import Arkham.Enemy.Import.Lifted
 import Arkham.Helpers.GameValue (perPlayer)
 import Arkham.Helpers.Modifiers (ModifierType (..), modifySelf)
+import Arkham.Helpers.SkillTest.Lifted (parley)
 import Arkham.Helpers.Story
 import Arkham.I18n
 import Arkham.Message.Lifted.Choose
@@ -33,8 +34,8 @@ instance RunMessage Xzharah where
       sid <- getRandom
       n <- getStrengthOfTheAbyss
       withI18n $ chooseOneM iid do
-        labeled "chooseWillpower" $ beginSkillTest sid iid (attrs.ability 1) attrs #willpower (Fixed n)
-        labeled "chooseIntellect" $ beginSkillTest sid iid (attrs.ability 1) attrs #intellect (Fixed n)
+        labeled "chooseWillpower" $ parley sid iid (attrs.ability 1) attrs #willpower (Fixed n)
+        labeled "chooseIntellect" $ parley sid iid (attrs.ability 1) attrs #intellect (Fixed n)
       pure e
     PassedThisSkillTest iid (isAbilitySource attrs 1 -> True) -> do
       flipOverBy iid (attrs.ability 1) attrs

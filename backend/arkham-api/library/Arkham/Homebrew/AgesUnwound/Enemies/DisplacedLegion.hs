@@ -3,6 +3,7 @@ module Arkham.Homebrew.AgesUnwound.Enemies.DisplacedLegion (displacedLegion) whe
 import Arkham.Ability
 import Arkham.Enemy.Import.Lifted
 import Arkham.Helpers.Modifiers (ModifierType (..))
+import Arkham.Helpers.SkillTest.Lifted (parley)
 import Arkham.Homebrew.AgesUnwound.CardDefs.Enemies qualified as Cards
 import Arkham.Homebrew.AgesUnwound.Helpers (campaignI18n)
 import Arkham.Keyword qualified as Keyword
@@ -49,7 +50,7 @@ instance RunMessage DisplacedLegion where
   runMessage msg e@(DisplacedLegion attrs) = runQueueT $ case msg of
     UseThisAbility iid (isSource attrs -> True) 1 -> do
       sid <- getRandom
-      beginSkillTest sid iid (attrs.ability 1) attrs #intellect (Fixed 4)
+      parley sid iid (attrs.ability 1) attrs #intellect (Fixed 4)
       pure e
     PassedThisSkillTest _ (isAbilitySource attrs 1 -> True) -> do
       roundModifiers (attrs.ability 1) attrs [RemoveKeyword Keyword.Massive, AddKeyword Keyword.Aloof]
