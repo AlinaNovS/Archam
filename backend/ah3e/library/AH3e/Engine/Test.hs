@@ -45,8 +45,9 @@ beginTest ts = do
   playing <- investigatorIsPlaying ts.investigator
   if playing
     then do
-      -- a card that promised successes while the spell was being paid for has
-      -- been waiting for this test to exist
+      {- A card that promised successes while the spell was being paid for has been
+      waiting for this test to exist. It adds to, and does not replace, what the card
+      that built this test bought outright (codex 77 buys successes with money). -}
       promised <- use #pendingSuccesses
       #pendingSuccesses .= 0
       -- likewise a rider left before this test existed (Book of Shadows)
@@ -60,7 +61,7 @@ beginTest ts = do
               { step = DeterminePool
               , dice = []
               , chosenAssets = []
-              , addedSuccesses = promised
+              , addedSuccesses = promised + ts.addedSuccesses
               , usedInTest = []
               , fixedPool = maybe stated Just ts.fixedPool
               , riders = ts.riders <> waiting
