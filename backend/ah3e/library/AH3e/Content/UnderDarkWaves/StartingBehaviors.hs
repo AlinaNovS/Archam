@@ -550,8 +550,10 @@ shirtOffer cid iid = do
 
 {- | "Each time you move out of a space, any unengaged investigators in that space may
 move with you. Action: Move up to two spaces. You may perform a trade action before
-or after this move as an additional action." The trade is offered after the truck's
-own move, which is the half of "before or after" the engine can see.
+or after this move as an additional action." Both halves are offered: the before one
+reaches whoever is in the space being left, the after one whoever is at the
+destination, and taking either puts a trade on the record, which keeps
+'reactionsFor' from offering the other.
 -}
 deliveryTruck :: AssetBehavior
 deliveryTruck =
@@ -562,17 +564,22 @@ deliveryTruck =
     ?~ (2, 0)
     & #reactions
     .~ \cid -> \case
+      -- the trigger carries the vehicle, so there is nothing else to check here
+      BeforeVehicleMove iid driven | driven == cid -> pure [truckTrade "delivery-truck-before" iid]
       AfterMoveAction iid -> do
         drove <- usedThisRound cid iid
-        -- whether anyone is there to trade with is the granted action's own business
-        pure
-          [ Reaction
-              "delivery-truck"
-              "Delivery Truck: trade as an additional action"
-              [PerformGrantedAction iid TradeAction True]
-          | drove
-          ]
+        pure [truckTrade "delivery-truck" iid | drove]
       _ -> pure []
+
+{- | The additional trade action the truck grants. It is granted rather than repeated,
+so 'reactionsFor' holds the offer back when there is nobody in reach to trade with.
+-}
+truckTrade :: Text -> InvestigatorId -> Reaction
+truckTrade key iid =
+  Reaction
+    key
+    "Delivery Truck: trade as an additional action"
+    [PerformGrantedAction iid TradeAction False]
 
 {- | "Once per turn, when you would fail a test, you may discard one will focus to add
 one success to your test result." Offered while the dice are still in front of

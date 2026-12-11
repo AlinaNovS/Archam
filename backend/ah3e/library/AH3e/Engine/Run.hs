@@ -1832,7 +1832,16 @@ performAction iid kind after = do
         else
           chooseFor iid "Move"
             $ label "Move normally" normal
-            : [ Choice (CardLabel c) [MarkAssetUsed iid c, MoveStep (MoveState iid steps 0 paid True unseen), after]
+            {- The card is asked before the wheels turn, which is the only moment
+            "before this move" can mean; its answer resolves ahead of 'MoveStep',
+            since a chosen reaction goes to the front of the queue. -}
+            : [ Choice
+                  (CardLabel c)
+                  [ MarkAssetUsed iid c
+                  , CheckReactions (BeforeVehicleMove iid c) []
+                  , MoveStep (MoveState iid steps 0 paid True unseen)
+                  , after
+                  ]
               | (c, (steps, paid)) <- vehicles
               ]
               <> [ Choice

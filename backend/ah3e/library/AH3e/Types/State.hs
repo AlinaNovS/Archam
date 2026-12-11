@@ -135,6 +135,10 @@ data Trigger
     still be changed (Eye for Appraisal)
     -}
     BeforeAcquiring InvestigatorId (Maybe Trait)
+  | {- | a move action is being taken with this vehicle and nothing has moved yet,
+    which is the only moment "before this move" names (Delivery Truck)
+    -}
+    BeforeVehicleMove InvestigatorId CardId
   deriving stock (Show, Eq, Generic)
   deriving anyclass (ToJSON, FromJSON)
 
@@ -183,6 +187,7 @@ triggerInvestigator = \case
   AfterStreetEncounter iid -> iid
   BeforePerformAction iid _ -> iid
   BeforeAcquiring iid _ -> iid
+  BeforeVehicleMove iid _ -> iid
 
 data HarmKind = NormalHarm | DirectHarm
   deriving stock (Show, Eq, Generic)
