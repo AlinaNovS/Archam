@@ -7557,7 +7557,9 @@ getInvestigatorSanityHealthMap = do
 handleAloofChanges :: [EnemyId] -> Game -> GameT Game
 handleAloofChanges aloof g = withMetric "handleAloofChanges" do
   noLongerAloof <- select (mapOneOf EnemyWithId aloof <> not_ AloofEnemy)
-  foldM (\g' eid -> runMessage (EnemyCheckEngagement eid) g') g noLongerAloof
+  -- Mid-spawn: the spawn's own PlaceEnemy lands after this, so engaging here is discarded.
+  settled <- filterM (fmap isNothing . field EnemySpawnDetails) noLongerAloof
+  foldM (\g' eid -> runMessage (EnemyCheckEngagement eid) g') g settled
 
 handleAsIfChanges :: Map InvestigatorId LocationId -> Game -> GameT Game
 handleAsIfChanges asIfMap g = withMetric "handleAsIfChanges" $ go (Map.toList asIfMap) g
