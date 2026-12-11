@@ -11,6 +11,7 @@ import Arkham.Evade
 import Arkham.Helpers.Location (getAccessibleLocations)
 import Arkham.Helpers.Message.Discard (chooseAndDiscardCard)
 import Arkham.Helpers.SkillTest (getSkillTest, getSkillTestInvestigator)
+import Arkham.Matcher (ChaosTokenMatcher (ChaosTokenFaceIs), mapOneOf)
 import Arkham.Message.Lifted.Choose
 import Arkham.Message.Lifted.Move
 import Arkham.Modifier
@@ -51,12 +52,11 @@ instance RunMessage MistsOfRlyeh4Effect where
   runMessage msg e@(MistsOfRlyeh4Effect attrs) = runQueueT $ case msg of
     RevealChaosToken _ iid token | attrs.metaInt == Just 1 -> do
       whenJustM getSkillTest \st -> do
-        let triggers =
-              and
-                [ token.face `elem` [Skull, Cultist, Tablet, ElderThing, AutoFail]
-                , iid == st.investigator
-                , isTarget st attrs.target
-                ]
+        triggers <-
+          andM
+            [ pure $ iid == st.investigator && isTarget st attrs.target
+            , token <=~> mapOneOf ChaosTokenFaceIs [Skull, Cultist, Tablet, ElderThing, AutoFail]
+            ]
         when triggers do
           push
             $ If

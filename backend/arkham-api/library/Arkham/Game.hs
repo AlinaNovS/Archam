@@ -5942,7 +5942,8 @@ instance Query ChaosTokenMatcher where
                 currentSkillValue <- getSkillTestModifiedSkillValue
                 currentChaosTokenModifier <- fromMaybe 0 <$> chaosTokenModifierToInt other
                 pure $ currentSkillValue > 0 && ((currentSkillValue + currentChaosTokenModifier) <= 0)
-      IsSymbol -> pure . isSymbolChaosToken . chaosTokenFace
+      IsSymbol -> fmap (any isSymbolChaosToken) . getModifiedChaosTokenFace
+      IsOriginalSymbol -> pure . isSymbolChaosToken . chaosTokenFace
       WithNegativeModifier -> \t -> do
         iid' <- toId <$> getActiveInvestigator
         getChaosTokenValue iid' t.face () <&> \case

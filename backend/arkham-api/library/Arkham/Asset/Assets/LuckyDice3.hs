@@ -53,10 +53,10 @@ instance HasModifiersFor LuckyDice3Effect where
 instance RunMessage LuckyDice3Effect where
   runMessage msg e@(LuckyDice3Effect (attrs `With` (Metadata hasDrawn))) = runQueueT $ case msg of
     Msg.RevealChaosToken _ _ token -> do
-      when (not hasDrawn && token.face `elem` [AutoFail, #curse]) $ do
+      unless hasDrawn $ whenM (token <=~> mapOneOf ChaosTokenFaceIs [AutoFail, #curse]) do
         for_ attrs.source.asset \aid -> do
           iid <- fieldJust AssetOwner aid
           returnToHand iid aid
       pure $ LuckyDice3Effect $ attrs `with` Metadata True
-    SkillTestEnds _ _ _ -> disableReturn e
+    SkillTestEnds {} -> disableReturn e
     _ -> LuckyDice3Effect . (`with` Metadata hasDrawn) <$> liftRunMessage msg attrs

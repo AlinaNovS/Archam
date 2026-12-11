@@ -5,7 +5,6 @@ import Arkham.Asset.Cards qualified as Cards
 import Arkham.Asset.Import.Lifted
 import Arkham.Asset.Uses
 import Arkham.ChaosBagStepState
-import Arkham.ChaosToken.Types
 import Arkham.Helpers.Window (getDrawSource)
 import Arkham.Matcher
 import Arkham.Window qualified as Window
@@ -31,7 +30,7 @@ instance RunMessage MaskOfSilenusFaceOfTheVoid1 where
       cancelledOrIgnoredCardOrGameEffect (attrs.ability 1)
       pure a
     ChaosTokenSelected iid (isSource attrs -> True) token -> do
-      when (isSymbolChaosToken token.face) do
+      whenM (token <=~> IsSymbol) do
         assignHorror iid (attrs.ability 1) 1
       pure a
     _ -> MaskOfSilenusFaceOfTheVoid1 <$> liftRunMessage msg attrs

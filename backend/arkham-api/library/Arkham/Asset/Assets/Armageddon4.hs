@@ -8,7 +8,6 @@ import Arkham.Asset.Uses
 import Arkham.Campaigns.TheScarletKeys.Concealed.Helpers
 import Arkham.Effect.Import
 import Arkham.Fight
-import Arkham.Helpers.ChaosToken (getModifiedChaosTokenFace)
 import Arkham.Helpers.SkillTest (withSkillTest)
 import Arkham.I18n
 import Arkham.Matcher hiding (RevealChaosToken)
@@ -53,10 +52,9 @@ instance RunMessage Armageddon4Effect where
     RevealChaosToken _ iid token | InvestigatorTarget iid == attrs.target -> do
       withSkillTest \sid -> do
         when (Just sid == attrs.skillTest) $ do
-          faces <- getModifiedChaosTokenFace token
           let
             handleIt assetId = do
-              when (#curse `elem` faces) do
+              whenM (token <=~> ChaosTokenFaceIs #curse) do
                 enemies <- select $ EnemyAt (locationWithInvestigator iid) <> EnemyCanBeDamagedBySource attrs.source
                 concealed <- getConcealedIds (ForExpose $ toSource iid) iid
                 stillInPlay <- selectAny $ AssetWithId assetId

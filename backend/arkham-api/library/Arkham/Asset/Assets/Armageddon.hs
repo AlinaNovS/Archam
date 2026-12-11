@@ -8,7 +8,6 @@ import Arkham.Asset.Uses
 import Arkham.Campaigns.TheScarletKeys.Concealed.Helpers
 import Arkham.Effect.Import
 import Arkham.Fight
-import Arkham.Helpers.ChaosToken (getModifiedChaosTokenFace)
 import Arkham.Helpers.SkillTest (getSkillTestId)
 import Arkham.I18n
 import Arkham.Matcher hiding (RevealChaosToken)
@@ -54,8 +53,7 @@ instance RunMessage ArmageddonEffect where
         sid <- hoistMaybe attrs.skillTest
         current <- MaybeT getSkillTestId
         guard $ sid == current
-        faces <- lift $ getModifiedChaosTokenFace token
-        guard $ #curse `elem` faces
+        liftGuardM $ token <=~> ChaosTokenFaceIs #curse
         lift do
           let
             handleIt assetId = do

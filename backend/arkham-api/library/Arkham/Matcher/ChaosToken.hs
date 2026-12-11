@@ -13,7 +13,7 @@ import Data.Aeson.TH
 import GHC.OverloadedLabels
 
 pattern NonSymbol :: ChaosTokenMatcher
-pattern NonSymbol = NotChaosToken IsSymbol
+pattern NonSymbol = NotChaosToken IsOriginalSymbol
 
 data ChaosTokenMatcher
   = WithNegativeModifier
@@ -26,6 +26,7 @@ data ChaosTokenMatcher
   | ChaosTokenMatchesAny [ChaosTokenMatcher]
   | AnyChaosToken
   | IsSymbol
+  | IsOriginalSymbol
   | InTokenPool ChaosTokenMatcher
   | ChaosTokenMatches [ChaosTokenMatcher]
   | IncludeSealed ChaosTokenMatcher

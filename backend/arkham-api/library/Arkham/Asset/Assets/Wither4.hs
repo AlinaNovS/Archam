@@ -11,7 +11,11 @@ import Arkham.Fight
 import Arkham.Helpers.Modifiers (effectModifiers)
 import Arkham.Helpers.SkillTest (getAttackedEnemy, getSkillTestId)
 import Arkham.Investigator.Types (Field (..))
-import Arkham.Matcher (InvestigatorMatcher (TurnInvestigator))
+import Arkham.Matcher (
+  ChaosTokenMatcher (ChaosTokenFaceIs, IsSymbol),
+  InvestigatorMatcher (TurnInvestigator),
+  mapOneOf,
+ )
 import Arkham.Modifier
 import Arkham.Projection
 import Arkham.Taboo
@@ -52,11 +56,11 @@ instance RunMessage Wither4Effect where
       , not attrs.finished -> do
           msid <- getSkillTestId
           isTaboo <- maybe False (>= TabooList25) <$> field InvestigatorTaboo iid
-          let checkToken =
+          let symbols =
                 if isTaboo
-                  then isSymbolChaosToken
-                  else (`elem` [Skull, Cultist, Tablet, ElderThing])
-          let triggers = checkToken token.face && isJust msid && msid == attrs.skillTest
+                  then IsSymbol
+                  else mapOneOf ChaosTokenFaceIs [Skull, Cultist, Tablet, ElderThing]
+          triggers <- andM [pure (isJust msid && msid == attrs.skillTest), token <=~> symbols]
           if triggers
             then do
               getAttackedEnemy >>= \case

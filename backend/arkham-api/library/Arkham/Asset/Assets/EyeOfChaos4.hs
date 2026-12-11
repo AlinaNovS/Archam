@@ -7,7 +7,6 @@ import Arkham.Asset.Import.Lifted
 import Arkham.Asset.Uses
 import Arkham.Effect.Import
 import Arkham.ForMovement
-import Arkham.Helpers.ChaosToken (getModifiedChaosTokenFace)
 import Arkham.Helpers.SkillTest (getSkillTestId)
 import Arkham.I18n
 import Arkham.Investigate
@@ -57,10 +56,9 @@ instance RunMessage EyeOfChaos4Effect where
         current <- MaybeT getSkillTestId
         guard $ sid == current
         lift do
-          faces <- getModifiedChaosTokenFace token
           let
             handleIt assetId = do
-              when (#curse `elem` faces) do
+              whenM (token <=~> ChaosTokenFaceIs #curse) do
                 lids <- select $ ConnectedLocation ForMovement <> locationWithDiscoverableCluesBy iid
                 stillInPlay <- selectAny $ AssetWithId assetId
 

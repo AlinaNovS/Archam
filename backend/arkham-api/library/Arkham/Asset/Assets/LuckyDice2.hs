@@ -50,7 +50,7 @@ instance HasModifiersFor LuckyDice2Effect where
 instance RunMessage LuckyDice2Effect where
   runMessage msg e@(LuckyDice2Effect (attrs `With` (Metadata hasDrawn))) = runQueueT $ case msg of
     Msg.RevealChaosToken _ _ token -> do
-      when (not hasDrawn && token.face == AutoFail) do
+      unless hasDrawn $ whenM (token <=~> ChaosTokenFaceIs AutoFail) do
         for_ attrs.source.asset removeFromGame
       pure $ LuckyDice2Effect $ attrs `with` Metadata True
     SkillTestEnds {} -> disableReturn e

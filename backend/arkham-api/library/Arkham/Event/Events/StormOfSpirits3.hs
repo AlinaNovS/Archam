@@ -56,8 +56,7 @@ stormOfSpirits3Effect = cardEffect StormOfSpirits3Effect Cards.stormOfSpirits3
 instance RunMessage StormOfSpirits3Effect where
   runMessage msg e@(StormOfSpirits3Effect attrs) = runQueueT $ case msg of
     RevealChaosToken _ iid token | isTarget iid attrs.target -> do
-      let triggers = chaosTokenFace token `elem` [Skull, Cultist, Tablet, ElderThing, AutoFail]
-      when triggers $ do
+      whenM (token <=~> mapOneOf ChaosTokenFaceIs [Skull, Cultist, Tablet, ElderThing, AutoFail]) do
         enemy <- fromJustNote "must be enemy" . ((.enemy) =<<) <$> getSkillTestTarget
         iids <- select $ InvestigatorAt $ locationWithEnemy enemy
         msgs <- capture $ for_ iids \iid' -> assignDamage iid' attrs.source 2

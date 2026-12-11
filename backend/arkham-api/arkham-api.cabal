@@ -9873,6 +9873,7 @@ test-suite spec
       Arkham.Asset.Assets.GuardDogSpec
       Arkham.Asset.Assets.HardKnocks2Spec
       Arkham.Asset.Assets.HardKnocksSpec
+      Arkham.Asset.Assets.HeavyFursSpec
       Arkham.Asset.Assets.HeirloomOfHyperboreaSpec
       Arkham.Asset.Assets.HelplessPassengerSpec
       Arkham.Asset.Assets.HolyRosarySpec
@@ -9948,6 +9949,7 @@ test-suite spec
       Arkham.Asset.Assets.ValeLanternExtinguishedLightSpec
       Arkham.Asset.Assets.WalkInFaithSpec
       Arkham.Asset.Assets.WendysAmuletSpec
+      Arkham.Asset.Assets.WitherSpec
       Arkham.Asset.Assets.ZoeysCrossSpec
       Arkham.Asset.RunnerSpec
       Arkham.Campaign.NightOfTheZealot.ScenariosSpec

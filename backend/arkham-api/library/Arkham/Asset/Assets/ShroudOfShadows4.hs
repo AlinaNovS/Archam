@@ -8,7 +8,6 @@ import Arkham.Asset.Import.Lifted
 import Arkham.Asset.Uses
 import Arkham.Effect.Import
 import Arkham.Evade
-import Arkham.Helpers.ChaosToken (getModifiedChaosTokenFace)
 import Arkham.Helpers.Location (getConnectedMoveLocations)
 import Arkham.Helpers.SkillTest (getSkillTestId)
 import Arkham.I18n
@@ -71,10 +70,9 @@ instance RunMessage ShroudOfShadows4Effect where
         current <- MaybeT getSkillTestId
         guard $ sid == current
         lift do
-          faces <- getModifiedChaosTokenFace token
           let
             handleIt assetId = do
-              when (#curse `elem` faces) do
+              whenM (token <=~> ChaosTokenFaceIs #curse) do
                 locations <- getConnectedMoveLocations iid attrs.source
                 stillInPlay <- selectAny $ AssetWithId assetId
                 when (stillInPlay || notNull locations) do

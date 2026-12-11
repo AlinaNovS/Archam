@@ -28,6 +28,7 @@ instance RunMessage LuckyPennyOmenOfMisfortune2 where
   runMessage msg a@(LuckyPennyOmenOfMisfortune2 attrs) = runQueueT $ case msg of
     UseCardAbility iid (isSource attrs -> True) 1 (getChaosToken -> token) _ -> do
       withSkillTest \sid -> do
+        revealedAsBless <- token <=~> ChaosTokenFaceIs #bless
         coin <- sample $ Heads :| [Tails]
         case coin of
           Heads -> do
@@ -36,7 +37,7 @@ instance RunMessage LuckyPennyOmenOfMisfortune2 where
           Tails -> do
             send $ "The coin lands on tails. Treating token as " <> format @ChaosTokenFace #curse
             skillTestModifier sid attrs token (ChaosTokenFaceModifier [#curse])
-            when (token.face == #bless) do
+            when revealedAsBless do
               drawCardsIfCan iid (attrs.ability 1) 1
       pure a
     _ -> LuckyPennyOmenOfMisfortune2 <$> liftRunMessage msg attrs

@@ -51,7 +51,7 @@ chillingPresenceEffect = cardEffect ChillingPresenceEffect Cards.chillingPresenc
 instance RunMessage ChillingPresenceEffect where
   runMessage msg e@(ChillingPresenceEffect attrs) = runQueueT $ case msg of
     Msg.RevealChaosToken (SkillTestSource sid) iid token | isTarget sid attrs.target -> do
-      when (token.face == #eldersign) do
+      whenM (token <=~> ChaosTokenFaceIs #eldersign) do
         geists <- select $ EnemyWithTrait Geist
         unless (null geists) $ do
           chooseOneM iid do

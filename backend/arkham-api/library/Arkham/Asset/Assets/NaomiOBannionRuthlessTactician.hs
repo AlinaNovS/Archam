@@ -37,7 +37,7 @@ instance RunMessage NaomiOBannionRuthlessTactician where
             sid
             (attrs.ability 1)
             sid
-            (CancelAnyChaosTokenAndDrawAnother $ ChaosTokenFaceIs token.face)
+            (CancelAnyChaosTokenAndDrawAnother $ ChaosTokenOriginalFaceIs token.face)
         drawAnotherChaosToken iid'
       pure a
     _ -> NaomiOBannionRuthlessTactician <$> liftRunMessage msg attrs
