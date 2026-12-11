@@ -1500,6 +1500,7 @@ dispatch msg = case msg of
   RefillDisplay -> refillDisplay
   GainItemFromDeck iid kind mtrait mbound -> gainFromDeck iid kind mtrait mbound
   BuyRevealed ctx kind revealed limit half bought -> buyRevealed ctx kind revealed limit half bought
+  GainRevealed ctx kind drawn toGain -> gainRevealed ctx kind drawn toGain
   ReturnToBottom kind cards -> assetDeckLens kind %= (<> cards)
   GainFromDisplay iid cid -> push (GainAsset iid cid)
   -- Codex (rules 407, 413)
@@ -2445,6 +2446,26 @@ buyRevealed ctx kind revealed limit pricing bought = do
               ]
           | (cid, price) <- options
           ]
+
+{- | "Draw n from the deck; gain m of them and put the rest on the bottom." A
+printed gain and not a purchase, so there is no price to check and no way to
+decline; 'buyRevealed' is the shop display beside it.
+-}
+gainRevealed :: EffectCtx -> AssetDeckKind -> [CardId] -> Int -> GameM ()
+gainRevealed ctx kind drawn toGain
+  | toGain <= 0 || null drawn = push (ReturnToBottom kind drawn)
+  | otherwise =
+      chooseFor
+        ctx.investigator
+        "Choose a card to gain"
+        [ Choice
+            (CardLabel cid)
+            [ GainAsset ctx.investigator cid
+            , AfterGainedFromDeck ctx.investigator cid
+            , GainRevealed ctx kind (filter (/= cid) drawn) (toGain - 1)
+            ]
+        | cid <- drawn
+        ]
 
 {- | A card may widen what a trade can carry (Mi-Go Brain Case): talents change
 hands as well, and so do focus tokens, so long as the one receiving them stays

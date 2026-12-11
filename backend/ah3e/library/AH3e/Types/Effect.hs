@@ -152,6 +152,10 @@ data Effect
   | Focus (Maybe Skill) Bool
   | DiscardAFocus
   | BuyFromDeck AssetDeckKind Int (Maybe Int) Pricing
+  | {- | "draw the top n of this deck, gain m of them and bottom the rest": a
+    printed gain, so it carries no price and cannot be declined
+    -}
+    DrawFromDeck AssetDeckKind Int Int
   | PlaceCluesOnSheet Amount
   | DoomOnSheet Amount
   | SufferDamage Amount

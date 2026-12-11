@@ -72,6 +72,10 @@ buyOneHalf t = BuyFromDisplay (Just t) HalfPrice (Just 1) NoEffect
 spells :: Int -> Maybe Int -> Pricing -> Effect
 spells = BuyFromDeck SpellDeckKind
 
+-- | "draw n spells; gain m of them and put the rest on the bottom of the deck"
+drawSpells :: Int -> Int -> Effect
+drawSpells = DrawFromDeck SpellDeckKind
+
 {- | Retags a card as printed in another box. The per-type helpers all build core
 set cards, so an expansion's list is written with them and stamped once.
 -}

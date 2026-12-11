@@ -330,6 +330,8 @@ data Message
   | IgnoreRumor InvestigatorId
   | GainItemFromDeck InvestigatorId AssetDeckKind (Maybe Trait) (Maybe ValueBound)
   | BuyRevealed EffectCtx AssetDeckKind [CardId] (Maybe Int) Pricing Int
+  | -- | the cards drawn from a deck, and how many of them are still to be gained
+    GainRevealed EffectCtx AssetDeckKind [CardId] Int
   | -- | take clues off the scenario sheet, for a card that spends them
     SpendSheetClues Int
   | -- | put this many of the pool's markers on the scenario sheet

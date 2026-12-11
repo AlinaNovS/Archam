@@ -39,12 +39,12 @@ researchOne :: EffectCtx -> GameM ()
 researchOne ctx = push (ResearchClues ctx.investigator 1)
 
 {- | "For each success you roll, reveal one spell from the deck; if you reveal one
-or more cards, gain one of those revealed spells." The reveal is free, so it is a
-purchase at no price.
+or more cards, gain one of those revealed spells and place the others on the
+bottom of the deck."
 -}
 ancestralMemory :: EffectCtx -> GameM ()
 ancestralMemory ctx = case ctx.testResult of
-  Just n | n > 0 -> push (ResolveEffect ctx (BuyFromDeck SpellDeckKind n (Just 1) (FlatPrice 0)))
+  Just n | n > 0 -> push (ResolveEffect ctx (DrawFromDeck SpellDeckKind n 1))
   _ -> pure ()
 
 cycleDisplay :: EffectCtx -> GameM ()

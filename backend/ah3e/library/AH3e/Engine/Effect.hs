@@ -88,6 +88,12 @@ resolveEffect ctx eff0 = do
       assetDeckLens kind .= rest
       logText ("Revealed " <> tshow (length revealed) <> " cards")
       push (BuyRevealed ctx kind revealed limit pricing 0)
+    DrawFromDeck kind n m -> when playing do
+      deck <- use (assetDeckLens kind)
+      let (drawn, rest) = splitAt n deck
+      assetDeckLens kind .= rest
+      logText ("Drew " <> tshow (length drawn) <> " cards")
+      push (GainRevealed ctx kind drawn m)
     PlaceCluesOnSheet a -> do
       instead <- sheetCluesInstead (amt a)
       pushAll (fromMaybe [AddSheetClues (amt a)] instead)

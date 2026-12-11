@@ -723,7 +723,7 @@ miskatonicUniversity =
         ,
           ( "Orne Library"
           , "The collection before you includes volumes collected from dozens of occult scholars and arcanists. Draw two spells from the deck; gain one and put the other at the bottom of the deck. As you open another tome, you see the specter of its previous owner (will). If you fail, the apparition locks its mad eyes with yours; suffer two horror."
-          , Seq [spells 2 (Just 1) (FlatPrice 0), Test Will 0 NoEffect (horror 2)]
+          , Seq [drawSpells 2 1, Test Will 0 NoEffect (horror 2)]
           )
         ,
           ( "Science Building"
@@ -1379,7 +1379,7 @@ uptown =
         ,
           ( "Ye Olde Magick Shoppe"
           , "Miriam Beecher tells you that she found the book at an estate sale down south, but it seems to be written in code (lore). If you pass, you find the key to the cypher and confirm that the book holds magical secrets; draw the top two spells in the deck, gain one of them and put the other on the bottom of the deck."
-          , pass Lore 0 (spells 2 (Just 1) (FlatPrice 0))
+          , pass Lore 0 (drawSpells 2 1)
           )
         ]
       )
