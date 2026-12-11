@@ -8,6 +8,7 @@ import Arkham.Asset.Import.Lifted
 import Arkham.Asset.Uses
 import Arkham.Effect.Import
 import Arkham.Evade
+import Arkham.Helpers.ChaosToken (getModifiedChaosTokenFace)
 import Arkham.Helpers.Location (getConnectedMoveLocations)
 import Arkham.Helpers.SkillTest (getSkillTestId)
 import Arkham.I18n
@@ -64,11 +65,12 @@ instance RunMessage ShroudOfShadowsEffect where
     RevealChaosToken _ _ token -> do
       fired <- runMaybeT do
         guard $ not attrs.finished
-        guard $ token.face == #curse
         iid <- hoistMaybe attrs.target.investigator
         sid <- hoistMaybe attrs.skillTest
         current <- MaybeT getSkillTestId
         guard $ sid == current
+        faces <- lift $ getModifiedChaosTokenFace token
+        guard $ #curse `elem` faces
         lift do
           let
             handleIt assetId = do

@@ -1,6 +1,7 @@
 module Arkham.Skill.Cards.Fey1 (fey1, fey1Effect) where
 
 import Arkham.Effect.Import
+import Arkham.Helpers.ChaosToken (getModifiedChaosTokenFace)
 import Arkham.I18n
 import Arkham.Message.Lifted.Choose
 import Arkham.Projection
@@ -32,7 +33,8 @@ fey1Effect = cardEffectWith Fey1Effect Cards.fey1 (setEffectMeta False)
 instance RunMessage Fey1Effect where
   runMessage msg e@(Fey1Effect attrs) = runQueueT $ case msg of
     RevealChaosToken _ _ token -> do
-      pure $ if token.face == #curse then Fey1Effect $ setEffectMeta True attrs else e
+      faces <- getModifiedChaosTokenFace token
+      pure $ if #curse `elem` faces then Fey1Effect $ setEffectMeta True attrs else e
     SkillTestEnded _ -> do
       let shouldReturn = toResult @Bool attrs.extra
       (card, owner) <- case attrs.source of

@@ -6,6 +6,7 @@ import Arkham.Asset.Cards qualified as Cards
 import Arkham.Asset.Import.Lifted
 import Arkham.Effect.Import
 import Arkham.ForMovement
+import Arkham.Helpers.ChaosToken (getModifiedChaosTokenFace)
 import Arkham.Helpers.SkillTest (getSkillTestId)
 import Arkham.I18n
 import Arkham.Investigate
@@ -47,11 +48,12 @@ instance RunMessage EyeOfChaosEffect where
     RevealChaosToken _ _ token -> do
       fired <- runMaybeT do
         guard $ not attrs.finished
-        guard $ token.face == #curse
         iid <- hoistMaybe attrs.target.investigator
         sid <- hoistMaybe attrs.skillTest
         current <- MaybeT getSkillTestId
         guard $ sid == current
+        faces <- lift $ getModifiedChaosTokenFace token
+        guard $ #curse `elem` faces
         lift do
           let
             handleIt assetId = do

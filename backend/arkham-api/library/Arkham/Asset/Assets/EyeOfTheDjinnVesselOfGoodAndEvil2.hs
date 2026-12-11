@@ -9,6 +9,7 @@ import Arkham.Ability
 import Arkham.Asset.Cards qualified as Cards
 import Arkham.Asset.Import.Lifted
 import Arkham.Effect.Import
+import Arkham.Helpers.ChaosToken (getModifiedChaosTokenFace)
 import Arkham.Helpers.SkillTest (getSkillTestId, getSkillTestSkillTypes, withSkillTest)
 import Arkham.I18n
 import Arkham.Matcher hiding (DuringTurn, RevealChaosToken, SkillTestEnded)
@@ -64,12 +65,13 @@ instance RunMessage EyeOfTheDjinnVesselOfGoodAndEvil2Effect where
         SkillTestTarget sid <- hoistMaybe attrs.metaTarget
         current <- MaybeT getSkillTestId
         guard $ sid == current
+        faces <- lift $ getModifiedChaosTokenFace token
         lift $ case attrs.target of
-          AssetTarget aid -> when (token.face == #bless) do
+          AssetTarget aid -> when (#bless `elem` faces) do
             whenM (aid <!=~> AssetReady) do
               disable attrs
               readyThis aid
-          InvestigatorTarget iid -> when (token.face == #curse) do
+          InvestigatorTarget iid -> when (#curse `elem` faces) do
             send (withI18n $ ikey' "cards.label.eyeOfTheDjinnVesselOfGoodAndEvil2.gainedAction")
             disable attrs
             gainActions iid attrs.source 1

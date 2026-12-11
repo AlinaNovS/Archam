@@ -8,6 +8,7 @@ import Arkham.Asset.Import.Lifted
 import Arkham.Asset.Uses
 import Arkham.Effect.Import
 import Arkham.Evade
+import Arkham.Helpers.ChaosToken (getModifiedChaosTokenFace)
 import Arkham.Helpers.Location (getConnectedMoveLocations)
 import Arkham.Helpers.SkillTest (getSkillTestId)
 import Arkham.I18n
@@ -70,9 +71,10 @@ instance RunMessage ShroudOfShadows4Effect where
         current <- MaybeT getSkillTestId
         guard $ sid == current
         lift do
+          faces <- getModifiedChaosTokenFace token
           let
             handleIt assetId = do
-              when (token.face == #curse) do
+              when (#curse `elem` faces) do
                 locations <- getConnectedMoveLocations iid attrs.source
                 stillInPlay <- selectAny $ AssetWithId assetId
                 when (stillInPlay || notNull locations) do
@@ -80,8 +82,8 @@ instance RunMessage ShroudOfShadows4Effect where
                     when stillInPlay do
                       cardI18n $ scope "shroudOfShadows4" $ labeled "placeCharge" do
                         push $ AddUses attrs.source assetId Charge 1
-                      labeledI "moveToConnecting" do
-                        chooseTargetM iid locations $ moveTo attrs.source iid
+                    labeledI "moveToConnecting" do
+                      chooseTargetM iid locations $ moveTo attrs.source iid
           case attrs.source of
             AbilitySource (AssetSource assetId) 1 -> handleIt assetId
             AbilitySource (ProxySource (CardIdSource _) (AssetSource assetId)) 1 -> handleIt assetId
