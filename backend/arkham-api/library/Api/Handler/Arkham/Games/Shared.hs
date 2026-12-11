@@ -56,7 +56,7 @@ import Arkham.Game
 import Arkham.Game.Diff
 import Arkham.Game.Outcome (GameOutcome)
 import Arkham.Game.State
-import Arkham.Game.Utils (gameOutcomeOf)
+import Arkham.Game.Utils (gameOutcomeOf, modeScenario)
 import Arkham.GameEnv
 import Arkham.Id
 import Arkham.Investigator (lookupInvestigator)
@@ -91,7 +91,7 @@ import Data.These
 import Data.Time.Clock
 import Data.Traversable (for)
 import Data.UUID (nil)
-import Database.Esqueleto.Experimental hiding (update, (=.))
+import Database.Esqueleto.Experimental hiding (isNothing, update, (=.))
 import Database.Redis (Connection, RedisChannel, publish, runRedis)
 import Entity.Answer
 import Entity.Arkham.GameRaw
@@ -563,6 +563,8 @@ updateGame customCards response gameId mRoom = do
   rather than which request caused it. 0 means the caches survived. -}
   generationBefore <- customCardRegistryGeneration
   phasesRef <- newIORef []
+  -- Written under the game lock, logged after it.
+  missingStepRef <- newIORef False
   let
     -- Each mark closes the phase that led up to it, so the labels read as the
     -- work done to reach them rather than the instant they were taken at.
@@ -599,6 +601,10 @@ updateGame customCards response gameId mRoom = do
       gameJson@Game {gamePhase = oldPhase, ..} = arkhamGameCurrentData
       currentQueue =
         maybe [] (choiceMessages . arkhamStepChoice . entityVal) mLastStep
+
+    -- A missing row is not an empty queue: the history has a hole at this game's own
+    -- cursor, so the queue the engine parked is gone and this action resumes from nothing.
+    liftIO $ writeIORef missingStepRef (isNothing mLastStep)
 
     -- Deserializing `arkhamGameCurrentData` registered its durable snapshot.
     -- Overlay the owner's library after that point so card-builder saves are
@@ -645,8 +651,20 @@ updateGame customCards response gameId mRoom = do
             [SetActivePlayer playerId | activePlayer /= playerId]
               <> answerMessages
               <> [SetActivePlayer activePlayer | activePlayer /= playerId]
+        {- Re-run setup when the lost queue was setup's own continuation: otherwise the
+        engine opens the investigation phase on an empty board and re-asks forever, and
+        "restart scenario" cannot clear it because that undo lands on the same missing row
+        (#6207). 'RestartScenario' resets the board first, so a half-built one is not built
+        twice, and skips the intro. Keyed on the missing row rather than @inSetup@ alone,
+        which a healthy setup wears too. -}
+        let recoverSetup =
+              [ RestartScenario
+              | isNothing mLastStep
+              , gameInSetup
+              , isJust (modeScenario gameMode)
+              ]
         gameRef <- newIORef $ gameJson {gameCollectionCards = Transient (Just customCards)}
-        queueRef <- newQueue ((ClearUI : syncMsgs <> messages) <> currentQueue)
+        queueRef <- newQueue ((ClearUI : syncMsgs <> messages <> recoverSetup) <> currentQueue)
         genRef <- newIORef $ mkStdGen gameSeed
 
         -- Circuit breaker: cap runMessages at runMessagesTimeoutMicros so a
@@ -902,6 +920,12 @@ updateGame customCards response gameId mRoom = do
   when actAdvanced $ setGameUndoFloor gameId arkhamGameStep
 
   mark "publish"
+  missingStep <- readIORef missingStepRef
+  when missingStep
+    $ $(logWarn)
+    $ "missing step row, resumed with an empty queue: game="
+    <> gameIdToText gameId
+
   phases <- reverse <$> readIORef phasesRef
   finished <- liftIO getMonotonicTimeNSec
   generationAfter <- customCardRegistryGeneration
@@ -1311,6 +1335,8 @@ runMessagesInGroupCore p msgs gid = do
     case gameGameState arkhamGameCurrentData of
       IsActive | p arkhamGameCurrentData -> do
         mLastStep <- getBy (UniqueStep gid arkhamGameStep)
+        -- A missing row is not an empty queue; see the answer path's read. Not logged
+        -- here: this callback is only 'MonadIO'.
         let currentQueue = maybe [] (choiceMessages . arkhamStepChoice . entityVal) mLastStep
         gameRef <- liftIO $ newIORef arkhamGameCurrentData
         queueRef <- liftIO $ newQueue msgs

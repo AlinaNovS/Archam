@@ -11,6 +11,9 @@ as the same debug export the full-export endpoint serves, and the rows are
 deleted. The game stays playable -- only undo is affected -- and the first player
 to press undo is offered the history back.
 
+__The row the game is sitting on is not deleted.__ It is the only copy of the
+engine's message queue, so a game without it resumes from an empty one.
+
 __Nothing here decodes game data.__ Steps are read and written as raw @jsonb@ and
 the game blob comes from 'ArkhamGameRaw', so no 'Game' and no 'Message' is ever
 parsed. This is not an optimisation. The games most worth archiving are the
@@ -501,9 +504,14 @@ archiveGame app cfg env gameId = either (Left . reason) id <$> tryAny go
                     if map unValue current /= [raw.updatedAt]
                       then pure False
                       else do
+                        -- Every step except the one the game is sitting on: that row is
+                        -- not history, it is the queue the next action resumes from (#6207).
                         rawExecute
-                          "DELETE FROM arkham_steps WHERE arkham_game_id = ? AND step <= ?"
-                          [gameParam gameId, PersistInt64 (fromIntegral topStep)]
+                          "DELETE FROM arkham_steps WHERE arkham_game_id = ? AND step <= ? AND step <> ?"
+                          [ gameParam gameId
+                          , PersistInt64 (fromIntegral topStep)
+                          , PersistInt64 (fromIntegral raw.step)
+                          ]
                         {- A pending redo goes with them. It holds a whole copy of
                         the game ("Api.Arkham.Redo") and the steps it would have
                         returned through have just gone to the bucket, so it is
