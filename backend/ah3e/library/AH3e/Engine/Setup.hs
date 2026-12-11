@@ -254,8 +254,14 @@ setupScenario sc = do
       the Gate's Elders are neighborhood cards and its Lures are conditions. A scenario
       that does not name one in its setup leaves it in the binder rather than shuffling
       it into the deck its back belongs to. Only the code says which number it is, the
-      way an artifact's does. -}
-      inArchive d = "archive-" `T.isPrefixOf` coerce d.code
+      way an artifact's does.
+
+      Feast of Umordhoth's hunt cards 13-17 are the same thing under its own code
+      rather than "archive-", so a card any scenario holds back counts as well. The
+      scenario that owns one never reaches this case, the list below having dropped
+      it already. -}
+      heldBack d = any (\s -> d.code `elem` s.setAside) (Map.elems scenarioDefs)
+      inArchive d = "archive-" `T.isPrefixOf` coerce d.code || heldBack d
       toArchive d = copiesOf d >>= \cids -> #decks . #archive %= (<> cids)
   for_ [d | d <- defs, d.code `notElem` sc.setAside] \d -> case d.kind of
     NeighborhoodCard _ _ | inArchive d -> toArchive d
