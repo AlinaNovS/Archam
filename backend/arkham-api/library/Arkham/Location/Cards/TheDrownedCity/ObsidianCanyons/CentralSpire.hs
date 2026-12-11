@@ -1,7 +1,7 @@
 module Arkham.Location.Cards.TheDrownedCity.ObsidianCanyons.CentralSpire (centralSpire) where
 
 import Arkham.Ability
-import Arkham.Helpers.Modifiers (ModifierType (..), modifySelf)
+import Arkham.Helpers.Modifiers (ModifierType (..), modifySelfWhen)
 import Arkham.Location.CardDefs.TheDrownedCity.ObsidianCanyons qualified as Cards
 import Arkham.Location.Import.Lifted
 import Arkham.Matcher
@@ -17,7 +17,7 @@ centralSpire :: LocationCard CentralSpire
 centralSpire = location CentralSpire Cards.centralSpire 3 (PerPlayer 2)
 
 instance HasModifiersFor CentralSpire where
-  getModifiersFor (CentralSpire a) = modifySelf a [CannotBeMoved, CannotLeavePlay]
+  getModifiersFor (CentralSpire a) = modifySelfWhen a a.revealed [CannotBeMoved, CannotLeavePlay]
 
 instance HasAbilities CentralSpire where
   getAbilities (CentralSpire a) =

@@ -1,7 +1,7 @@
 module Arkham.Location.Cards.TheDrownedCity.ObsidianCanyons.WesternWall_11651 (westernWall_11651) where
 
 import Arkham.Ability
-import Arkham.Helpers.Modifiers (ModifierType (..), modifySelf)
+import Arkham.Helpers.Modifiers (ModifierType (..), modifySelfWhen)
 import Arkham.Location.CardDefs.TheDrownedCity.ObsidianCanyons qualified as Cards
 import Arkham.Location.Import.Lifted
 import Arkham.Matcher
@@ -17,7 +17,7 @@ westernWall_11651 :: LocationCard WesternWall_11651
 westernWall_11651 = location WesternWall_11651 Cards.westernWall_11651 2 (Static 0)
 
 instance HasModifiersFor WesternWall_11651 where
-  getModifiersFor (WesternWall_11651 a) = modifySelf a [CannotBeMoved, CannotLeavePlay]
+  getModifiersFor (WesternWall_11651 a) = modifySelfWhen a a.revealed [CannotBeMoved, CannotLeavePlay]
 
 instance HasAbilities WesternWall_11651 where
   getAbilities (WesternWall_11651 a) =

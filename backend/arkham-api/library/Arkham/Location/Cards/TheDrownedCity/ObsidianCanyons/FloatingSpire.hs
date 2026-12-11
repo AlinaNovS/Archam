@@ -1,7 +1,7 @@
 module Arkham.Location.Cards.TheDrownedCity.ObsidianCanyons.FloatingSpire (floatingSpire) where
 
 import Arkham.Ability
-import Arkham.Helpers.Modifiers (ModifierType (..), modifySelf)
+import Arkham.Helpers.Modifiers (ModifierType (..), modifySelfWhen)
 import Arkham.Location.CardDefs.TheDrownedCity.ObsidianCanyons qualified as Cards
 import Arkham.Location.Import.Lifted
 import Arkham.Matcher
@@ -17,7 +17,7 @@ floatingSpire :: LocationCard FloatingSpire
 floatingSpire = location FloatingSpire Cards.floatingSpire 4 (PerPlayer 1)
 
 instance HasModifiersFor FloatingSpire where
-  getModifiersFor (FloatingSpire a) = modifySelf a [CannotBeMoved, CannotLeavePlay]
+  getModifiersFor (FloatingSpire a) = modifySelfWhen a a.revealed [CannotBeMoved, CannotLeavePlay]
 
 instance HasAbilities FloatingSpire where
   getAbilities (FloatingSpire a) =

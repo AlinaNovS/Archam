@@ -1,7 +1,7 @@
 module Arkham.Location.Cards.TheDrownedCity.ObsidianCanyons.AncientDome (ancientDome) where
 
 import Arkham.Ability
-import Arkham.Helpers.Modifiers (ModifierType (..), modifySelf)
+import Arkham.Helpers.Modifiers (ModifierType (..), modifySelfWhen)
 import Arkham.Location.CardDefs.TheDrownedCity.ObsidianCanyons qualified as Cards
 import Arkham.Location.Import.Lifted
 import Arkham.Matcher
@@ -17,7 +17,7 @@ ancientDome :: LocationCard AncientDome
 ancientDome = location AncientDome Cards.ancientDome 2 (Static 0)
 
 instance HasModifiersFor AncientDome where
-  getModifiersFor (AncientDome a) = modifySelf a [CannotBeMoved, CannotLeavePlay]
+  getModifiersFor (AncientDome a) = modifySelfWhen a a.revealed [CannotBeMoved, CannotLeavePlay]
 
 instance HasAbilities AncientDome where
   getAbilities (AncientDome a) =
