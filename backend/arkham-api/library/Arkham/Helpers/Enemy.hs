@@ -26,7 +26,7 @@ import Arkham.Helpers.Ref
 import Arkham.Helpers.Scenario (scenarioField)
 import Arkham.Helpers.Source (sourceMatches)
 import Arkham.Helpers.Window hiding (attackSource)
-import Arkham.History (defeatedEnemyHealth)
+import Arkham.History (defeatedEnemyAttrs, defeatedEnemyHealth)
 import Arkham.Id
 import Arkham.Keyword hiding (Surge)
 import Arkham.Matcher hiding (DealtDamage, canEnterLocation)
@@ -538,6 +538,18 @@ getDefeatedEnemyHealth eid = do
     -- answered after that finds no enemy at all, so fall back to the health
     -- recorded at the moment it was defeated.
     Nothing -> fmap defeatedEnemyHealth . lookup eid <$> scenarioField ScenarioDefeatedEnemies
+
+{- | The card of an enemy that may already be gone. 'Window.IfEnemyDefeated'
+resolves after disposal (see 'Arkham.Behavior.Defeat.closeDefeat'), and
+'clearRemovedEntities' can drop the entity before the window's prompt is
+answered, so fall back to the attrs recorded at the moment it was defeated.
+'IsCard EnemyAttrs' builds the same card the 'EnemyCard' field does.
+-}
+getDefeatedEnemyCard :: HasGame m => EnemyId -> m (Maybe Card)
+getDefeatedEnemyCard eid =
+  getEnemyField EnemyCard eid >>= \case
+    Just card -> pure (Just card)
+    Nothing -> fmap (toCard . defeatedEnemyAttrs) . lookup eid <$> scenarioField ScenarioDefeatedEnemies
 
 type family FlatField k where
   FlatField (Maybe a) = a

@@ -5,10 +5,9 @@ import Arkham.Asset.Cards qualified as Cards
 import Arkham.Asset.Import.Lifted hiding (EnemyAttacks)
 import Arkham.Attack.Types
 import Arkham.Card
-import Arkham.Enemy.Types (Field (EnemyCard))
+import Arkham.Helpers.Enemy (getDefeatedEnemyCard)
 import Arkham.Helpers.Window (defeatedEnemy, getAttackDetails)
 import Arkham.Matcher hiding (PlaceUnderneath)
-import Arkham.Projection
 import Arkham.Slot
 import Arkham.Trait (toTraits)
 
@@ -44,10 +43,10 @@ instance RunMessage BindersJarInterdimensionalPrison1 where
   runMessage msg a@(BindersJarInterdimensionalPrison1 (With attrs meta)) = runQueueT $ case msg of
     UseCardAbility _iid (isSource attrs -> True) 1 (defeatedEnemy -> eid) _ -> do
       don'tAddToVictory eid
-      push $ RemovedFromPlay (toSource eid)
-      card <- field EnemyCard eid
-      push $ ObtainCard card.id
-      push $ PlaceUnderneath (toTarget attrs) [card]
+      getDefeatedEnemyCard eid >>= traverse_ \card -> do
+        push $ RemovedFromPlay (toSource eid)
+        push $ ObtainCard card.id
+        push $ PlaceUnderneath (toTarget attrs) [card]
       pure a
     PlaceUnderneath _ [c] -> do
       attrs' <- liftRunMessage msg attrs
