@@ -1,5 +1,10 @@
 {
   "heading": "Màn VI",
+  "label": {
+    "lightTheBrazier": "Thắp sáng lò than",
+    "unlightTheBrazier": "Dập tắt lò than",
+    "leaveBrazierAlone": "Để nguyên lò than"
+  },
   "intro": {
     "title": "Màn VI: Hợp nhất và Tỉnh ngộ",
     "label": {

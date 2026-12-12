@@ -1,4 +1,9 @@
 {
+  "label": {
+    "lightTheBrazier": "Allumer le brasero",
+    "unlightTheBrazier": "Éteindre le brasero",
+    "leaveBrazierAlone": "Laisser le brasero tel quel"
+  },
   "tokens": {
     "easyStandard": {
       "skull": "-2. If this is a skill test during a _circle_ action, reveal another token.",

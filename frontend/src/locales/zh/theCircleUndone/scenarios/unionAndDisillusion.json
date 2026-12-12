@@ -41,6 +41,9 @@
     }
   },
   "label": {
+    "lightTheBrazier": "点燃火盆",
+    "unlightTheBrazier": "熄灭火盆",
+    "leaveBrazierAlone": "不理会火盆",
     "unvisitedIsleMistyClearing": {
       "doom": "Place 1 doom on this location"
     },

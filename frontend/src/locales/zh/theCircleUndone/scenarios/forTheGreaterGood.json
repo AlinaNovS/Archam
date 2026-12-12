@@ -29,7 +29,7 @@
     }
   },
   "label": {
-    "unlight": "在你的位置点燃一个火盆",
+    "unlight": "在你的位置熄灭一个火盆",
     "exhaust": "消耗幽灵守望者",
     "damage": "对幽灵守望者造成5点伤害",
     "puzzleBox": {
