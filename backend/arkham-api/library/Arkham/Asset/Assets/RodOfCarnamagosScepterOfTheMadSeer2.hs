@@ -3,6 +3,7 @@ module Arkham.Asset.Assets.RodOfCarnamagosScepterOfTheMadSeer2 (rodOfCarnamagosS
 import Arkham.Ability
 import Arkham.Asset.Cards qualified as Cards
 import Arkham.Asset.Import.Lifted
+import Arkham.Helpers.ChaosToken (getModifiedChaosTokenFace)
 import Arkham.Helpers.Investigator (searchBondedFor)
 import Arkham.I18n
 import Arkham.Matcher
@@ -37,7 +38,7 @@ instance RunMessage RodOfCarnamagosScepterOfTheMadSeer2 where
       pure . RodOfCarnamagosScepterOfTheMadSeer2 $ With attrs (meta {chosenEnemy = eid})
     RequestedChaosTokens source (Just iid) tokens | isSource attrs source -> do
       for_ (chosenEnemy meta) \eid -> do
-        let curses = count ((== #curse) . (.face)) tokens
+        curses <- count (elem #curse) <$> traverse getModifiedChaosTokenFace tokens
         when (curses > 0) do
           rots <- searchBondedFor iid (CardWithTrait Rot)
           focusCards rots do

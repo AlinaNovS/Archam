@@ -3,6 +3,7 @@ module Arkham.Asset.Assets.RodOfCarnamagosScepterOfTheMadSeer (rodOfCarnamagosSc
 import Arkham.Ability
 import Arkham.Asset.Cards qualified as Cards
 import Arkham.Asset.Import.Lifted
+import Arkham.Helpers.ChaosToken (getModifiedChaosTokenFaces)
 import Arkham.Helpers.Investigator (searchBondedFor)
 import Arkham.Matcher
 import Arkham.Placement
@@ -30,7 +31,7 @@ instance RunMessage RodOfCarnamagosScepterOfTheMadSeer where
     RequestedChaosTokens (isAbilitySource attrs 1 -> True) (Just iid) tokens -> do
       continue_ iid
       for_ (getAssetMeta attrs) \eid -> do
-        when (any ((== #curse) . (.face)) tokens) do
+        whenM (elem #curse <$> getModifiedChaosTokenFaces tokens) do
           rots <- searchBondedFor iid (CardWithTrait Rot)
           for_ (nonEmpty rots) \rots' -> do
             rot <- sample rots'

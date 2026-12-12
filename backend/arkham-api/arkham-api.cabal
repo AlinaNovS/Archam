@@ -9913,6 +9913,8 @@ test-suite spec
       Arkham.Asset.Assets.QuickStudy2Spec
       Arkham.Asset.Assets.RabbitsFootSpec
       Arkham.Asset.Assets.ResearchLibrarianSpec
+      Arkham.Asset.Assets.RodOfCarnamagosScepterOfTheMadSeer2Spec
+      Arkham.Asset.Assets.RodOfCarnamagosScepterOfTheMadSeerSpec
       Arkham.Asset.Assets.Rolands38SpecialSpec
       Arkham.Asset.Assets.RunicAxeSpec
       Arkham.Asset.Assets.Safeguard2Spec
