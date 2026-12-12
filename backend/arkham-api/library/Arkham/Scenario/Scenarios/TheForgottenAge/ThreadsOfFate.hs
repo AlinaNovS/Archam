@@ -383,14 +383,18 @@ instance RunMessage ThreadsOfFate where
       isReturnTo <- Arkham.Helpers.Scenario.getIsReturnTo
       if isReturnTo
         then do
-          meta <- getCampaignMeta @Metadata
+          standalone <- getIsStandalone
           let completedCount =
                 (+ sum (IntMap.elems actPairCountMap)) . sum . map length $ toList attrs.completedActStack
-          push $ SetCampaignMeta $ toJSON $ meta {bonusXp = Map.fromList $ map (,completedCount) iids}
+          -- standalone has no campaign meta to restrict the bonus into (#6209)
+          unless standalone do
+            meta <- getCampaignMeta @Metadata
+            push $ SetCampaignMeta $ toJSON $ meta {bonusXp = Map.fromList $ map (,completedCount) iids}
           xp <-
             allGainXpWithBonus' attrs
               $ mconcat
-              $ [toBonus "forgingYourOwnPath" 2 | act3dCompleted && not alejandroOwned && forgingYourOwnPath]
+              $ [toBonus "bonus" completedCount | standalone]
+              <> [toBonus "forgingYourOwnPath" 2 | act3dCompleted && not alejandroOwned && forgingYourOwnPath]
               <> [toBonus "forgingYourOwnPath" 2 | act3fCompleted && forgingYourOwnPath]
           resolutionFlavor $ withVars ["xp" .= xp] $ scope "resolution1" do
             setTitle "title"
