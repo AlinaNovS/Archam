@@ -5609,7 +5609,7 @@ instance Projection Investigator where
         pure $ max 0 (health - investigatorHealthDamage attrs)
       InvestigatorPlacement -> pure investigatorPlacement
       InvestigatorLocation -> do
-        mods <- getModifiers iid
+        mods <- getFullModifiers iid
         settings <- getSettings
         game <- getGame
         let
@@ -5617,10 +5617,7 @@ instance Projection Investigator where
           mAsIfAt =
             if strictMode
               then Nothing
-              else
-                headMay $ mods & mapMaybe \case
-                  AsIfAt lid -> Just lid
-                  _ -> Nothing
+              else resolveAsIfAt (map toSource $ gameActiveAbilities game) mods
         case investigatorPlacement of
           AtLocation lid -> pure $ mAsIfAt <|> Just lid
           InVehicle aid -> (mAsIfAt <|>) . join <$> fieldMay AssetLocation aid
@@ -7536,6 +7533,31 @@ runMessages gameId observers = do
               runMessages gameId observers
         go msg
 
+{- | Which of the live 'AsIfAt' grants governs right now.
+
+'AsIfAt' is singular -- "treat yourself as being at L" -- but modifiers are an
+unordered list, and the effect-sourced ones reach it in 'EffectId' (random UUID)
+order. Two are live at once whenever an ability that grants one resolves INSIDE
+another that does: two copies of Spiritual Echo (2) echoing the same Spell, where
+the outer echo's own copy opens the "after you activate" window the inner echo
+reacts to. Taking the head of the list hands the location to whichever UUID sorted
+first, so the inner echo investigated at the OUTER echo's location about half the
+time (#6227).
+
+'gameActiveAbilities' is a stack, innermost first, so prefer the grant whose source
+ability is resolving nearest the top. A grant from something that is not an active
+ability sorts last, 'List.sortOn' is stable, and a single live grant short-circuits,
+so nothing with one 'AsIfAt' changes.
+-}
+resolveAsIfAt :: [Source] -> [Modifier] -> Maybe LocationId
+resolveAsIfAt activeSources mods =
+  case [(modifierSource m, loc) | m@(modifierType -> AsIfAt loc) <- mods] of
+    [] -> Nothing
+    [(_, loc)] -> Just loc
+    candidates -> snd <$> headMay (List.sortOn (depth . fst) candidates)
+ where
+  depth src = fromMaybe maxBound $ List.elemIndex src activeSources
+
 getAsIfLocationMap :: HasGame m => m (Map InvestigatorId LocationId)
 getAsIfLocationMap = do
   g <- getGame
@@ -7543,7 +7565,7 @@ getAsIfLocationMap = do
 
   Map.fromList <$> forMaybeM investigators \iid -> do
     let mods = Map.findWithDefault [] (toTarget iid) (gameModifiers g)
-        mAsIf = listToMaybe [loc | (modifierType -> AsIfAt loc) <- mods]
+        mAsIf = resolveAsIfAt (map toSource $ gameActiveAbilities g) mods
     pure $ (iid,) <$> mAsIf
 
 getInvestigatorSanityHealthMap :: HasGame m => m (Map InvestigatorId (Int, Int))
@@ -7567,7 +7589,7 @@ handleAsIfChanges asIfMap g = withMetric "handleAsIfChanges" $ go (Map.toList as
   go [] g' = pure g'
   go ((iid, loc) : rest) g' = do
     let mods = Map.findWithDefault [] (toTarget iid) (gameModifiers g')
-        mAsIf = listToMaybe [loc' | (modifierType -> AsIfAt loc') <- mods]
+        mAsIf = resolveAsIfAt (map toSource $ gameActiveAbilities g') mods
         handleEnemy Nothing g'' enemy = do
           stillExists <- loc <=~> LocationWithId loc
           runMessage
