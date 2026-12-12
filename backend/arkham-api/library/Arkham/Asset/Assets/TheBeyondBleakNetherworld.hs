@@ -8,6 +8,7 @@ import Arkham.ChaosBag.RevealStrategy
 import Arkham.ChaosToken
 import Arkham.Enemy.CardDefs.Standalone qualified as Enemies
 import Arkham.Enemy.Types qualified as Field
+import Arkham.Helpers.Card (isSpiritCard)
 import Arkham.Helpers.Investigator (canHaveHorrorHealed)
 import Arkham.Helpers.Message (createEnemyWithPlacement_)
 import Arkham.Helpers.Modifiers (ModifierType (..), modifySelect)
@@ -178,6 +179,17 @@ instance RunMessage TheBeyondBleakNetherworld where
               pushM $ createEnemyWithPlacement_ card $ AttachedToAsset attrs.id (Just $ InPlayArea iid)
             _ -> error "Invalid card type"
           pure . TheBeyondBleakNetherworld $ attrs `with` Meta rest Nothing Nothing
+    {- The spirit deck is a zone, so it has to answer ObtainCard like every other
+    one (Asset/Runner, Enemy/Runner, handleObtainCard): something else may claim
+    a spirit's card after it has already returned here. Binder's Jar reacts to
+    IfEnemyDefeated, which resolves after disposal, so Vengeful Shade sat in the
+    spirit deck *and* beneath the jar (#6210). -}
+    ObtainCard cardId -> do
+      attrs' <- liftRunMessage msg attrs
+      pure
+        . TheBeyondBleakNetherworld
+        $ attrs'
+        `with` meta {spiritDeck = filter ((/= cardId) . toCardId) (spiritDeck meta)}
     ScenarioSpecific "theBeyond:addToSpiritDeck" v -> do
       spiritDeck' <- shuffleM (spiritDeck meta <> toResult v)
       pure . TheBeyondBleakNetherworld $ attrs `with` meta {spiritDeck = spiritDeck'}
@@ -190,10 +202,16 @@ instance RunMessage TheBeyondBleakNetherworld where
       pure . TheBeyondBleakNetherworld $ attrs `with` meta {spiritDeck = spiritDeck meta <> [toResult v]}
     Discarded _ _ card@(PlayerCard pc) -> case attrs.controller of
       Nothing -> pure a
-      Just iid ->
-        field InvestigatorSideDeck iid >>= \case
-          Just cards | pc `elem` cards -> do
-            obtainCard card
-            pure . TheBeyondBleakNetherworld $ attrs `with` meta {spiritDeck = spiritDeck meta <> [card]}
-          _ -> pure a
+      Just iid -> do
+        {- 'isSpiritCard' matches on card id: a card reconstructed from an entity --
+        an enemy spirit, or one handed back from beneath Binder's Jar -- need not
+        equal the side-deck copy field for field, and the enemy discard path
+        already decides by id, so deciding by whole-card equality here could drop
+        a spirit into no zone at all (#6067, #6210). -}
+        whenM (isSpiritCard iid pc) do
+          -- Appending inline would lose to our own queued ObtainCard above, which
+          -- now filters the spirit deck; returnSpirit lands after it instead.
+          obtainCard card
+          push $ ScenarioSpecific "theBeyond:returnSpirit" (toJSON card)
+        pure a
     _ -> TheBeyondBleakNetherworld . (`with` meta) <$> liftRunMessage msg attrs

@@ -74,6 +74,7 @@ import Arkham.Key
 import Arkham.Location.Types (Field (..))
 import Arkham.Matcher hiding (
   AssetCard,
+  Discarded,
   EventCard,
   LocationCard,
   PlayCard,
@@ -773,14 +774,23 @@ payCostFrom msg c iid skipAdditionalCosts mCostSource cost = do
     DiscardUnderneathCardCost assetId cardMatcher -> do
       cards <- filterM (<=~> cardMatcher) =<< field AssetCardsUnderneath assetId
       let
+        {- Raise the Discarded so the discard pipeline actually runs -- a bare
+        AddToDiscard is heard by nothing, so a spirit discarded from beneath
+        Binder's Jar went to Jim's own discard pile instead of the bottom of the
+        spirit deck (#6210). InvestigatorTarget, never AssetTarget: the latter
+        reads as the holding asset itself being discarded. -}
         discardIt = \case
-          PlayerCard pc -> [AddToDiscard owner pc | owner <- maybeToList (pcOwner pc)]
-          EncounterCard ec -> [AddToEncounterDiscard ec]
+          PlayerCard pc -> case pcOwner pc of
+            Nothing -> pure []
+            Just owner -> do
+              spirit <- isSpiritCard owner pc
+              pure $ Discarded (toTarget owner) source (PlayerCard pc) : [AddToDiscard owner pc | not spirit]
+          EncounterCard ec -> pure [AddToEncounterDiscard ec]
           _ -> error "Unhandled DiscardUnderneathCardCost"
-      pushAll
-        [ FocusCards cards
-        , chooseOrRunOne player [targetLabel card (UnfocusCards : discardIt card) | card <- cards]
-        ]
+      choices <- for cards \card -> do
+        msgs <- discardIt card
+        pure $ targetLabel card (UnfocusCards : msgs)
+      pushAll [FocusCards cards, chooseOrRunOne player choices]
       pure c
     DiscardDrawnCardCost -> do
       let

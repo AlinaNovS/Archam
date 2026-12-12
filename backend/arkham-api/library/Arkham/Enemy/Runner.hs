@@ -2692,9 +2692,7 @@ instance RunMessage EnemyAttrs where
               -- to the bottom of the spirit deck. 'handleDiscarded' already guards
               -- the asset spirits this way; without the same guard here Vengeful
               -- Shade landed in the discard pile *and* the spirit deck (#6067).
-              sideDeck <- fieldMap InvestigatorSideDeck (fromMaybe []) iid'
-              unless (any ((== toCardId pc) . toCardId) sideDeck)
-                $ push (AddToDiscard iid' pc)
+              unlessM (isSpiritCard iid' pc) $ push (AddToDiscard iid' pc)
           EncounterCard _ -> pure ()
           VengeanceCard _ -> error "Vengeance card"
 

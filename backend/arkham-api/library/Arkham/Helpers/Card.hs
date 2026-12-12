@@ -547,3 +547,16 @@ getUnboundedModifiedCardCost iid c@(EncounterCard _) = do
   applyModifier n _ = pure n
 getUnboundedModifiedCardCost _ (VengeanceCard _) =
   error "should not happen for vengeance"
+
+{- | Is this card one of parallel Jim Culver's spirits, i.e. a card from his side
+deck? A spirit never reaches the discard pile: The Beyond hears the @Discarded@
+and returns it to the bottom of the spirit deck instead (#6067, #6210).
+
+Compares card ids rather than whole cards: the side-deck list is never mutated,
+so membership is a stable "this card came from a side deck" test, and a card
+reconstructed from an entity need not match the side-deck copy field for field.
+-}
+isSpiritCard :: (HasGame m, IsCard card) => InvestigatorId -> card -> m Bool
+isSpiritCard iid card = do
+  sideDeck <- fieldMap Field.InvestigatorSideDeck (fromMaybe []) iid
+  pure $ any ((== toCardId card) . toCardId) sideDeck
