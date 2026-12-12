@@ -10,10 +10,11 @@ spec :: Spec
 spec = describe "Heavy Furs" $ do
   it "reacts to a revealed symbol" . heavyFursFights False $ const useReaction
 
-  it "stops matching IsSymbol once Snipe (1) resolves that symbol as a 0" . heavyFursFights True $ \_ -> do
+  it "is not offered once Snipe (1) resolves that symbol as a 0" . heavyFursFights True $ \furs -> do
     token <- selectJust AnyChaosToken
     getModifiedChaosTokenFace token `shouldReturn` [Zero]
     (token <=~> IsSymbol) `shouldReturn` False
+    assertNoReactionOf furs
 
 {- | Fight with a .45 Automatic and reveal a skull, optionally after playing
 Snipe (1), which makes the symbols of that fight resolve as a 0.
