@@ -1,6 +1,7 @@
 module Arkham.Asset.Assets.RodOfCarnamagosScepterOfTheMadSeer2Spec (spec) where
 
 import Arkham.Asset.Cards qualified as Assets
+import Arkham.Enemy.Types (Enemy)
 import Arkham.Event.Cards qualified as Events
 import Arkham.Investigator.Cards qualified as Investigators
 import Arkham.Matcher

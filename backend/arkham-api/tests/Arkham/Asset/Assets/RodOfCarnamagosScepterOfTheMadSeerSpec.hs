@@ -1,6 +1,7 @@
 module Arkham.Asset.Assets.RodOfCarnamagosScepterOfTheMadSeerSpec (spec) where
 
 import Arkham.Asset.Cards qualified as Assets
+import Arkham.Enemy.Types (Enemy)
 import Arkham.Event.Cards qualified as Events
 import Arkham.Investigator.Cards qualified as Investigators
 import Arkham.Matcher
@@ -12,21 +13,21 @@ spec = describe "Rod of Carnamagos" do
   it "attaches a Rot for a revealed curse token"
     . jimUsesTheRod [CurseToken, Zero, Zero, Zero, Zero]
     $ \enemy -> do
-      click
+      click "continue past the revealed tokens"
       attachedRots enemy `shouldReturn` 1
 
   it "attaches a Rot when Jim Culver resolves an elder sign as a curse token"
     . jimUsesTheRod [ElderSign, Zero, Zero, Zero, Zero]
     $ \enemy -> do
       clickLabel "$label.resolveAsCurse"
-      click
+      click "continue past the revealed tokens"
       attachedRots enemy `shouldReturn` 1
 
   it "attaches nothing when Jim takes the elder sign as printed"
     . jimUsesTheRod [ElderSign, Zero, Zero, Zero, Zero]
     $ \enemy -> do
       clickLabel "$label.resolveAsElderSign"
-      click
+      click "continue past the revealed tokens"
       attachedRots enemy `shouldReturn` 0
 
 attachedRots :: Enemy -> TestAppT Int
