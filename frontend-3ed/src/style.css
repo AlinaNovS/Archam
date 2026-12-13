@@ -709,6 +709,12 @@ body.moving .draggable-inv { cursor:grabbing; }
   font:600 13px/1.4 ui-monospace,monospace; text-align:center; }
 .codex-card.no-art .asset-name { display:block; font-weight:600; }
 .codex-tok { position:absolute; right:-6px; top:-6px; }
+/* the repair buttons take the left edge, where no badge of the card's own sits */
+.dbg-codex-flip, .dbg-codex-archive { position:absolute; left:-6px; z-index:2; border-radius:13px;
+  min-width:26px; height:26px; padding:0; line-height:1; font-size:13px;
+  display:inline-flex; align-items:center; justify-content:center; }
+.dbg-codex-flip { bottom:-6px; }
+.dbg-codex-archive { top:-6px; }
 /* a card keeping both piles stacks them down its corner */
 .codex-tok.doom { top:28px; }
 .ask-row { display:grid; grid-template-columns:236px minmax(0,1fr); gap:12px; align-items:start; }

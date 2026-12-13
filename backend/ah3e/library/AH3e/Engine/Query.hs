@@ -49,6 +49,24 @@ playingInvestigators = filter isPlaying <$> investigatorsInPlay
 investigatorIsPlaying :: InvestigatorId -> GameM Bool
 investigatorIsPlaying iid = uses #investigators (maybe False isPlaying . Map.lookup iid)
 
+{- | Who reads a codex card that acts on its own: the first investigator still
+playing, and otherwise the leader's, down though they are. A card that flips on
+the state of the board flips whenever that state arrives, and nobody is upright
+between a defeat and the replacement who joins at the start of the next round --
+a whole mythos phase and its reckoning, in solo the whole table. What such a card
+reads must still be read there, because it has already turned over: a card that
+flips and then drops what it says leaves the scenario on a face nothing can act
+on, with no way back to the one it came from. Total, so it cannot be dropped;
+every player keeps an investigator once the table is made, defeated or not.
+-}
+codexReader :: HasCallStack => ArchiveNumber -> GameM EffectCtx
+codexReader n = do
+  ps <- playingInvestigators
+  iid <- case ps of
+    i : _ -> pure i.id
+    [] -> fromJustNote "no investigator to read the codex" <$> (leaderPlayer >>= investigatorOfPlayer)
+  pure (EffectCtx iid (SourceCodex n) Nothing)
+
 getSpace :: HasCallStack => SpaceId -> GameM Space
 getSpace sid = uses (#board . #spaces) (fromJustNote ("unknown space " <> show sid) . Map.lookup sid)
 

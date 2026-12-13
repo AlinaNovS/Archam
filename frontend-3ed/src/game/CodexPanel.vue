@@ -25,6 +25,10 @@ const stack = (n: number) =>
     { length: Math.min(4, n) },
     (_, k) => `${(k + 1) * 3}px ${(k + 1) * 3}px 0 -1px #111, ${(k + 1) * 3}px ${(k + 1) * 3}px 0 0 #555`,
   ).join(', ')
+/* Debug repair for a codex card the scenario left on a side nobody acted on: turning
+it back clears what it recorded as fired, so its own trigger picks it up again. */
+const flipCodex = (n: number) => void ctx.debugAction('DebugFlipCodexCard', n)
+const archiveCodex = (n: number) => void ctx.debugAction('DebugRemoveCodexCard', n)
 const rumor = computed(() => {
   const r = g.value.rumor
   if (!r) return null
@@ -60,6 +64,22 @@ const rumor = computed(() => {
         ><span v-if="e.tokens?.doom" class="codex-tok doom"
           ><Tok name="doom" :count="e.tokens.doom" :title="`${e.tokens.doom} doom on this card`" :size="34" always
         /></span>
+        <template v-if="ctx.dbgOn.value">
+          <button
+            class="dbg-codex-flip"
+            title="Turn this codex card over, and read the side it lands on"
+            @click.stop="flipCodex(e.number)"
+          >
+            ⟳
+          </button>
+          <button
+            class="dbg-codex-archive"
+            title="Send this codex card back to the archive"
+            @click.stop="archiveCodex(e.number)"
+          >
+            ×
+          </button>
+        </template>
       </figure>
       <figure
         v-if="rumor"

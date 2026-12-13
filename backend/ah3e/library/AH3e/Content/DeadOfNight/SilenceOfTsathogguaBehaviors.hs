@@ -59,11 +59,6 @@ markerColour = "white"
 entryOf :: ArchiveNumber -> GameM (Maybe CodexEntry)
 entryOf n = uses #codex (listToMaybe . filter ((== n) . (.number)))
 
-codexCtx :: ArchiveNumber -> GameM (Maybe EffectCtx)
-codexCtx n = do
-  ps <- playingInvestigators
-  pure (case ps of i : _ -> Just (EffectCtx i.id (SourceCodex n) Nothing); [] -> Nothing)
-
 doomAtLeast :: Int -> CodexEntry -> GameM Bool
 doomAtLeast n e = do
   doom <- use #sheetDoom
@@ -393,11 +388,11 @@ arkhamRavaged =
           else do
             here <- use #round
             let marked = Map.lookup "marked-round" e.tokens == Just here
-            ctx <- codexCtx 58
-            pure case ctx of
-              _ | marked -> Just [LogText "The device holds Tsathoggua back for now"]
-              Just c -> Just (replicate n (ResolveEffect c (Custom "sot-advance")))
-              Nothing -> Nothing
+            ctx <- codexReader 58
+            pure
+              $ if marked
+                then Just [LogText "The device holds Tsathoggua back for now"]
+                else Just (replicate n (ResolveEffect ctx (Custom "sot-advance")))
     , afterMonsterDefeated = \_ mid _ -> do
         code <- cardCode mid
         pure

@@ -367,6 +367,14 @@ data DebugAction
     DebugGainFromDisplay InvestigatorId CardId
   | DebugDiscardCard CardId
   | DebugAddToCodex ArchiveNumber
+  | {- | turn a codex card over the way the scenario would, reveal effect and all.
+    A card that flipped and then lost what its new side had to say -- nobody was
+    upright to read it -- is repaired by turning it back, which clears what it
+    recorded as fired and lets its own trigger find it again.
+    -}
+    DebugFlipCodexCard ArchiveNumber
+  | -- | send a codex card back to the archive, for one that should already have gone
+    DebugRemoveCodexCard ArchiveNumber
   | DebugResolveEffect InvestigatorId Effect
   | DebugDrawMythos InvestigatorId MythosToken
   | DebugSetDelayed InvestigatorId Bool

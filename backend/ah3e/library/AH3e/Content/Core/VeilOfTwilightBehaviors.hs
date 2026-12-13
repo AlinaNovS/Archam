@@ -97,12 +97,6 @@ anomalySpaces = do
 entryOf :: ArchiveNumber -> GameM (Maybe CodexEntry)
 entryOf n = uses #codex (listToMaybe . filter ((== n) . (.number)))
 
--- | An effect context for a codex card acting on its own, read from whoever is up.
-codexCtx :: ArchiveNumber -> GameM (Maybe EffectCtx)
-codexCtx n = do
-  ps <- playingInvestigators
-  pure (case ps of i : _ -> Just (EffectCtx i.id (SourceCodex n) Nothing); [] -> Nothing)
-
 {- | A codex trigger that flips its card and hands the rest to one of the card's own
 effects, so the two sides of a "flip and read" card stay apart.
 -}
@@ -112,7 +106,9 @@ flipAndRead key n cond eff =
     { key = key
     , once = True
     , condition = cond
-    , action = \_ -> codexCtx n >>= traverse_ \ctx -> pushAll [FlipCodexCard n, ResolveEffect ctx eff]
+    , action = \_ -> do
+        ctx <- codexReader n
+        pushAll [FlipCodexCard n, ResolveEffect ctx eff]
     }
 
 doomAtLeast :: Int -> CodexEntry -> GameM Bool
@@ -157,10 +153,14 @@ threshold =
         [ CodexTrigger
             { key = "threshold"
             , once = True
-            , condition = \e -> do
+            , {- The offer is the one thing this card does, and only an investigator
+              who is upright can take it, so the threshold waits for one rather than
+              turning over to an empty table and settling as a refusal nobody made. -}
+              condition = \e -> do
                 clues <- use #sheetClues
                 doom <- use #sheetDoom
-                pure (not e.flipped && clues + doom >= 2)
+                up <- playingInvestigators
+                pure (not e.flipped && not (null up) && clues + doom >= 2)
             , action = \_ -> push (FlipCodexCard 20)
             }
         ]
@@ -168,7 +168,8 @@ threshold =
       only once everyone has answered is it settled. A push goes to the front of the
       queue, so the whole sequence is pushed once, in the order it is printed. -}
       onFlip = \e ->
-        when e.flipped $ codexCtx 20 >>= traverse_ \ctx -> do
+        when e.flipped do
+          ctx <- codexReader 20
           iids <- map (.id) <$> playingInvestigators
           pushAll
             [ FlipCodexCard 21
@@ -409,7 +410,8 @@ sanfordRevealed :: CodexBehavior
 sanfordRevealed =
   defaultCodexBehavior
     { onAdd = \e ->
-        unless e.flipped $ codexCtx 26 >>= traverse_ \ctx ->
+        unless e.flipped do
+          ctx <- codexReader 26
           push (ResolveEffect ctx (Custom "vot-place-scar-2"))
     , triggers =
         [ CodexTrigger

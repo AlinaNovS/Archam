@@ -129,11 +129,6 @@ reckoning _ = do
 entryOf :: ArchiveNumber -> GameM (Maybe CodexEntry)
 entryOf n = uses #codex (listToMaybe . filter ((== n) . (.number)))
 
-codexCtx :: ArchiveNumber -> GameM (Maybe EffectCtx)
-codexCtx n = do
-  ps <- playingInvestigators
-  pure (case ps of i : _ -> Just (EffectCtx i.id (SourceCodex n) Nothing); [] -> Nothing)
-
 {- | Card 41. Three tokens of any kind on the sheet and the violence turns on the
 investigators; from there its reckoning feeds every human monster's space.
 -}
@@ -153,9 +148,9 @@ oneMoreSpark =
                     #sheetTokens
                     (sum . Map.elems . Map.filterWithKey (\k _ -> notElem k (map gangKey [minBound .. maxBound])))
                 pure (not e.flipped && clues + doom + markers + others >= 3)
-            , action = \_ ->
-                codexCtx 41 >>= traverse_ \ctx ->
-                  pushAll [ResolveEffect ctx (Custom "sitd-first-blood"), AddArchiveToCodex 51, FlipCodexCard 41]
+            , action = \_ -> do
+                ctx <- codexReader 41
+                pushAll [ResolveEffect ctx (Custom "sitd-first-blood"), AddArchiveToCodex 51, FlipCodexCard 41]
             }
         , CodexTrigger
             { key = "shadow-of-death"
@@ -294,14 +289,13 @@ gangCard gang n =
           then pure []
           else do
             theirs <- monsterOf (other gang) mid
-            ctx <- codexCtx n
+            ctx <- codexReader n
             pure
               [ m
               | theirs
-              , Just c <- [ctx]
               , m <-
                   [ ResolveEffect
-                      c
+                      ctx
                       ( Choose
                           [ ("Propose an alliance with " <> gangName gang, Custom ("sitd-ally-" <> tshow (number n)))
                           , ("Not yet", Custom ("sitd-refused-" <> tshow (number n)))
@@ -529,7 +523,8 @@ workingAnAngle =
         ]
     , reckoning = \e -> if e.flipped then Nothing else Just (Custom "sitd-angle-reckoning")
     , onFlip = \e ->
-        when e.flipped $ codexCtx 46 >>= traverse_ \ctx ->
+        when e.flipped do
+          ctx <- codexReader 46
           push (ResolveEffect ctx (Custom "sitd-angle-settle"))
     }
 

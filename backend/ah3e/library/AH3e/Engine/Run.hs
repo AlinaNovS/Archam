@@ -205,7 +205,10 @@ dispatch msg = case msg of
       investigatorL i.id . #status .= Playing
       void (noticedEngageOnEntry i.id sid)
     #investigators %= Map.map \i -> i {active = True, actionsTaken = 0, bonusActions = 0, lockedAssets = []}
-    push NextActionTurn
+    {- A codex card may be waiting on somebody being upright to read it: the table
+    is empty from a defeat until the replacement arrives here, and a trigger held
+    back over that gap has no other state change to bring it round. -}
+    pushAll ([CheckStateTriggers | not (null joining)] <> [NextActionTurn])
   NextActionTurn -> do
     candidates <- filter (.active) <$> playingInvestigators
     case candidates of
@@ -2868,6 +2871,8 @@ runDebug = \case
     when inDisplay $ push (GainFromDisplay iid cid)
   DebugDiscardCard cid -> discardAsset cid
   DebugAddToCodex n -> push (AddArchiveToCodex n)
+  DebugFlipCodexCard n -> push (FlipCodexCard n)
+  DebugRemoveCodexCard n -> push (RemoveCodexCard n)
   DebugResolveEffect iid eff -> push (ResolveEffect (EffectCtx iid SourceDebug Nothing) eff)
   DebugFlipCard cid -> debugCardEffect cid (Custom "flip-condition")
   DebugRevealCard cid -> debugCardEffect cid (Custom "reveal-condition")
