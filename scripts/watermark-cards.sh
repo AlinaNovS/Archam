@@ -71,9 +71,21 @@ src="$1"
 rel="${src#"$SRC_DIR"/}"
 out="$OUT_DIR/$rel"
 
-# Incremental: skip when the rendition is newer than both its source and the
-# watermark art, so changing the watermark invalidates every card.
-if [ "$FORCE" -eq 0 ] && [ -f "$out" ] && [ "$out" -nt "$src" ] && [ "$out" -nt "$WM_FILE" ]; then
+# Incremental: skip when the rendition is newer than its source, the source's
+# last metadata change, and the watermark art -- so changing the watermark
+# invalidates every card.
+#
+# `-nt` compares mtimes ONLY, and the usual way a misnamed localized master is
+# corrected is a RENAME, which keeps the old mtime. Such a rendition would look
+# newer than its source forever and be skipped on every build, leaving the
+# public bucket serving another card's art (report #6233: five zh Machinations
+# Through Time locations). A rename does bump ctime, so test that too.
+stat_mtime() { if [ "$STAT_FLAVOR" = bsd ]; then stat -f %m "$1"; else stat -c %Y "$1"; fi; }
+stat_ctime() { if [ "$STAT_FLAVOR" = bsd ]; then stat -f %c "$1"; else stat -c %Z "$1"; fi; }
+
+if [ "$FORCE" -eq 0 ] && [ -f "$out" ] \
+  && [ "$out" -nt "$src" ] && [ "$out" -nt "$WM_FILE" ] \
+  && [ "$(stat_mtime "$out")" -gt "$(stat_ctime "$src")" ]; then
   exit 0
 fi
 
@@ -135,7 +147,11 @@ fi
 FILTER
 chmod +x "$WORK/filter.sh"
 
-export SRC_DIR OUT_DIR WM_FILE WM_MODE WM_SCALE WM_OPACITY CAP QUALITY WORK FORCE
+# `stat` takes different flags on BSD and GNU, and the filter runs as its own
+# process under xargs, so settle the flavour once and hand it over by name.
+if stat -f '%m' . >/dev/null 2>&1; then STAT_FLAVOR=bsd; else STAT_FLAVOR=gnu; fi
+
+export SRC_DIR OUT_DIR WM_FILE WM_MODE WM_SCALE WM_OPACITY CAP QUALITY WORK FORCE STAT_FLAVOR
 
 # ── Gather the work ───────────────────────────────────────────────────────────
 dirs=("$SRC_DIR/cards")
