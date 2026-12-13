@@ -20,6 +20,20 @@ spec = describe "Transfiguration (2)" do
     for_ ["10016a", "10016b", "11068b"] \bonded ->
       offered `shouldSatisfy` notElem bonded
 
+  -- #6222: the unavailable filter was keyed by name, so your own seat banned every
+  -- investigator card that shares your name -- Chapter 2 redesigns (Dexter Drake
+  -- 07004 vs 12010) and parallel versions included. Only your own card, art promos
+  -- of it and all, is "not another investigator card".
+  it "offers other versions of your own investigator, but not other printings of your own card"
+    . gameTest
+    $ \self -> do
+      self `playEvent` Events.transfiguration2
+      offered <- offeredInvestigators
+      -- Jenny Barnes (02003) has a parallel version and an alternate-art promo
+      offered `shouldSatisfy` elem "90084"
+      offered `shouldSatisfy` notElem "02003"
+      offered `shouldSatisfy` notElem "98001"
+
   it "treats the front of your investigator card as the chosen card" . gameTest $ \self -> do
     self `playEvent` Events.transfiguration2
     chooseHankSamson

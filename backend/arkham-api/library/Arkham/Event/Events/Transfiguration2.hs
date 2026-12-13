@@ -27,8 +27,15 @@ instance RunMessage Transfiguration2 where
           <$> getSomeRecordSet KilledInvestigators
           <*> getSomeRecordSet DrivenInsaneInvestigators
       let
+        self = unInvestigatorId iid
         allCards = toList allInvestigatorCards
-        names = map toName $ filter (any (`elem` unavailable) . (.cardCodes)) allCards
+        -- Your own seat bans your own card, not your own name: a Chapter 2 or
+        -- parallel version is a different investigator card (Dexter Drake 07004
+        -- vs 12010), and "another investigator card" allows it. The name ban
+        -- still covers everyone else, where two printings of one name are the
+        -- same unique investigator.
+        unavailableOthers = filter (/= self) unavailable
+        names = map toName $ filter (any (`elem` unavailableOthers) . (.cardCodes)) allCards
         -- bonded investigator cards (Resolute Hank Samson, The Lost
         -- Homunculus) are not collection choices
         bonded = ["10016a", "10016b", "11068b"]
@@ -37,6 +44,8 @@ instance RunMessage Transfiguration2 where
         canBeChosen card =
           and
             [ toName card `notElem` names
+            , -- every printing of your own card, art promos included
+              self `notElem` card.cardCodes
             , card.cardCode `notElem` bonded
             , card.cardCode `notMember` Homebrew.investigatorsMap
             ]
