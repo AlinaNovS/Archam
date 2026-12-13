@@ -367,6 +367,12 @@ handleResolveSearch a@InvestigatorAttrs {..} = do
         targetCards <- traverse (filterM (`extendedCardMatch` cardMatcher)) foundCards
 
         player <- getPlayer iid
+        -- A search lives on the investigator whose zones were searched, so `a` is its
+        -- owner while `iid` only searched and `who` only receives. Those are the same
+        -- investigator for almost every card, but not for one that searches another
+        -- investigator's deck (Skills of Another Life), so `DrawFocusedToHand` names
+        -- `a.id` -- the owner, who holds the found cards and the deck they came out of
+        -- -- and leaves the recipient to its target. (#6221)
         case foundStrategy' of
           AddToHandOrPlayFound who n -> do
             let windows' = [mkWhen Window.NonFast, mkWhen (Window.DuringTurn iid)]
@@ -401,7 +407,7 @@ handleResolveSearch a@InvestigatorAttrs {..} = do
                     ]
                 | (zone, cards) <- mapToList targetCards
                 , card <- cards
-                , let drawFoundToHand = DrawFocusedToHand iid (toTarget who) zone (toCardId card)
+                , let drawFoundToHand = DrawFocusedToHand a.id (toTarget who) zone (toCardId card)
                 ]
             push
               $ if null choices
@@ -437,7 +443,7 @@ handleResolveSearch a@InvestigatorAttrs {..} = do
               choices =
                 [ targetLabel
                     card
-                    [DrawFocusedToHand iid (toTarget who) zone (toCardId card)]
+                    [DrawFocusedToHand a.id (toTarget who) zone (toCardId card)]
                 | canModify
                 , (zone, cards) <- mapToList targetCards
                 , card <- cards
@@ -467,7 +473,7 @@ handleResolveSearch a@InvestigatorAttrs {..} = do
           DrawFoundUpTo who n -> do
             let
               choices =
-                [ targetLabel (toCardId card) [DrawFocusedToHand iid (toTarget who) zone (toCardId card)]
+                [ targetLabel (toCardId card) [DrawFocusedToHand a.id (toTarget who) zone (toCardId card)]
                 | (zone, cards) <- mapToList targetCards
                 , card <- cards
                 ]
@@ -514,7 +520,7 @@ handleResolveSearch a@InvestigatorAttrs {..} = do
           DrawAllFound who -> do
             let
               choices =
-                [ targetLabel (toCardId card) [DrawFocusedToHand iid (toTarget who) zone (toCardId card)]
+                [ targetLabel (toCardId card) [DrawFocusedToHand a.id (toTarget who) zone (toCardId card)]
                 | (zone, cards) <- mapToList targetCards
                 , card <- cards
                 ]

@@ -269,17 +269,31 @@ function questionChoices(question: Question): Message[] {
   }
 }
 
+/* The player-card results of the search this player is answering, by zone.
+ *
+ * A search is stored on the investigator whose zones were searched, which is NOT
+ * always the one searching them: a card that searches another investigator's deck
+ * (Skills of Another Life) leaves the found cards on the deck's owner. Reading your
+ * own investigator's `foundCards` therefore came back empty and the prompt rendered no
+ * cards to click, leaving the game unanswerable (#6221). Go by who is searching
+ * instead -- which still finds your own search, since that record names you. */
+export function searchFoundCardsFor(game: Game, playerId: string): Record<string, Card[]> {
+  const investigator = Object.values(game.investigators).find((i) => i.playerId === playerId);
+  if (!investigator) return {};
+  const searched = Object.values(game.investigators).find((i) => i.searchedBy === investigator.id);
+  return searched?.foundCards ?? {};
+}
+
 /* Every card a search or a look has put in front of this player: focused, or
  * still held as the scenario's / the investigator's search results. A card can
  * be in any of them depending on how it was revealed, so anything that means
  * "the cards on the table right now" has to check all four. */
 export function revealedCards(game: Game, playerId: string): Card[] {
-  const investigator = Object.values(game.investigators).find((i) => i.playerId === playerId);
   return [
     ...game.focusedCards,
     ...Object.values(game.foundCards).flat(),
     ...Object.values(game.scenario?.foundCards ?? {}).flat(),
-    ...Object.values(investigator?.foundCards ?? {}).flat(),
+    ...Object.values(searchFoundCardsFor(game, playerId)).flat(),
   ];
 }
 

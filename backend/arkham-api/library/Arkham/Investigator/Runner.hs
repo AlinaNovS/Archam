@@ -2982,7 +2982,11 @@ runInvestigatorMessage msg a@InvestigatorAttrs {..} = runQueueT $ case msg of
   ShuffleCardsIntoDeck (Deck.InvestigatorDeck iid) [] | iid == investigatorId -> handleShuffleCardsIntoDeck a iid
   ShuffleCardsIntoDeck (Deck.InvestigatorDeck iid) cards | iid == toId a -> handleShuffleCardsIntoDeckV2 a iid cards
   AddFocusedToHand _ (InvestigatorTarget iid') cardSource cardId | iid' == toId a -> handleAddFocusedToHand a iid' cardSource cardId
-  DrawFocusedToHand _ (InvestigatorTarget iid') cardSource cardId | iid' == toId a -> handleDrawFocusedToHand a iid' cardSource cardId
+  -- Keyed on the search's owner, not on the recipient: the found cards and the deck the
+  -- card leaves are the owner's, and the two differ when one investigator searches
+  -- another's deck. `handleDrawFocusedToHand` draws for `iid'` out of `a`'s deck. (#6221)
+  DrawFocusedToHand owner (InvestigatorTarget iid') cardSource cardId
+    | owner == toId a -> handleDrawFocusedToHand a iid' cardSource cardId
   CommitCard _ card -> do
     pure $ a & foundCardsL . each %~ filter (/= card) & discardL %~ filter ((/= card) . toCard)
   AddFocusedToTopOfDeck _ (InvestigatorTarget iid') cardId | iid' == toId a -> handleAddFocusedToTopOfDeck a iid' cardId

@@ -187,7 +187,7 @@ function ownerZoneLabel(owner: string, zone: string): string {
 }
 
 const searchedCards = computed<SearchedCardGroup[]>(() => {
-  const foundEntries = Object.entries(investigator.value?.foundCards ?? {})
+  const foundEntries = Object.entries(ArkhamGame.searchFoundCardsFor(props.game, props.playerId))
     .filter(([, cards]) => cards.length > 0)
 
   // When a search spans other investigators' zones (e.g. Leah Atwood Codex 2),

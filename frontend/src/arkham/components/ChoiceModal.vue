@@ -51,7 +51,6 @@ const cthulhuDeckCardCodes = new Set([
   '11714',
   '11715',
 ])
-const investigator = computed(() => Object.values(props.game.investigators).find(i => i.playerId === props.playerId))
 const storyCardRead = computed(() => findStoryCardRead(props.game, props.playerId))
 const storyCardChoiceRead = computed(() => findStoryCardChoiceRead(props.game, props.playerId))
 
@@ -81,7 +80,7 @@ const storySpotlight = computed(() => {
   return null
 })
 const searchedCards = computed(() => {
-  const playerCards = Object.entries(investigator.value?.foundCards ?? [])
+  const playerCards = Object.entries(ArkhamGame.searchFoundCardsFor(props.game, props.playerId))
 
   const playerZones = playerCards.filter(([, c]) => c.length > 0)
 

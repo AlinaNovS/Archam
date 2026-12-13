@@ -203,6 +203,10 @@ export type Investigator = {
   cardsUnderneath: Card[];
   sealedChaosTokens: ChaosToken[];
   foundCards: Record<string, Card[]>;
+  // Who is searching these zones. Usually this investigator, but a card that searches
+  // another investigator's deck leaves the search on the deck's owner -- see
+  // `searchFoundCardsFor` in types/Game.
+  searchedBy: string | null;
   xp: number;
   spentXp: number;
   physicalTrauma: number;
@@ -342,7 +346,7 @@ export const investigatorDecoder = JsonDecoder.object({
   additionalActions: JsonDecoder.array<AdditionalAction>(additionalActionDecoder, 'AdditionalAction').map((arr) => arr.map((action) => action.kind)),
   cardsUnderneath: JsonDecoder.array<Card>(cardDecoder, 'CardUnderneath'),
   sealedChaosTokens: JsonDecoder.array<ChaosToken>(chaosTokenDecoder, 'ChaosToken[]'),
-  search: JsonDecoder.nullable(searchDecoder).map((search) => search?.searchFoundCards || {}),
+  search: JsonDecoder.nullable(searchDecoder),
   xp: JsonDecoder.number(),
   spentXp: JsonDecoder.fallback(0, JsonDecoder.number()),
   physicalTrauma: JsonDecoder.number(),
@@ -369,7 +373,8 @@ export const investigatorDecoder = JsonDecoder.object({
   dreamingCards: dreamingCardsDecoder,
   dreamingCardLimit: v2Optional(JsonDecoder.number()),
 }, 'Investigator').map(({search, placement, usedAbilities, ...rest}) => ({
-  foundCards: search,
+  foundCards: search?.searchFoundCards ?? {},
+  searchedBy: search?.searchInvestigator ?? null,
   usedAbilityCardCodes: usedAbilities,
   location: placement.tag === "AtLocation" ? placement.contents : "00000000-0000-0000-0000-000000000000",
   eliminated: rest.defeated || rest.resigned,
