@@ -23,11 +23,17 @@ data HistoryMatcher
   | DefeatedEnemyWithTraitAt Trait LocationId
   | AttackedByAnyEnemies
   | AttackedByEnemy EnemyId
+  | {- | "the first attack made against you by a Star Spawn or Deep One enemy
+    each round". An attacker defeated later in the same round is still read by
+    trait, out of the defeat record, so killing it does not reopen the window.
+    -}
+    AttackedByEnemyWithTrait Trait
   | CluesDiscoveredAt ValueMatcher LocationId
   | -- | Clues discovered anywhere, added up.
     CluesDiscovered ValueMatcher
-  | -- | A drawn treachery or enemy is remembered by card code alone, so only
-    -- what a def answers can be asked of one: how many, and their traits.
+  | {- | A drawn treachery or enemy is remembered by card code alone, so only
+    what a def answers can be asked of one: how many, and their traits.
+    -}
     DrewTreacheries ValueMatcher
   | DrewEnemies ValueMatcher
   | DrewTreacheryWithTrait Trait

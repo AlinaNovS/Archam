@@ -431,6 +431,10 @@ isSilentForcedAbility Ability {abilityType} =
 isReactionAbility :: Ability -> Bool
 isReactionAbility Ability {abilityType} = isReactionAbilityType abilityType
 
+-- | See 'isConstantAbilityType'.
+isConstantAbility :: Ability -> Bool
+isConstantAbility Ability {abilityType} = isConstantAbilityType abilityType
+
 isFastAbility :: Ability -> Bool
 isFastAbility Ability {abilityType} = isFastAbilityType abilityType
 
@@ -441,9 +445,22 @@ isActionAbility Ability {abilityType, abilityBasic} =
 abilityTypeTriggersSkillTest :: AbilityType -> Bool
 abilityTypeTriggersSkillTest = any (`elem` [#fight, #evade, #investigate, #circle]) . abilityTypeActions True
 
+{- | A triggered ability: one with a point of initiation, i.e. prefaced by a
+[fast], [reaction] or [action] icon. Not being one is exactly what exempts an
+ability from 'CannotTriggerAbilityMatching', which is spelled
+@TriggeredAbility <> matcher@ wherever it is applied.
+
+A 'ConstantReaction' answers 'isReactionAbility' because the engine offers it on
+a window, but the card prints no icon, so it is a constant ability and is not
+triggered -- Grimoire v1.0, "Constant Ability": "Constant abilities do not
+trigger at any specific point." Infernal Machinery was eating Shard of
+Y'ch'lecht's printed, iconless "you may ignore the first attack" (#6228).
+'ConstantAbility' is already excluded, being neither reaction, fast nor action.
+-}
 isTriggeredAbility :: Ability -> Bool
-isTriggeredAbility =
-  or . sequence [isReactionAbility, isFastAbility, isActionAbility]
+isTriggeredAbility a =
+  not (isConstantAbility a)
+    && or (sequence [isReactionAbility, isFastAbility, isActionAbility] a)
 
 -- Hidden to this module
 abilityTypeActions :: Bool -> AbilityType -> [Action]
@@ -597,6 +614,32 @@ isReactionAbilityType = \case
   Cosmos {} -> False
   ForcedWhen _ aType -> isReactionAbilityType aType
   ConstantAbility -> False
+
+{- | A constant ability: printed with no icon, and so with no point of initiation
+at all (Grimoire v1.0, "Constant Ability": "Constant abilities do not trigger at
+any specific point"). Nothing that stops an investigator /triggering/ abilities
+reaches one. The engine still models the ones that offer a choice as abilities on
+a window, which is why this has to be asked rather than read off the icon.
+-}
+isConstantAbilityType :: AbilityType -> Bool
+isConstantAbilityType = \case
+  ConstantReaction {} -> True
+  ConstantAbility -> True
+  Objective aType -> isConstantAbilityType aType
+  DelayedAbility aType -> isConstantAbilityType aType
+  ForcedWhen _ aType -> isConstantAbilityType aType
+  SilentForcedAbility {} -> False
+  ForcedAbility {} -> False
+  ForcedAbilityWithCost {} -> False
+  FastAbility' {} -> False
+  ReactionAbility {} -> False
+  CustomizationReaction {} -> False
+  ActionAbility {} -> False
+  AbilityEffect {} -> False
+  Haunted {} -> False
+  CustomKeywordAbility {} -> False
+  ServitorAbility {} -> False
+  Cosmos {} -> False
 
 isSilentForcedAbilityType :: AbilityType -> Bool
 isSilentForcedAbilityType = \case

@@ -1244,7 +1244,9 @@ as 'isTriggeredAbility' is concerned, which is exactly what exempts it from
 preventedPhrasing :: AbilityType -> Maybe (Text, [(Text, LogPart)])
 preventedPhrasing = \case
   ReactionAbility {} -> Just ("log.cannotTriggerAbility", ["symbol" ~> LogIcon "reaction"])
-  ConstantReaction {} -> Just ("log.cannotTriggerAbility", ["symbol" ~> LogIcon "reaction"])
+  -- Unreachable, and deliberately so: a constant ability is not a
+  -- 'TriggeredAbility', so the collectors never offer one here (#6228).
+  ConstantReaction {} -> Nothing
   CustomizationReaction {} -> Just ("log.cannotTriggerAbility", ["symbol" ~> LogIcon "reaction"])
   FastAbility' {} -> Just ("log.cannotTriggerAbility", ["symbol" ~> LogIcon "fast"])
   -- No symbol, the same as 'abilityPhrasing': an activated ability prints none.

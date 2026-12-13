@@ -197,14 +197,22 @@ preventedByInvestigatorModifiers
 preventedByInvestigatorModifiers iid ability = do
   modifiers <- getModifiers (InvestigatorTarget iid)
   isForced <- isForcedAbility iid ability
+  let isConstant = isConstantAbility ability
   let cannotTriggerMatchers =
         modifiers & mapMaybe \case
           CannotTriggerAbilityMatching m -> Just m
           _ -> Nothing
+      -- A constant ability has no point of initiation, so nothing that stops an
+      -- investigator *triggering* abilities can reach one -- not even a matcher
+      -- naming forced abilities, which these are not. Infernal Machinery's "you
+      -- cannot trigger abilities on Glyph or Artifact cards" was eating Shard of
+      -- Y'ch'lecht's printed, iconless "you may ignore the first attack" (#6228).
+      --
       -- For forced abilities, only apply matchers that explicitly target them
       -- (e.g. Vale Lantern). Generic matchers like AnyAbility are skipped to
       -- avoid self-locks (e.g. Narcolepsy blocking its own forced discard).
       effectiveMatchers
+        | isConstant = []
         | isForced = filter explicitlyTargetsForcedAbilities cannotTriggerMatchers
         | otherwise = cannotTriggerMatchers
   {- 'abilityMatches' and not @elem ability <$> select@: 'getAbilitiesMatching' is
@@ -222,7 +230,7 @@ preventedByInvestigatorModifiers iid ability = do
   if suppressedByMatcher
     then pure True
     else
-      if isForced
+      if isForced || isConstant
         then pure False
         else anyM (prevents modifiers) modifiers
  where

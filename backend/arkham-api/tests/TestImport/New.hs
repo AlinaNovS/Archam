@@ -129,6 +129,17 @@ useReactionOf (toSource -> source) = chooseOptionMatching "use reaction ability"
     _ -> False
   _ -> False
 
+{- | A 'ConstantReaction': a constant ability the engine still offers on a window,
+because the card says "you may". 'useReaction' and 'useReactionOf' match
+'ReactionAbility' alone, so they see none of them.
+-}
+useConstantReactionOf :: (HasCallStack, Sourceable source) => source -> TestAppT ()
+useConstantReactionOf (toSource -> source) = chooseOptionMatching "use constant ability" \case
+  AbilityLabel {ability} -> case abilityType ability of
+    ConstantReaction {} -> abilitySource ability == source
+    _ -> False
+  _ -> False
+
 -- N.B. This won't work for multiple assets for the same card type
 useFastActionOf :: (HasCallStack, Sourceable source) => source -> Int -> TestAppT ()
 useFastActionOf (toSource -> source) idx = chooseOptionMatching "use fast action" \case

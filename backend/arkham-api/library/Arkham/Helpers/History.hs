@@ -4,7 +4,7 @@ import Arkham.Card (cardMatch, lookupCardDef, toCardDef)
 import Arkham.Card.CardDef (cdCardTraits)
 import Arkham.Classes.HasGame
 import Arkham.Classes.Query
-import Arkham.Enemy.Types (enemyLastKnownLocation, enemyPlacement)
+import Arkham.Enemy.Types (enemyId, enemyLastKnownLocation, enemyPlacement)
 import Arkham.GameEnv
 import Arkham.GameEnv as X (getHistoryField)
 import Arkham.Helpers.GameValue (gameValueMatches)
@@ -13,8 +13,8 @@ import Arkham.History as X
 import Arkham.Id
 import Arkham.Matcher qualified as Matcher
 import Arkham.Placement
-import Arkham.SkillTestResult (isFailedResult, isSuccessResult)
 import Arkham.Prelude
+import Arkham.SkillTestResult (isFailedResult, isSuccessResult)
 
 historyMatches :: HasGame m => Matcher.HistoryMatcher -> History -> m Bool
 historyMatches = \case
@@ -33,6 +33,22 @@ historyMatches = \case
       . historyEnemiesDefeated
   Matcher.AttackedByAnyEnemies -> pure . notNull . historyEnemiesAttackedBy
   Matcher.AttackedByEnemy eid -> pure . elem eid . historyEnemiesAttackedBy
+  {- The history keeps attackers as ids, and an id whose enemy has since been
+  defeated no longer selects, so a Star Spawn that attacked you and then died
+  would read as "nobody attacked you". The defeat record keeps the whole attrs,
+  so read the trait off that for the ones that are gone. -}
+  Matcher.AttackedByEnemyWithTrait t -> \h -> do
+    let attacked = historyEnemiesAttackedBy h
+    if null attacked
+      then pure False
+      else do
+        live <- select (Matcher.EnemyWithTrait t)
+        let defeatedWithTrait =
+              [ enemyId (defeatedEnemyAttrs defeated)
+              | defeated <- historyEnemiesDefeated h
+              , t `member` cdCardTraits (toCardDef $ defeatedEnemyAttrs defeated)
+              ]
+        pure $ any (\eid -> eid `elem` live || eid `elem` defeatedWithTrait) attacked
   Matcher.CluesDiscoveredAt vMatcher lid ->
     (`gameValueMatches` vMatcher) . findWithDefault 0 lid . historyCluesDiscovered
   Matcher.CluesDiscovered vMatcher -> countIs vMatcher (sum . historyCluesDiscovered)

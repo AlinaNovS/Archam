@@ -1627,7 +1627,7 @@
       "doNotSpendCharge": "Do not spend charge"
     },
     "shardOfYchlecht": {
-      "ignoreAttack": "{'{'}reaction{'}'} You may ignore the first attack made against you by a _Star Spawn_ or _Deep One_ enemy each round.",
+      "ignoreAttack": "You may ignore the first attack made against you by a _Star Spawn_ or _Deep One_ enemy each round.",
       "exhaustEnemy": "{'{'}reaction{'}'} When a _Star Spawn_ or _Deep One_ enemy enters your location, exhaust this card: Exhaust that enemy."
     },
     "sharpRhetoric": {

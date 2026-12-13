@@ -19,16 +19,31 @@ shardOfYchlecht = asset ShardOfYchlechtOtherworldlyRemnant Cards.shardOfYchlecht
 instance HasModifiersFor ShardOfYchlechtOtherworldlyRemnant where
   getModifiersFor (ShardOfYchlechtOtherworldlyRemnant a) = artifactModifiers a
 
+starSpawnOrDeepOneTraits :: [Trait]
+starSpawnOrDeepOneTraits = [StarSpawn, DeepOne]
+
 starSpawnOrDeepOne :: EnemyMatcher
-starSpawnOrDeepOne = mapOneOf EnemyWithTrait [StarSpawn, DeepOne]
+starSpawnOrDeepOne = mapOneOf EnemyWithTrait starSpawnOrDeepOneTraits
 
 instance HasAbilities ShardOfYchlechtOtherworldlyRemnant where
   getAbilities (ShardOfYchlechtOtherworldlyRemnant a) =
-    [ cardI18n (withI18nTooltip "shardOfYchlecht.ignoreAttack")
+    [ -- Printed with no icon, so a constant ability: a "cannot trigger
+      -- abilities" effect (Infernal Machinery) must not reach it, which is what
+      -- 'ConstantReaction' says. "the FIRST attack ... each round" takes both
+      -- guards: the limit stops a second use, and the history stops a use on a
+      -- later attack once you have declined the first.
+      -- 'HistoryEnemiesAttackedBy' is written in PerformEnemyAttack, i.e. after
+      -- this window, so the attack in flight is never in it.
+      cardI18n (withI18nTooltip "shardOfYchlecht.ignoreAttack")
         $ limited (MaxPer Cards.shardOfYchlecht PerRound 1)
-        $ controlled_ a 1
-        $ freeReaction
+        $ controlled
+          a
+          1
+          (not_ $ HasHistory #round You $ HistoryOneOf (map AttackedByEnemyWithTrait starSpawnOrDeepOneTraits))
+        $ ConstantReaction
+          "Ignore this attack"
           (EnemyAttacks #when You (CancelableEnemyAttack AnyEnemyAttack) starSpawnOrDeepOne)
+          Free
     , -- Only usable once the glyphs naming this ability have been translated.
       cardI18n (withI18nTooltip "shardOfYchlecht.exhaustEnemy")
         $ controlled a 2 (glyphsAllKnown "BXOK")
