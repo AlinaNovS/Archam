@@ -143,6 +143,8 @@ instance RunMessage TheApiary where
           li.nested "buildEncounterDeck" $ scope version $ li "shuffleIntoBottomTen"
           li "readyToBegin"
 
+      additionalRules "rotatingLocations"
+
       gather Set.TheApiary
       gather Set.CosmicLegacy
       gather Set.ElderMist
