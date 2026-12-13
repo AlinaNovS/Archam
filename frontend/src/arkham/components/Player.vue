@@ -42,7 +42,8 @@ import { usePendingDraws } from '@/arkham/pendingDraws';
 import { IsMobile } from '@/arkham/isMobile';
 import { Modifier } from '@/arkham/types/Modifier';
 import { Enemy } from '@/arkham/types/Enemy';
-import type { Source } from '@/arkham/types/Source';
+import { sourceKey, type Source } from '@/arkham/types/Source';
+import { MessageType } from '@/arkham/types/Message';
 import { XMarkIcon, EyeSlashIcon, SpeakerWaveIcon, SpeakerXMarkIcon } from '@heroicons/vue/20/solid';
 import * as Api from '@/arkham/api';
 import type { CardDef } from '@/arkham/types/CardDef';
@@ -358,6 +359,26 @@ const revelationAssets = computed(() => {
       (hasQuestion || isResolvingActiveCard)
   )
 })
+
+// The `#when PlayAsset` window fires BEFORE `InvestigatorPlayAsset` sets the
+// placement, so an asset that enters play with its own Forced condition already
+// true -- Sophie flipping on the 5 damage Mark Harrigan carries in as physical
+// trauma -- is the question's ONLY choice while it is still Unplaced: on no
+// board, and with no skip button, because a ForcedAbility is offered none.
+// Surface any Unplaced asset a pending choice points at, or the prompt has
+// nothing to click and the game soft-locks.
+const choiceAssets = computed(() =>
+  Object.values(props.game.assets).filter(
+    (a) =>
+      a.placement.tag === 'OtherPlacement' &&
+      a.placement.contents === 'Unplaced' &&
+      a.controller === investigatorId.value &&
+      !pendingAssets.value.some((p) => p.id === a.id) &&
+      choices.value.some(
+        (c) => c.tag === MessageType.ABILITY_LABEL && sourceKey(c.ability.source) === a.id
+      )
+  )
+)
 
 const stories = computed(() =>
   Object.
@@ -1123,6 +1144,18 @@ function closeHand() {
 
             <Asset
               v-for="asset in revelationAssets"
+              :key="asset.id"
+              :asset="asset"
+              :game="game"
+              :data-index="asset.cardId"
+              :playerId="playerId"
+              class="revelation-asset"
+              @choose="$emit('choose', $event)"
+              @showCards="doShowCards"
+            />
+
+            <Asset
+              v-for="asset in choiceAssets"
               :key="asset.id"
               :asset="asset"
               :game="game"
