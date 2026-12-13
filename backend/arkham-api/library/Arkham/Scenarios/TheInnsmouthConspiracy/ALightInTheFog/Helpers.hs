@@ -12,9 +12,11 @@ import Arkham.Matcher
 import Arkham.Message (Message (ForInvestigator, GainClues, ScenarioSpecific))
 import Arkham.Message.Lifted
 import Arkham.Message.Lifted.Choose
+import Arkham.Message.Lifted.Placement
 import Arkham.Prelude
 import Arkham.Source
 import Arkham.Text
+import Arkham.Window qualified as Window
 import Data.Function (on)
 import Data.List (nubBy)
 
@@ -23,6 +25,25 @@ scenarioI18n a = campaignI18n $ scope "aLightInTheFog" a
 
 captured :: ReverseQueue m => InvestigatorId -> m ()
 captured iid = push $ ForInvestigator iid $ ScenarioSpecific "captured" Null
+
+{- | Captured!'s effect. The story resolves it for the first capture and Holding
+Cells for every later one ("from now on, whenever an investigator is captured,
+resolve this same effect"), so it lives here rather than in either card.
+
+The investigator is removed from their location before being placed, so an enemy
+engaged with them disengages and stays behind -- enemies cannot enter Holding
+Cells. The @disengageEnemy@ pushes have to precede @place@: @DisengageEnemy@
+re-homes a threat-area enemy to the engaged investigator's /current/ location.
+-}
+resolveCaptured :: ReverseQueue m => InvestigatorId -> LocationId -> m ()
+resolveCaptured iid holdingCells = do
+  assets <- select $ assetControlledBy iid <> #hand
+  for_ assets $ returnToHand iid
+  enemies <- select $ enemyEngagedWith iid
+  for_ enemies (disengageEnemy iid)
+  place iid holdingCells
+  for_ enemies enemyCheckEngagement
+  checkWhen $ Window.ScenarioEvent "captured" (Just iid) (toJSON iid)
 
 floodBottommost_ :: ReverseQueue m => Int -> m ()
 floodBottommost_ = void . floodBottommost

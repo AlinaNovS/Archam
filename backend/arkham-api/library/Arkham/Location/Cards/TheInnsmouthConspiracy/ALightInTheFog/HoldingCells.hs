@@ -8,8 +8,7 @@ import Arkham.Location.CardDefs.TheInnsmouthConspiracy.ALightInTheFog qualified 
 import Arkham.Location.Import.Lifted
 import Arkham.Matcher
 import Arkham.Message.Lifted.Choose
-import Arkham.Message.Lifted.Placement
-import Arkham.Window qualified as Window
+import Arkham.Scenarios.TheInnsmouthConspiracy.ALightInTheFog.Helpers (resolveCaptured)
 
 newtype HoldingCells = HoldingCells LocationAttrs
   deriving anyclass IsLocation
@@ -34,13 +33,7 @@ instance HasAbilities HoldingCells where
 instance RunMessage HoldingCells where
   runMessage msg l@(HoldingCells attrs) = runQueueT $ case msg of
     ForInvestigator iid (ScenarioSpecific "captured" _) -> do
-      assets <- select $ assetControlledBy iid <> #hand
-      for_ assets $ returnToHand iid
-      enemies <- select $ enemyEngagedWith iid
-      for_ enemies (disengageEnemy iid)
-      place iid attrs.id
-      for_ enemies enemyCheckEngagement
-      checkWhen $ Window.ScenarioEvent "captured" (Just iid) (toJSON iid)
+      resolveCaptured iid attrs.id
       pure l
     UseThisAbility iid (isSource attrs -> True) 1 -> do
       sid <- getRandom

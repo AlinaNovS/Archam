@@ -10178,6 +10178,7 @@ test-suite spec
       Arkham.Skill.Cards.Unrelenting1Spec
       Arkham.Skill.Cards.ViciousBlowSpec
       Arkham.Skill.Cards.WatchThisSpec
+      Arkham.Story.Cards.TheInnsmouthConspiracy.ALightInTheFog.CapturedSpec
       Arkham.Story.Cards.UnfinishedBusinessSpec
       Arkham.Story.CardsSpec
       Arkham.TokenBagSpec
