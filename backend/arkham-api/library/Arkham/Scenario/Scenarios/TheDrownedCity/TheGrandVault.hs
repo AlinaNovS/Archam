@@ -134,6 +134,9 @@ instance RunMessage TheGrandVault where
           li "buildEncounterDeck"
           li "readyToBegin"
 
+      additionalRules "movingPlatform"
+      additionalRules "activatingLocations"
+
       gather Set.TheGrandVault
       gather Set.AlienMachinery
       gather Set.Flood

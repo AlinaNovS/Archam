@@ -43,6 +43,16 @@
     "buildEncounterDeck": "Shuffle the remaining encounter cards to build the encounter deck.",
     "readyToBegin": "You are now ready to begin."
   },
+  "rules": {
+    "movingPlatform": {
+      "title": "The Moving Platform and Location Connections",
+      "body": "<p class='basic'>During this scenario the investigators will need to use the Moving Platform to navigate the Grand Vault.</p><ul><li>Locations are not connected to one another except via the Moving Platform or their connection icons.<ul><li>The Moving Platform is connected to each location adjacent to it, and vice versa.</li><li>Adjacent locations share a side (left, right, above, or below).</li><li>Locations that share only a corner are not considered adjacent.</li></ul></li><li>When instructed to swap the Moving Platform with an adjacent _Vault_ location, simultaneously move each of those locations (along with all cards and tokens at them) to the space the other one was occupying.</li></ul>"
+    },
+    "activatingLocations": {
+      "title": "Activating and Deactivating Locations",
+      "body": "<p class='basic'>During this scenario, locations can be “activated” or “deactivated” through setup instructions or scenario effects. An activated location has no inherent game effect, however certain scenario effects will reference whether a location is activated or not.</p><ul><li>When you are instructed to “activate” a location, place 1 resource on that location, which becomes activated.<ul><li>You cannot activate a location that is already activated.</li></ul></li><li>When instructed to “deactivate” a location, remove the resource token on that location. That location has been deactivated.<ul><li>You cannot deactivate a location that is not currently activated.</li></ul></li></ul>"
+    }
+  },
   "theVaultCore": {
     "title": "Scenario Interlude: The Vault Core",
     "body": "The core of the vault houses an elaborate control station. With the surrounding chambers activated, the control station hums with a sickly green energy. Ancient stylized glyphs portray a warped, shifting facsimile of the city. After some scrutiny, you surmise that the station powers each sector of the city; most notably, there is one familiar area that catches your attention: a pair of massive gates in the base of a towering spire. Their design looks curiously like the obsidian gates where you made landfall.",

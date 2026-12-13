@@ -130,6 +130,8 @@ instance RunMessage TheDrownedQuarter where
           li "buildEncounterDeck"
           li "readyToBegin"
 
+      additionalRules "locationAdjacency"
+
       gather Set.TheDrownedQuarter
       gather Set.AlienMachinery
       gather Set.CosmicLegacy
