@@ -26,7 +26,8 @@ instance HasAbilities DrownedAcropolisEphemeralRuins where
         extendRevealed
           a
           [ restricted a 2 Here $ forced $ TurnEnds #after You
-          , limitedAbility (GroupLimit PerGame 2) $ restricted a 3 Here actionAbility
+          , limitedAbility (GroupLimit PerGame 2)
+              $ restricted a 3 (Here <> thisExists a CanHaveFloodLevelIncreased) actionAbility
           ]
 
 instance RunMessage DrownedAcropolisEphemeralRuins where

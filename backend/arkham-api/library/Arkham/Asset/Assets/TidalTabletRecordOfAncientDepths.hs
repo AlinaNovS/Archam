@@ -5,6 +5,7 @@ import Arkham.Asset.Cards qualified as Cards
 import Arkham.Asset.Import.Lifted
 import Arkham.Campaigns.TheDrownedCity.Helpers
 import Arkham.Campaigns.TheInnsmouthConspiracy.Helpers (
+  canIncreaseFloodLevel,
   decreaseThisFloodLevel,
   increaseThisFloodLevel,
  )
@@ -32,7 +33,10 @@ instance HasAbilities TidalTabletRecordOfAncientDepths where
         $ triggered (FloodLevelIncreased #after YourLocation) Free
     , -- Only usable once the glyphs naming this ability have been translated.
       cardI18n (withI18nTooltip "tidalTablet.shiftFloodLevel")
-        $ restricted a 2 (ControlsThis <> glyphsAllKnown "LKD")
+        $ restricted
+          a
+          2
+          (ControlsThis <> glyphsAllKnown "LKD" <> exists (YourLocation <> CanHaveFloodLevelIncreased))
         $ FastAbility
         $ exhaust a
     , artifactAbility a 3
@@ -46,9 +50,10 @@ instance RunMessage TidalTabletRecordOfAncientDepths where
       pure a
     UseThisAbility iid (isSource attrs -> True) 2 -> do
       lid <- getJustLocation iid
-      increaseThisFloodLevel lid
-      others <- select $ FloodedLocation <> not_ (LocationWithId lid)
-      chooseTargetM iid others decreaseThisFloodLevel
+      whenM (canIncreaseFloodLevel lid) do
+        increaseThisFloodLevel lid
+        others <- select $ FloodedLocation <> not_ (LocationWithId lid)
+        chooseTargetM iid others decreaseThisFloodLevel
       pure a
     UseThisAbility iid (isSource attrs -> True) 3 -> do
       handOffArtifact iid attrs
