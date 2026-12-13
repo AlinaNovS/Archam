@@ -16,9 +16,8 @@ soldierIsland cardCode name symbol connections =
 
 terrace :: CardDef
 terrace =
-  (soldierIsland ":and-then-there-were-none:005" "Terrace" Plus [Triangle, T, Circle, Star, Moon])
-    { cdCardTraits = setFromList [SoldierIsland, Central]
-    }
+  withTraits [SoldierIsland, Central]
+    $ soldierIsland ":and-then-there-were-none:005" "Terrace" Plus [Triangle, T, Circle, Star, Moon]
 
 beach :: CardDef
 beach = soldierIsland ":and-then-there-were-none:006" "Beach" Triangle [Plus, T, Circle]

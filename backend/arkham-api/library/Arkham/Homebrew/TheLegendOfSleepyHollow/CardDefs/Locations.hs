@@ -32,9 +32,8 @@ derelictSchoolhouse =
 oldDutchChurch :: CardDef
 oldDutchChurch =
   victory 1
-    $ (hollow ":the-legend-of-sleepy-hollow:010" "Old Dutch Church" Plus [Equals])
-      { cdCardTraits = setFromList [SleepyHollow, Blessed]
-      }
+    $ withTraits [SleepyHollow, Blessed]
+    $ hollow ":the-legend-of-sleepy-hollow:010" "Old Dutch Church" Plus [Equals]
 
 whitePlains :: CardDef
 whitePlains =

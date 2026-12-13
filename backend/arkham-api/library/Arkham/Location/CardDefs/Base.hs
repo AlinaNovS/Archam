@@ -123,6 +123,16 @@ withMeta (k, v) def = def {cdMeta = insertMap k (toJSON v) def.meta}
 vengeance :: Int -> CardDef -> CardDef
 vengeance n def = def {cdVengeancePoints = Just n}
 
+{- | Traits on both faces.
+
+Overriding 'cdCardTraits' alone leaves a revealed location on whatever list the
+constructor put in 'cdRevealedCardTraits', because 'LocationTraits' picks the
+field by face.
+-}
+withTraits :: [Trait] -> CardDef -> CardDef
+withTraits traits def =
+  def {cdCardTraits = setFromList traits, cdRevealedCardTraits = setFromList traits}
+
 victory :: Int -> CardDef -> CardDef
 victory n def = def {cdVictoryPoints = Just n}
 
