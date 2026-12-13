@@ -10,6 +10,9 @@ export interface CardChoiceCandidate {
   text: string
   pack: string
   custom: boolean
+  /* Printed landscape (investigator, act, agenda, scenario reference), so the
+   * grid has to give it a landscape box. */
+  sideways: boolean
 }
 
 export interface CardChoiceFilters {

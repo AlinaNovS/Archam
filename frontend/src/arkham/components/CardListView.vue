@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { useDbCardStore } from '@/stores/dbCards'
 import type { ArkhamDBCard } from '@/stores/dbCards'
 import * as Arkham from '@/arkham/types/CardDef'
-import { cardImage } from '@/arkham/cardImages'
+import { cardImage, isSidewaysCardType } from '@/arkham/cardImages'
 import { isCustomCardCode } from '@/arkham/customCards'
 import { localizeArkhamDBBaseUrl } from '@/arkham/helpers'
 import { cardClassNames, cardCost, cardGroupKey as groupKey, cardIcons, cardName, cardSetText, cardTraits, cardType, groupCards, levelText } from '@/arkham/cardDetails'
@@ -132,7 +132,7 @@ const attachmentHeading = (card: Arkham.CardDef) => {
                   >+</button>
                 </span>
                 <span v-if="showCounts" class="deck-card-count">x {{ shownCount(card, count) }}</span>
-                <button v-if="selectable" type="button" class="card-choice-name" :data-image="cardImage(card.cardCode)" @click.stop="emit('choose', index)">{{ cardName(card) }}{{ levelText(card) }}</button>
+                <button v-if="selectable" type="button" class="card-choice-name" :data-image="cardImage(card.cardCode)" :data-sideways="isSidewaysCardType(card.cardType) ? 'true' : undefined" @click.stop="emit('choose', index)">{{ cardName(card) }}{{ levelText(card) }}</button>
                 <span v-else-if="isCustomCardCode(card.art)" class="card-name">{{ cardName(card) }}{{ levelText(card) }}</span>
                 <a v-else target="_blank" :href="`${localizeArkhamDBBaseUrl()}/card/${card.art}`">{{ cardName(card) }}{{ levelText(card) }}</a>
                 <span v-if="isUnderworldMarketCard(card)" class="market-badge" v-tooltip="marketTooltip(card)" :aria-label="marketTooltip(card)">

@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { useDbCardStore } from '@/stores/dbCards'
 import { useCardStore } from '@/stores/cards'
 import { useSettings } from '@/stores/settings'
-import { cardImage, cardArt } from '@/arkham/cardImages'
+import { cardImage, cardArt, isSidewaysCardType } from '@/arkham/cardImages'
 import { customCardDef, isCustomCardCode } from '@/arkham/customCards'
 import { cardText } from '@/arkham/customText'
 import {
@@ -46,9 +46,11 @@ const candidates = computed<CardChoiceCandidate[]>(() =>
     const code = cardArt(choice.cardCode)
     const printed = db.getDbCard(code)
     const def = customCardDef(code) ?? defsByCode.value.get(code)
+    const cardType = printed?.type_code ?? def?.cardType.replace(/Type$/, '').toLowerCase() ?? ''
     return {
       index,
       code,
+      sideways: isSidewaysCardType(cardType),
       name: printed?.name ?? def?.name.title ?? code,
       subtitle: printed?.subname ?? def?.name.subtitle ?? '',
       classes: printed
@@ -56,7 +58,7 @@ const candidates = computed<CardChoiceCandidate[]>(() =>
             .filter((v): v is string => Boolean(v))
             .map((v) => v.toLowerCase())
         : (def?.classSymbols ?? []).map((v) => v.toLowerCase()),
-      type: printed?.type_code ?? def?.cardType.replace(/Type$/, '').toLowerCase() ?? '',
+      type: cardType,
       level: def?.level ?? printed?.xp ?? null,
       traits: printed
         ? (printed.traits ?? printed.real_traits ?? '')
@@ -265,7 +267,15 @@ function reset() {
           :aria-label="t('questionFilter.choose', { name: card.name })"
           @click="emit('choose', card.index)"
         >
-          <img class="card" :src="cardImage(card.code)" :alt="card.name" loading="lazy" />
+          <!-- data-sideways wins outright in CardOverlay's detection chain, so the
+               hover preview opens landscape rather than guessing from geometry. -->
+          <img
+            :class="['card', { 'card--sideways': card.sideways }]"
+            :data-sideways="card.sideways ? 'true' : undefined"
+            :src="cardImage(card.code)"
+            :alt="card.name"
+            loading="lazy"
+          />
         </button>
       </template>
     </div>
@@ -436,9 +446,14 @@ button:focus-visible {
   img {
     width: 100%;
     height: auto;
-    aspect-ratio: 419 / 595;
+    aspect-ratio: var(--card-aspect);
     object-fit: contain;
     border-radius: 7px;
+    /* Same column width, the card's own height: the box matches the art, so the
+       shadow traces the card instead of a portrait hole around it. */
+    &.card--sideways {
+      aspect-ratio: var(--card-sideways-aspect);
+    }
   }
 }
 .view-toggle {

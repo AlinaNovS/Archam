@@ -19,6 +19,21 @@ export function cardImage(cardCode: string, suffix: string = ''): string {
   return cardImg(cardArt(cardCode, suffix))
 }
 
+/* Acts, agendas, scenario reference cards and investigator cards are printed
+ * landscape, and their art is stored that way. A portrait-shaped box letterboxes
+ * the picture, which puts the card's rounded corners and `.card`'s box-shadow
+ * around the empty space instead of around the card -- a landscape investigator
+ * reads as a tall card with a stripe of art across it.
+ *
+ * Takes a CardDef `cardType` ("InvestigatorType") or an ArkhamDB `type_code`
+ * ("investigator") so both sides of a picker can ask the same question. */
+const SIDEWAYS_CARD_TYPES = ['act', 'agenda', 'scenario', 'investigator']
+
+export function isSidewaysCardType(cardType: string | null | undefined): boolean {
+  if (!cardType) return false
+  return SIDEWAYS_CARD_TYPES.includes(cardType.replace(/Type$/, '').toLowerCase())
+}
+
 // A handful of acts and agendas end their id in a letter that disambiguates two
 // printings rather than naming a side, so the generic strip-the-side rule below
 // would resolve them onto a different card's front.

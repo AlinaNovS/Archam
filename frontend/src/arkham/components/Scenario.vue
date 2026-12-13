@@ -3463,7 +3463,7 @@ async function addChaosToken(face: any){
 .card--sideways {
   width: auto;
   height: calc(var(--card-width) * 2);
-  aspect-ratio: var(--card-sideways-ratio);
+  aspect-ratio: var(--card-sideways-aspect);
 }
 
 .deck-size {
