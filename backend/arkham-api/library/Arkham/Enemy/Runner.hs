@@ -2433,12 +2433,10 @@ instance RunMessage EnemyAttrs where
     EnemySpawnAtLocationMatching miid locationMatcher eid | eid == enemyId -> do
       activeInvestigatorId <- getActiveInvestigatorId
       lids <- select $ replaceYouMatcher activeInvestigatorId locationMatcher
-      case lids of
-        [] -> noSpawn a miid
-        [lid] -> do
-          windows' <- checkWindows [mkWhen $ Window.EnemyWouldSpawnAt eid lid]
-          pushAll $ windows' : resolve (EnemySpawn $ mkSpawnDetails eid (SpawnAtLocation lid))
-        xs -> spawnAtOneOf Nothing eid xs
+      -- The drawing investigator is the "you" the spawn instruction speaks of, so they
+      -- pick among tied locations and the spawn carries them for engagement. Dropping
+      -- them put the prompt on the lead player's screen instead (#6226).
+      if null lids then noSpawn a miid else spawnAtOneOf miid eid lids
       pure a
     InvestigatorEliminated iid ->
       case enemyPlacement of
