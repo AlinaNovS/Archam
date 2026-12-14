@@ -2,6 +2,7 @@ module AH3e.Engine.Setup (
   GameMode (..),
   GameOptions (..),
   defaultOptions,
+  emptyGame,
   newGame,
   availableScenarios,
   setupScenario,

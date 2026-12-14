@@ -370,9 +370,17 @@ dispatch msg = case msg of
           Just f -> f mid
           Nothing -> logText ("Missing monster activation: " <> key)
   MonsterStep mid remaining target -> do
-    ready <- isMonsterReady mid
-    m <- getMonster mid
-    when (ready && remaining > 0) do
+    mstate <- uses #monsters (fmap (.state) . Map.lookup mid)
+    {- Engagement is what halts a walk: a hunter stops the moment it takes someone,
+    and an engaged monster does not wander off. Exhaustion is not a halt -- 433.3
+    bars an exhausted monster from activating, engaging and dealing harm, not from
+    being moved -- so a card that orders a move still moves one (the Ghoul Acolyte's
+    crawl after an evade, Lure Monster, a Pursuit chase off an exhausted monster).
+    It arrives without engaging, which 'monsterEngagesHere' already sees to. An
+    activation cannot start on an exhausted monster: 'DoActivateMonster' gates that. -}
+    let walking = case mstate of Just (Engaged _) -> False; Just _ -> True; Nothing -> False
+    when (walking && remaining > 0) do
+      m <- getMonster mid
       {- A card may put something on the board that every monster makes for as
       though it were an investigator, so it joins whatever the activation names. -}
       quarry <- codexQuarrySpaces

@@ -57,7 +57,7 @@ FILE_WATCH ?= --file-watch
 # third edition engine changes sat until something under arkham-api happened to
 # change. Deleting a directory listed here makes find exit non-zero and the loop
 # spin, so keep it to trees that exist.
-WATCH_SRC ?= arkham-api/library arkham-api/app arkham-api/tests ah3e/library ah3e/dev
+WATCH_SRC ?= arkham-api/library arkham-api/app arkham-api/tests ah3e/library ah3e/dev ah3e/tests
 
 # Why the loops are named .entr but no longer run entr, and why they trap INT.
 #
@@ -204,6 +204,18 @@ redis.check:
 ah3e.build:
 	cd ah3e && \
 	stack build --test --no-run-tests --pedantic --fast ah3e \
+	  --ghc-options "-DDEVELOPMENT $(GHC_OPTIONS)" \
+	  --interleaved-output \
+		$(EXTRA_STACK_FLAGS)
+
+## Run ah3e's own spec suite. The api.* targets build ah3e as a dependency, which
+## never builds its test suite, so this is the only thing that runs it. Same flag
+## set as ah3e.build for the ABI reason above, and likewise never alongside an
+## api.* build.
+.PHONY: ah3e.test
+ah3e.test:
+	cd ah3e && \
+	stack test --pedantic --fast ah3e \
 	  --ghc-options "-DDEVELOPMENT $(GHC_OPTIONS)" \
 	  --interleaved-output \
 		$(EXTRA_STACK_FLAGS)

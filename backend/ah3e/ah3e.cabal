@@ -181,3 +181,44 @@ executable ah3e-dev
     , wai
     , warp
   default-language: GHC2021
+
+test-suite spec
+  type: exitcode-stdio-1.0
+  main-is: Spec.hs
+  other-modules:
+      AH3e.MonsterMovementSpec
+      Paths_ah3e
+  hs-source-dirs:
+      tests
+  default-extensions:
+      BlockArguments
+      DataKinds
+      DeriveAnyClass
+      DerivingStrategies
+      DerivingVia
+      DuplicateRecordFields
+      LambdaCase
+      MultiWayIf
+      NoImplicitPrelude
+      NoFieldSelectors
+      OverloadedLabels
+      OverloadedRecordDot
+      OverloadedStrings
+      PatternSynonyms
+      RecordWildCards
+      StrictData
+      TypeFamilies
+      ViewPatterns
+  ghc-options: -Wall -Wno-name-shadowing -threaded -rtsopts -O0 "-with-rtsopts=-N"
+  build-depends:
+      aeson
+    , ah3e
+    , base
+    , containers
+    , generic-lens
+    , hspec
+    , lens
+    , mtl
+    , random
+    , text
+  default-language: GHC2021

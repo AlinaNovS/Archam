@@ -39,6 +39,15 @@ ghc-options:
 library:
   source-dirs: library
 
+tests:
+  spec:
+    main: Spec.hs
+    source-dirs: tests
+    ghc-options: -threaded -rtsopts -O0 "-with-rtsopts=-N"
+    dependencies:
+      - ah3e
+      - hspec
+
 executables:
   ah3e-dev:
     main: Main.hs
