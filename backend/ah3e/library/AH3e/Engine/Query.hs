@@ -105,6 +105,23 @@ neighborhoodL nid = singular (#board . #neighborhoods . ix nid)
 investigatorSpace :: InvestigatorId -> GameM (Maybe SpaceId)
 investigatorSpace iid = (.space) <$> getInvestigator iid
 
+{- | Where an investigator counts as standing. Normally the space they occupy, but
+while they are reading an encounter as though from somewhere else -- Wanderer --
+that is the space the encounter's own text speaks of.
+-}
+encounterSpace :: InvestigatorId -> GameM (Maybe SpaceId)
+encounterSpace iid =
+  use #encounter >>= \case
+    Just enc | enc.investigator == iid, Just sid <- enc.asThoughAt -> pure (Just sid)
+    _ -> investigatorSpace iid
+
+-- | 'encounterSpace', as the neighborhood it belongs to.
+encounterNeighborhood :: InvestigatorId -> GameM (Maybe NeighborhoodId)
+encounterNeighborhood iid = do
+  msid <- encounterSpace iid
+  board <- use #board
+  pure $ msid >>= (`spaceNeighborhood` board)
+
 investigatorNeighborhood :: InvestigatorId -> GameM (Maybe NeighborhoodId)
 investigatorNeighborhood iid = do
   msid <- investigatorSpace iid

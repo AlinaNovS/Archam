@@ -62,6 +62,8 @@ data Message
   | NextEncounterTurn
   | StartEncounterTurn InvestigatorId
   | ResolveEncounterFrom InvestigatorId EncounterDeck
+  | -- | read the card as though its reader stood in this space -- Wanderer
+    ResolveEncounterAt InvestigatorId EncounterDeck SpaceId
   | ResolveTerrorEncounter InvestigatorId
   | AcknowledgeEncounter
   | FinishEncounter

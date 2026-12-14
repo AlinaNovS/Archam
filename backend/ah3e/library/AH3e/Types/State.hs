@@ -315,6 +315,10 @@ data EncounterState = EncounterState
   anomaly and terror cards): the printed section in use, counted from the top, and
   how many sections the card has
   -}
+  , asThoughAt :: Maybe SpaceId
+  {- ^ the space the card is being read as though from, when that is not the space
+  its reader stands in -- Wanderer. Optional, so a table saved before it loads.
+  -}
   }
   deriving stock (Show, Eq, Generic)
   deriving anyclass (ToJSON, FromJSON)

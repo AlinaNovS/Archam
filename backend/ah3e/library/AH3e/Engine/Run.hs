@@ -564,7 +564,8 @@ dispatch msg = case msg of
     #terrorEncountered %= (<> [iid])
     nid <- fromJustNote "neighborhood" <$> investigatorNeighborhood iid
     push (ResolveEncounterFrom iid (TerrorDeck nid))
-  ResolveEncounterFrom iid deck -> resolveEncounter iid deck
+  ResolveEncounterFrom iid deck -> resolveEncounter iid Nothing deck
+  ResolveEncounterAt iid deck sid -> resolveEncounter iid (Just sid) deck
   -- the card stays in view until its reader is done with it
   AcknowledgeEncounter ->
     use #encounter >>= traverse_ \enc ->
@@ -2716,9 +2717,16 @@ checkStateTriggers = do
   findM _ [] = pure Nothing
   findM p (x : xs) = p x >>= \ok -> if ok then pure (Just x) else findM p xs
 
-resolveEncounter :: InvestigatorId -> EncounterDeck -> GameM ()
-resolveEncounter iid deck = do
-  sid <- fromJustNote "space" <$> investigatorSpace iid
+{- | Read the top of a deck at a space. That is normally the space its reader stands
+in, but Wanderer reads one next door "as though you are in that space", and every
+question below -- which printed entry applies, which street type, how much doom or
+terror -- is asked of the space being read rather than of the reader.
+-}
+resolveEncounter :: InvestigatorId -> Maybe SpaceId -> EncounterDeck -> GameM ()
+resolveEncounter iid masThough deck = do
+  sid <- case masThough of
+    Just there -> pure there
+    Nothing -> fromJustNote "space" <$> investigatorSpace iid
   s <- getSpace sid
   mcid <- case deck of
     TerrorDeck nid -> do
@@ -2739,6 +2747,7 @@ resolveEncounter iid deck = do
         , returnToArchive = False
         , returnToTop = Nothing
         , section = Nothing
+        , asThoughAt = masThough
         }
     d <- getCardDef cid
     board <- use #board

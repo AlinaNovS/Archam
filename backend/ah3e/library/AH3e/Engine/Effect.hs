@@ -235,12 +235,13 @@ countOf ctx c = do
     CluesYouHave -> pure i.clues
     ItemsYouHave -> length <$> matchingAssets iid ItemCard
     SpellsYouHave -> length <$> matchingAssets iid SpellCard
-    DoomInYourSpace -> maybe (pure 0) (fmap (.doom) . getSpace) i.space
+    -- these three follow 'encounterSpace', so a Wanderer read counts where it reads
+    DoomInYourSpace -> encounterSpace iid >>= maybe (pure 0) (fmap (.doom) . getSpace)
     MonstersInYourNeighborhood -> do
       spaces <- yourNeighborhoodSpaces iid
       uses #monsters (length . filter ((`elem` spaces) . (.space)) . Map.elems)
     CluesInYourNeighborhood ->
-      investigatorNeighborhood iid >>= maybe (pure 0) (fmap (.clues) . getNeighborhood)
+      encounterNeighborhood iid >>= maybe (pure 0) (fmap (.clues) . getNeighborhood)
 
 fixAmount :: EffectCtx -> Amount -> GameM Amount
 fixAmount ctx = \case
@@ -289,7 +290,7 @@ gain ctx g = do
       | otherwise -> addClues iid (amt a)
     Remnants a -> push (GainRemnants iid (amt a))
     ClueFromNeighborhood -> do
-      msid <- investigatorSpace iid
+      msid <- encounterSpace iid
       for_ msid \sid -> do
         s <- getSpace sid
         case (s.kind, s.neighborhood) of
@@ -348,14 +349,14 @@ recover ctx r hp sp = do
 
 yourNeighborhoodSpaces :: InvestigatorId -> GameM [SpaceId]
 yourNeighborhoodSpaces iid = do
-  mnid <- investigatorNeighborhood iid
+  mnid <- encounterNeighborhood iid
   board <- use #board
   pure $ maybe [] (`neighborhoodSpaces` board) mnid
 
 sourceSpaceOf :: EffectCtx -> GameM (Maybe SpaceId)
 sourceSpaceOf ctx = case ctx.source of
   SourceMonster m -> uses #monsters (fmap (.space) . Map.lookup m)
-  _ -> investigatorSpace ctx.investigator
+  _ -> encounterSpace ctx.investigator
 
 scopeInvestigators :: EffectCtx -> InvestigatorScope -> GameM [InvestigatorId]
 scopeInvestigators ctx = \case
@@ -386,10 +387,10 @@ spacesFor :: EffectCtx -> Where -> GameM [SpaceId]
 spacesFor ctx w = do
   let iid = ctx.investigator
   case w of
-    YourSpace -> maybeToList <$> investigatorSpace iid
+    YourSpace -> maybeToList <$> encounterSpace iid
     SpaceInYourNeighborhood -> yourNeighborhoodSpaces iid
     OtherSpaceInYourNeighborhood -> do
-      mine <- investigatorSpace iid
+      mine <- encounterSpace iid
       filter ((/= mine) . Just) <$> yourNeighborhoodSpaces iid
     AnySpace -> allNeighborhoodSpaces
     DifferentSpaces _ excluded -> filter (`notElem` excluded) <$> allNeighborhoodSpaces
@@ -400,7 +401,7 @@ spacesFor ctx w = do
       board <- use #board
       msid <- case ctx.source of
         SourceMonster m -> uses #monsters (fmap (.space) . Map.lookup m)
-        _ -> investigatorSpace iid
+        _ -> encounterSpace iid
       adj <- reachable (maybe [] (`adjacentSpaces` board) msid)
       spaces <- traverse getSpace adj
       pure case spaces of
@@ -410,23 +411,23 @@ spacesFor ctx w = do
       board <- use #board
       msid <- case ctx.source of
         SourceMonster m -> uses #monsters (fmap (.space) . Map.lookup m)
-        _ -> investigatorSpace iid
+        _ -> encounterSpace iid
       reachable (maybe [] (`adjacentSpaces` board) msid)
     YourSpaceOrAdjacent -> do
       board <- use #board
-      msid <- investigatorSpace iid
+      msid <- encounterSpace iid
       reachable (maybeToList msid <> maybe [] (`adjacentSpaces` board) msid)
     AnySpaceWithDoom -> do
       spaces <- traverse getSpace =<< allNeighborhoodSpaces
       reachable [s.id | s <- spaces, s.doom > 0]
     SpaceInAnotherNeighborhood -> do
-      mine <- investigatorNeighborhood iid
+      mine <- encounterNeighborhood iid
       board <- use #board
       spaces <- reachable =<< allNeighborhoodSpaces
       pure [sid | sid <- spaces, spaceNeighborhood sid board /= mine]
     AdjacentStreet -> do
       board <- use #board
-      msid <- investigatorSpace iid
+      msid <- encounterSpace iid
       streets <-
         filterM (fmap (isStreetLike . (.kind)) . getSpace) (maybe [] (`adjacentSpaces` board) msid)
       reachable streets
@@ -435,7 +436,7 @@ spacesFor ctx w = do
       reachable streets
     SourceSpace -> case ctx.source of
       SourceMonster mid -> uses #monsters (maybeToList . fmap (.space) . Map.lookup mid)
-      _ -> maybeToList <$> investigatorSpace iid
+      _ -> maybeToList <$> encounterSpace iid
     ScenarioSheet -> pure []
 
 {- | What is asking. A lurking monster placing doom, or a card resolving its own

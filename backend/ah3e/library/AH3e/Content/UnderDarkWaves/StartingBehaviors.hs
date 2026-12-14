@@ -825,8 +825,13 @@ wanderOff ctx = case ctx.source of
       $ chooseFor
         ctx.investigator
         "Choose the space to read"
-        [ Choice (SpaceLabel sid) [RememberOnCard cid "wandering", ResolveEncounterFrom ctx.investigator deck]
-        | (sid, _, deck) <- options
+        [ Choice
+            (SpaceLabel sid)
+            [ RememberOnCard cid "wandering"
+            , LogText ("The encounter is read at " <> name)
+            , ResolveEncounterAt ctx.investigator deck sid
+            ]
+        | (sid, name, deck) <- options
         ]
   _ -> pure ()
 
