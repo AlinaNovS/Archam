@@ -33,6 +33,7 @@ behaviors =
       , ("hulking-thrall", onAttack \_ iid -> pure [ResolveEffect (ctxFor iid) cursedUnlessRemnant])
       , ("masked-ones", onAttack maskedOnes)
       , ("swooping-scavenger", onAttack swoopingScavenger)
+      , ("capricious-stalker", onAttack capriciousStalker)
       , -- "After you fail to evade this monster, ..."
         ("abyssal-servant", defaultMonsterBehavior & #afterFailedEvade .~ abyssalServant)
       , -- "After you disengage this monster, ..."
@@ -312,6 +313,13 @@ fleeToUnstable mid iid = do
       chooseFor iid "Choose the unstable space it flees to"
         $ [Choice (SpaceLabel sid) (letGo <> [MoveMonsterTo mid sid]) | sid <- targets]
       pure []
+
+{- | "it disengages you and moves one space toward the investigator with the least
+damage". The step reuses the card's own hunting rule, so the disengage leaves it
+Ready for 'MonsterStep' to move.
+-}
+capriciousStalker :: CardId -> InvestigatorId -> GameM [Message]
+capriciousStalker mid iid = pure [DisengageMonster iid mid, MonsterStep mid 1 (TowardPrey LeastDamage)]
 
 holdersOf :: Monster -> [InvestigatorId]
 holdersOf m = case m.state of Engaged is -> is; _ -> []
