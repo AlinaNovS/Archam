@@ -3,6 +3,7 @@ module Arkham.Investigator.Cards.DanielaReyes2 (danielaReyes2) where
 import Arkham.Ability
 import Arkham.Helpers.Enemy (getDamageableEnemies)
 import Arkham.Helpers.Window (getEnemy)
+import Arkham.I18n
 import Arkham.Investigator.Cards qualified as Cards
 import Arkham.Investigator.Import.Lifted hiding (EnemyAttacks)
 import Arkham.Matcher
@@ -34,21 +35,14 @@ instance HasChaosTokenValue DanielaReyes2 where
 instance RunMessage DanielaReyes2 where
   runMessage msg i@(DanielaReyes2 attrs) = runQueueT $ case msg of
     UseCardAbility iid (isSource attrs -> True) 1 (getEnemy -> enemy) _ -> do
-      -- She fights the enemy that attacked her even if it has since moved away
-      -- (e.g. an elusive enemy that fled). These modifiers must be active for the
-      -- whole fight action, not just the skill test: MustFight (so target
-      -- selection picks that enemy) and IgnoreOnSameLocation (so the fight
-      -- abilities are offered at all — the enemy's OnSameLocation criterion would
-      -- otherwise hide her basic fight now that it is not at her location).
       temporaryModifiers iid (attrs.ability 1) [MustFight enemy, IgnoreOnSameLocation] do
         performActionAction iid (attrs.ability 1) #fight
       pure i
     ElderSignEffect iid | attrs `is` iid -> do
-      -- "You cannot damage enemies" (Grisly "Mask") is absolute, so there is nothing to
-      -- offer and no prompt to raise. getDamageableEnemies is the select that asks both
-      -- halves of that; nonAttackEnemyDamage re-checks at damage time (#6176).
       enemies <-
         getDamageableEnemies iid (ElderSignEffectSource iid) (EnemyAt $ locationWithInvestigator iid)
-      chooseTargetM iid enemies $ nonAttackEnemyDamage (Just iid) (ElderSignEffectSource iid) 1
+      chooseOneM iid do
+        targets enemies $ nonAttackEnemyDamage (Just iid) (ElderSignEffectSource iid) 1
+        withI18n skip_
       pure i
     _ -> DanielaReyes2 <$> liftRunMessage msg attrs
