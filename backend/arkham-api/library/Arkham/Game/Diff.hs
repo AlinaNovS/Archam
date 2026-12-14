@@ -136,6 +136,40 @@ patchWithRecovery g (Patch ops) =
     Error e -> Error e
     Success v -> fromJSON v
 
+{- | Apply a patch, refusing it outright unless every operation fits.
+
+'applyWithRecovery' deliberately skips an operation whose path has gone
+missing, because a step's undo patch is worth applying as far as it goes. A
+mid-action revert patch is not. A patch that no longer fits the state it is
+being applied to has not merely lost an operation: its array indices have
+shifted, so the operations that DO still apply land on a different element
+and rewrite the wrong value. One such patch walked two removals off the front
+of @gameModifiers@ and then rewrote the card code of the modifier it found at
+that index -- an investigator's own asset -- leaving a 'PlayerCard' wearing a
+Heretic's encounter code. Nothing rejects that on the way in, because a card's
+def is only looked up when it is read; the next save died in 'toCardDef' and
+every save after it did too (#6238).
+
+So: exact, or nothing. 'unsafePatch' then falls back to the unpatched game,
+which costs the mid-action undo and nothing else.
+-}
+patchExactly :: Game -> Diff.Patch -> Result Game
+patchExactly g (Patch ops) =
+  case foldM applyExactly (toJSON g) (dropCustomCardOps ops) of
+    Error e -> Error e
+    Success v -> fromJSON v
+ where
+  applyExactly acc op = case find (fits acc) [op, recoverOperation acc op] of
+    Nothing -> Error $ "stale operation at " <> renderPointer (changePointer op)
+    Just op' -> Diff.applyOperation op' acc
+  {- An Add brings its own final key into being, so only its parent has to be
+  there; a Rem or a Rep has to find the value it claims to be acting on. -}
+  fits acc op =
+    let path = pointerPath (changePointer op)
+     in isJust $ navigateValue acc $ case op of
+          Add {} -> take (length path - 1) path
+          _ -> path
+
 {- | Apply a patch directly to a JSON Value, avoiding the expensive Game<->Value
 round-trip. Use this when you already have the game state as a Value (e.g.
 fetched via ArkhamGameRaw) to avoid two full serialization cycles.
@@ -161,7 +195,11 @@ patchValueWithRecovery v (Patch ops) = foldM applyIndexed v (zip [0 :: Int ..] (
   operationName (Rem {}) = "remove"
   operationName (Rep {}) = "replace"
   operationName _ = "other"
-  renderPointer (Pointer ks) = mconcat (map renderKey ks)
+
+-- | A JSON pointer as it is written, for an error message.
+renderPointer :: Pointer -> String
+renderPointer (Pointer ks) = mconcat (map renderKey ks)
+ where
   renderKey (OKey k) = "/" <> AK.toString k
   renderKey (AKey n) = "/" <> show n
 
@@ -201,10 +239,11 @@ applyWithRecovery v op =
     ok -> ok
 
 unsafePatch :: Game -> Diff.Patch -> Game
-unsafePatch g p = case patchWithRecovery g p of
+unsafePatch g p = case patchExactly g p of
   Success a -> a
   -- Stale/diverged revert diff (e.g. saved mid-action across a scenario
-  -- teardown that removed the entities the diff references). The snapshot only
+  -- teardown that removed the entities the diff references, or one written
+  -- before a modifier preload reshuffled gameModifiers). The snapshot only
   -- backs mid-action undo, so fall back to the current state rather than
-  -- crashing the game/save.
+  -- corrupting or crashing the game/save.
   Error _ -> g
