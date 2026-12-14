@@ -70,7 +70,7 @@ import Arkham.GameT (GameT)
 import Arkham.Helpers
 import Arkham.Helpers.Ability (abilityDelaysAdditionalCosts, abilityRidesAlong, isForcedAbility)
 import Arkham.Helpers.Action (getPreventedActions, getPreventedPlayerAbilities)
-import Arkham.Helpers.Card (passesLimits)
+import Arkham.Helpers.Card (isSpiritCard, passesLimits)
 import Arkham.Helpers.ChaosBag (getBagChaosTokens)
 import Arkham.Helpers.Criteria
 import Arkham.Helpers.Customization
@@ -2060,8 +2060,15 @@ runGameMessage msg g = case msg of
     let
       handleCard card = case card of
         PlayerCard pc -> case pc.owner of
-          Just iid | pc.cardCode /= "90053" -> pushAll [ObtainCard card.id, AddToDiscard iid pc]
-          Just _ -> pure ()
+          {- A spirit is discarded to the bottom of the spirit deck, so it needs a real
+          Discarded for The Beyond to hear -- InvestigatorTarget, never AssetTarget,
+          which reads as the holding asset itself being discarded. The old guard was a
+          hardcoded "90053" that pushed nothing at all, so a Vengeful Shade beneath
+          Binder's Jar left the game when the jar did (#6210). -}
+          Just iid -> do
+            spirit <- isSpiritCard iid pc
+            let dispose = if spirit then Discarded (toTarget iid) GameSource card else AddToDiscard iid pc
+            pushAll [ObtainCard card.id, dispose]
           Nothing -> push $ ObtainCard card.id
         EncounterCard ec -> push $ AddToEncounterDiscard ec
         VengeanceCard vc -> handleCard vc
