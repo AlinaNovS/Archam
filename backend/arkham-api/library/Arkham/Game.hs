@@ -66,7 +66,7 @@ import Arkham.ForMovement
 import Arkham.Game.Base as X
 import Arkham.Game.Diff
 import Arkham.Game.Json ()
-import Arkham.Game.Runner (preloadEntities, runPreGameMessage)
+import Arkham.Game.Runner (preloadEntities, refreshActionDiff, runPreGameMessage)
 import Arkham.Game.Settings
 import Arkham.Game.State
 import Arkham.Game.Utils
@@ -7720,6 +7720,7 @@ preloadModifiers g = case gameMode g of
             | (lid, (x, y)) <- mapToList (gameLocationOffsets g)
             ]
     pure
+      $ refreshActionDiff
       $ g
         { gameModifiers =
             Map.filter notNull

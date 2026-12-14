@@ -5156,6 +5156,27 @@ handleActionDiff old new
               & (actionSnapshotL .~ Transient (Just snap))
               & (actionDiffL .~ [diff new snap])
 
+{- | Re-take the in-flight action's revert diff against the state as it stands.
+
+'handleActionDiff' captures that diff inside 'runMessage', but the per-message
+pipeline is not finished there: 'preloadModifiers' then rebuilds @gameModifiers@
+from scratch. The captured patch therefore describes a modifier list the saved
+state no longer has, and @gameModifiers@ serializes as a positional JSON array,
+so the patch's indices no longer name the elements it was computed for. Replayed
+on the next load that rewrites a different element -- which is how a 'PlayerCard'
+came to be wearing a Heretic's encounter card code (#6238).
+
+Called from 'preloadModifiers', so every caller of that is covered: the diff is
+a thunk, and replacing one unforced thunk with another costs nothing.
+-}
+refreshActionDiff :: Game -> Game
+refreshActionDiff g
+  | not (gameInAction g) = g
+  | otherwise = case getTransient (gameActionSnapshot g) of
+      Just snap -> g & actionDiffL .~ [diff g snap]
+      -- No snapshot to diff against yet: the next message rebuilds one.
+      Nothing -> g
+
 rewriteUsedAbilityWindows
   :: (Window.WindowType -> Bool)
   -> (Window.WindowType -> [Window.WindowType])
