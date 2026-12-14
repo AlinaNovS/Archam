@@ -1237,12 +1237,12 @@ cards =
       MostDoomSpace
       (Lurker (PlaceDoomAt SourceSpace (N 1)))
       (1, 0)
-      (0, -1)
+      (0, 0)
       (1, 0)
       [Elusive]
       Strength
       Nothing
-      "Elusive (This monster does not engage enemies in its space.) Some people just live to stir the pot."
+      "Elusive (This monster does not engage investigators in its space.) Some people just live to stir the pot."
   , monsterWith
       "rough-bootlegger"
       "Rough Bootlegger"
