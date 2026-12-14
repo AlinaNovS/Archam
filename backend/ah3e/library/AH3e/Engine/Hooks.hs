@@ -480,10 +480,12 @@ buyOffersFor iid cid price = do
     b <- assetBehavior c
     b.buyOffers c iid cid price
 
-{- | What anyone in play offers in place of this monster's activation. Offered to
-the table together, since the monster activates once however many could answer.
+{- | What anyone in play offers in place of this monster's activation, each paired
+with whose card offered it. Every one of them is a "you may" on somebody's own
+card, so the owner is who gets asked -- the monster still activates once, so the
+offers are walked owner by owner rather than piled onto the leader.
 -}
-activationReplacements :: CardId -> GameM [Reaction]
+activationReplacements :: CardId -> GameM [(InvestigatorId, Reaction)]
 activationReplacements mid = do
   invs <- playingInvestigators
   fmap concat $ for invs \i -> do
@@ -491,7 +493,7 @@ activationReplacements mid = do
       b <- assetBehavior c
       b.replacesActivation c i.id mid
     fromSheet <- (investigatorBehavior i.id).replacesActivation i.id mid
-    pure (fromCards <> fromSheet)
+    pure (map (i.id,) (fromCards <> fromSheet))
 
 {- | What a monster does in place of engaging them, if anything; the monster is
 still on the board, and answering means it does not engage.
@@ -509,14 +511,14 @@ mythosDrawOffers iid = do
     b <- assetBehavior cid
     b.replacesMythosDraw cid iid
 
--- | What anyone's cards offer before that reckoning resolves.
-reckoningOffers :: Source -> GameM [Reaction]
+-- | What anyone's cards offer before that reckoning resolves, paired with whose.
+reckoningOffers :: Source -> GameM [(InvestigatorId, Reaction)]
 reckoningOffers src = do
   invs <- playingInvestigators
   fmap concat $ for invs \i ->
     fmap concat $ for [c | c <- i.assets, c `notElem` i.lockedAssets] \cid -> do
       b <- assetBehavior cid
-      b.beforeReckoning cid i.id src
+      map (i.id,) <$> b.beforeReckoning cid i.id src
 
 {- | Whether this monster may ready, which a card pinning it down may refuse
 (Fishing Net).

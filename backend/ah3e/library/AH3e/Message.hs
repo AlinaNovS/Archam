@@ -49,6 +49,11 @@ data Message
   | BeginMonsterPhase
   | MonsterActivationStep
   | ActivateMonster CardId
+  | {- | offer the owner of each card that could answer this activation, one owner
+    at a time, the chance to answer it; the list is who has passed already
+    (Lure Monster, Tainted Blood)
+    -}
+    OfferActivationAnswers CardId [InvestigatorId]
   | MonsterAttackStep [InvestigatorId]
   | MonstersAttack InvestigatorId [CardId]
   | MonsterAttacks CardId InvestigatorId
@@ -351,6 +356,10 @@ data Message
     UseEncounterAbility InvestigatorId ComponentRef Int
   | ResolveReckonings [Source]
   | ResolveReckoning Source
+  | {- | offer the owner of each card that could answer this reckoning, one owner at
+    a time; the list is who has passed already (Hold Back the Darkness)
+    -}
+    OfferReckoningAnswers Source [InvestigatorId]
   | -- | the reckoning itself, once anything that could hold it back has passed
     ResolveReckoningNow Source
   | -- | that source's reckoning does not resolve again this mythos phase

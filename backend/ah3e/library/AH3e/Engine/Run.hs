@@ -343,13 +343,18 @@ dispatch msg = case msg of
   activated either way. -}
   ActivateMonster mid -> do
     #activatedMonsters %= (<> [mid])
+    push (OfferActivationAnswers mid [])
+  {- Each offer is somebody's own "you may", so its owner is who is asked, one owner
+  at a time; passing adds them to the list and moves on to the next. The monster
+  activates once, so answering it ends the walk rather than carrying it on. -}
+  OfferActivationAnswers mid passed -> do
     offers <- activationReplacements mid
-    if null offers
-      then push (DoActivateMonster mid)
-      else
-        chooseGroup "Answer this monster's activation?"
-          $ Choice (DoneLabel "Let it activate") [DoActivateMonster mid]
-          : [Choice (TextLabel r.label) r.messages | r <- offers]
+    case [(owner, r) | (owner, r) <- offers, owner `notElem` passed] of
+      [] -> push (DoActivateMonster mid)
+      ((owner, _) : _) ->
+        chooseFor owner "Answer this monster's activation?"
+          $ Choice (DoneLabel "Let it activate") [OfferActivationAnswers mid (owner : passed)]
+          : [Choice (TextLabel r.label) r.messages | (o, r) <- offers, o == owner]
   DoActivateMonster mid -> do
     ready <- isMonsterReady mid
     when ready do
@@ -1653,16 +1658,20 @@ dispatch msg = case msg of
   ResolveReckoning src -> do
     inPlay <- reckoningStillInPlay src
     held <- uses #sheetTokens (Map.member (reckoningHeldKey src))
-    offers <- if held || not inPlay then pure [] else reckoningOffers src
     if
       -- the card left the table before its turn in the order came up: nothing to point at
       | not inPlay -> pure ()
       | held -> logText "That reckoning does not resolve this mythos phase"
-      | null offers -> push (ResolveReckoningNow src)
-      | otherwise ->
-          askLeader "Answer this reckoning?"
-            $ Choice (DoneLabel "Let it resolve") [ResolveReckoningNow src]
-            : [Choice (TextLabel r.label) r.messages | r <- offers]
+      | otherwise -> push (OfferReckoningAnswers src [])
+  -- as with an activation, each offer is its owner's own "you may", so its owner is asked
+  OfferReckoningAnswers src passed -> do
+    offers <- reckoningOffers src
+    case [(owner, r) | (owner, r) <- offers, owner `notElem` passed] of
+      [] -> push (ResolveReckoningNow src)
+      ((owner, _) : _) ->
+        chooseFor owner "Answer this reckoning?"
+          $ Choice (DoneLabel "Let it resolve") [OfferReckoningAnswers src (owner : passed)]
+          : [Choice (TextLabel r.label) r.messages | (o, r) <- offers, o == owner]
   ResolveReckoningNow src -> resolveReckoning src
   CancelReckoning key -> #sheetTokens . at key ?= 1
   -- Effects and tests

@@ -207,8 +207,9 @@ data AssetBehavior = AssetBehavior
   -}
   , replacesActivation :: CardId -> InvestigatorId -> CardId -> GameM [Reaction]
   {- ^ what its owner may do when that monster would activate, in place of the
-  activation (Lure Monster). A reaction that lets the monster act anyway pushes
-  'DoActivateMonster' itself.
+  activation (Lure Monster). Offered to the owner alone, not the table, since it
+  is their own card they are spending. A reaction that lets the monster act anyway
+  pushes 'DoActivateMonster' itself.
   -}
   , poolOptions :: CardId -> InvestigatorId -> TestState -> GameM [Reaction]
   {- ^ what this card offers while the pool is still being worked out, before the

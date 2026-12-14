@@ -198,6 +198,7 @@ export function createGameContext(tableId: string, catalog: Catalog) {
     'MonsterStep',
     'MonsterEngagesIn',
     'ActivateMonster',
+    'OfferActivationAnswers',
     'DoActivateMonster',
     'MonsterAttacks',
     'ExhaustMonster',
