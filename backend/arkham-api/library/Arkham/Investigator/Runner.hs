@@ -2626,6 +2626,15 @@ runInvestigatorMessage msg a@InvestigatorAttrs {..} = runQueueT $ case msg of
         else push $ drawCards investigatorId ScenarioSource 1
     push $ ForTarget (toTarget a) (DoStep 2 (ForInvestigator investigatorId AllDrawCardAndResource))
     pure a
+  -- Gloria Goldberg's draw order choice is an ability on her own investigator
+  -- card, so a seat that has swapped that card out (Body of a Yithian, Lost
+  -- Homunculus, Shattered Self) or had it blanked never answers this. Without a
+  -- fallback here the whole table's mythos draw is dropped silently. This runner
+  -- is runQueueT, so these go out in player order as written -- Game.Runner's
+  -- own branch reverses only because its push prepends.
+  SendMessage (isTarget a -> True) (ForInvestigators investigators AllDrawEncounterCard) -> do
+    for_ investigators \iid -> push $ ForInvestigator iid AllDrawEncounterCard
+    pure a
   SendMessage (isTarget a -> True) msg' -> liftRunMessage msg' a
   ForTarget (isTarget a -> True) (DoStep 2 (ForInvestigator _ AllDrawCardAndResource)) | not (a ^. defeatedL || a ^. resignedL) -> do
     lift $ takeUpkeepResources a
