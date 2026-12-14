@@ -216,10 +216,12 @@ instance RunMessage BlackStarsRise where
       pure s
     StandaloneSetup -> do
       lead <- getLead
-      theManInThePallidMask <- genCard Enemies.theManInThePallidMask
       randomToken <- sample $ Cultist :| [Tablet, ElderThing]
       setChaosTokens $ standaloneChaosTokens <> [randomToken, randomToken]
-      shuffleCardsIntoDeck lead [theManInThePallidMask]
+      -- The Pale Mask Beckons searches "his bearer's deck" and shuffles it, so the
+      -- card has to be dealt as a campaign story card -- which sets the owner and
+      -- registers the bearer -- not merely shuffled in.
+      addCampaignCardToDeck lead ShuffleIn Enemies.theManInThePallidMask
       pure s
     Setup -> runScenarioSetup BlackStarsRise attrs $ setupBlackStarsRise attrs
     PlaceDoomOnAgenda source n canAdvance -> do
