@@ -12,7 +12,7 @@ import Arkham.Difficulty
 import Arkham.EncounterSet qualified as Set
 import Arkham.Enemy.CardDefs.TheDreamEaters.DarkSideOfTheMoon qualified as Enemies
 import Arkham.Exception
-import Arkham.Helpers.Campaign (getOrGenCampaignStoryCard)
+import Arkham.Helpers.Campaign (getOrDealCampaignStoryCard)
 import Arkham.Helpers.FlavorText (additionalRules, li, setup, ul)
 import Arkham.Helpers.Query (getLead)
 import Arkham.Helpers.Scenario
@@ -84,7 +84,7 @@ instance RunMessage DarkSideOfTheMoon where
       pure s
     PreScenarioSetup -> do
       whenHasRecord RandolphWasCaptured do
-        randolph <- getOrGenCampaignStoryCard Assets.randolphCarterExpertDreamer
+        randolph <- getOrDealCampaignStoryCard DoNotShuffleIn Assets.randolphCarterExpertDreamer
         push $ SetAsideCards [toCard randolph]
 
       story $ i18nWithHeading "theDreamEaters.darkSideOfTheMoon.intro"

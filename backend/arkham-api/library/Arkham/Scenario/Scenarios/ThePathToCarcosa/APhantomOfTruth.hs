@@ -9,6 +9,7 @@ import Arkham.EncounterSet qualified as Set
 import Arkham.Enemy.CardDefs.ThePathToCarcosa.APhantomOfTruth qualified as Enemies
 import Arkham.Enemy.CardDefs.ThePathToCarcosa.CurtainCall qualified as Enemies
 import Arkham.Enemy.CardDefs.ThePathToCarcosa.TheLastKing qualified as Enemies
+import Arkham.Helpers.Campaign (getOrDealCampaignStoryCard)
 import Arkham.Helpers.Doom
 import Arkham.Helpers.FlavorText
 import Arkham.Helpers.Query
@@ -124,6 +125,9 @@ setupAPhantomOfTruth _attrs = do
   gather Set.EvilPortents
   gather Set.Byakhee
   gather Set.TheStranger
+  -- The Stranger searches The Man in the Pallid Mask's bearer's deck for him, so a
+  -- campaign that never dealt him -- a partial start -- needs one dealt now.
+  void $ getOrDealCampaignStoryCard ShuffleIn Enemies.theManInThePallidMask
   gather Set.AgentsOfHastur `orWhenReturnTo` gather Set.HastursEnvoys
 
   conviction <- getRecordCount Conviction

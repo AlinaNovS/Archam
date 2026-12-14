@@ -187,7 +187,7 @@ setupDimCarcosa attrs = do
     placeTokens attrs iid #horror
       =<< fieldMap InvestigatorSanity (`div` 2) iid
 
-  theManInThePallidMask <- getOrGenCampaignStoryCard Enemies.theManInThePallidMask
+  theManInThePallidMask <- getOrDealCampaignStoryCard DoNotShuffleIn Enemies.theManInThePallidMask
   for_ (preview _PlayerCard theManInThePallidMask) (push . RemoveFromBearersDeckOrDiscard)
 
   setAside [toCard theManInThePallidMask]

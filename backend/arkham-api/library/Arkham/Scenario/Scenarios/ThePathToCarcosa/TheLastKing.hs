@@ -13,6 +13,7 @@ import Arkham.EncounterSet qualified as Set
 import Arkham.Enemy.CardDefs.ThePathToCarcosa.CurtainCall qualified as Enemies
 import Arkham.Enemy.CardDefs.ThePathToCarcosa.TheLastKing qualified as Enemies
 import Arkham.Exception
+import Arkham.Helpers.Campaign (getOrDealCampaignStoryCard)
 import Arkham.Helpers.FlavorText
 import Arkham.Helpers.GameValue
 import Arkham.Helpers.Query
@@ -117,6 +118,9 @@ setupTheLastKing attrs = do
   gather Set.HastursGift
   gather Set.DecayAndFilth `orWhenReturnTo` gather Set.DecayingReality
   gather Set.TheStranger
+  -- The Stranger searches The Man in the Pallid Mask's bearer's deck for him, so a
+  -- campaign that never dealt him -- a partial start -- needs one dealt now.
+  void $ getOrDealCampaignStoryCard ShuffleIn Enemies.theManInThePallidMask
   gather Set.AncientEvils `orWhenReturnTo` gather Set.DelusoryEvils
 
   startAt =<< place Locations.foyer

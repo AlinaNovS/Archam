@@ -15,6 +15,7 @@ import Arkham.Enemy.CardDefs.ThePathToCarcosa.CurtainCall qualified as Enemies
 import Arkham.Enemy.CardDefs.ThePathToCarcosa.InhabitantsOfCarcosa qualified as Enemies
 import Arkham.Enemy.CardDefs.ThePathToCarcosa.TheLastKing qualified as Enemies
 import Arkham.Enemy.Types (Field (..))
+import Arkham.Helpers.Campaign (getOrDealCampaignStoryCard)
 import Arkham.Helpers.FlavorText
 import Arkham.Helpers.Query
 import Arkham.I18n
@@ -129,6 +130,9 @@ setupBlackStarsRise attrs = do
   gather Set.Byakhee
   gather Set.InhabitantsOfCarcosa
   gather Set.TheStranger
+  -- The Stranger searches The Man in the Pallid Mask's bearer's deck for him, so a
+  -- campaign that never dealt him -- a partial start -- needs one dealt now.
+  void $ getOrDealCampaignStoryCard ShuffleIn Enemies.theManInThePallidMask
   gather Set.DarkCult
   gather Set.AncientEvils `orWhenReturnTo` gather Set.DelusoryEvils
 
