@@ -9,6 +9,7 @@ import Arkham.Helpers.Modifiers
 import Arkham.Matcher
 import Arkham.Message.Lifted.Upgrade
 import Arkham.Projection
+import Arkham.SkillType
 import Arkham.Trait
 
 newtype Reliable1 = Reliable1 EventAttrs
@@ -26,7 +27,7 @@ instance HasModifiersFor Reliable1 where
     abilities <- lift getActiveAbilities
     let isAttachedTargetAbility = (== AssetSource aid) . abilitySource
     guard $ any (and . sequence [isAttachedTargetAbility, isTriggeredAbility]) abilities
-    pure [AnySkillValue 1]
+    pure [SkillModifier st 1 | st <- allSkills]
 
 instance RunMessage Reliable1 where
   runMessage msg e@(Reliable1 attrs) = runQueueT $ case msg of
