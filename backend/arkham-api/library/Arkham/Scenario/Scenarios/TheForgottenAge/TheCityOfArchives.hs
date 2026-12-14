@@ -127,6 +127,9 @@ setupTheCityOfArchives _attrs = do
       interviewRoom <- placeLabeled "interviewRoom1" Locations.interviewRoomArrivalChamber
       startAt interviewRoom
       enemyAt_ Enemies.yithianObserver interviewRoom
+      -- "Then, each investigator gains 1 clue from the token pool." Only the
+      -- cooperated branch prints this; resisted gets the Observer in victory.
+      eachInvestigator \iid -> gainClues iid ScenarioSource 1
     else do
       startAt =<< placeLabeled "interviewRoom1" Locations.interviewRoomRestrainingChamber
       placeInVictory [Enemies.yithianObserver]
