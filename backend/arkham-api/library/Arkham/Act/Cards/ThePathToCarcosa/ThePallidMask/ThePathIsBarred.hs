@@ -47,8 +47,8 @@ instance RunMessage ThePathIsBarred where
       convictionOrDoubtCount <- getRecordCount convictionOrDoubt
       recordCount convictionOrDoubt (convictionOrDoubtCount + 2)
 
-      enemy <- getCampaignStoryCard Enemies.theManInThePallidMask
-      for_ (preview _PlayerCard enemy) (push . RemoveFromBearersDeckOrDiscard)
+      mEnemy <- getMaybeCampaignStoryCard Enemies.theManInThePallidMask
+      for_ (mEnemy >>= preview _PlayerCard) (push . RemoveFromBearersDeckOrDiscard)
 
       mTheManInThePallidMaskId <- selectOne $ enemyIs Enemies.theManInThePallidMask
       for_ mTheManInThePallidMaskId $ push . RemoveEnemy

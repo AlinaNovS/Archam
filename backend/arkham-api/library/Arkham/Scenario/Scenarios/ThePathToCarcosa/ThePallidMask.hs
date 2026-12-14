@@ -159,7 +159,7 @@ setupThePallidMask attrs = do
   startAt start
   placeTokens attrs start Resource 1
 
-  theManInThePallidMask <- getCampaignStoryCard Enemies.theManInThePallidMask
+  theManInThePallidMask <- getOrGenCampaignStoryCard Enemies.theManInThePallidMask
   for_ (preview _PlayerCard theManInThePallidMask) (push . RemoveFromBearersDeckOrDiscard)
   setAside [toCard theManInThePallidMask]
 

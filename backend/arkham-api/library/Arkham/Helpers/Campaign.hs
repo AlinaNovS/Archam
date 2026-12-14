@@ -80,6 +80,22 @@ getCampaignStoryCards = do
 getCampaignStoryCard :: (HasCallStack, HasGame m) => CardDef -> m Card
 getCampaignStoryCard def = fromJustNote "missing card" <$> getMaybeCampaignStoryCard def
 
+{- | The campaign's story card for a def, or a fresh copy when the campaign never
+handed one out.
+
+A partial campaign start skips the scenarios that deal story cards, and the
+settings form has no control for them, so a scenario that needs the physical
+card found nothing and 'getCampaignStoryCard' killed setup (#6236). Standalone
+play deals the card itself in @StandaloneSetup@; a partial start has no such
+hook, so the scenario takes a copy from the collection instead.
+
+Only for a scenario that cannot proceed without the card. To merely pull the
+card out of a deck, ask 'getMaybeCampaignStoryCard' and do nothing on Nothing --
+a second copy of a unique card would leave two in @gameCards@.
+-}
+getOrGenCampaignStoryCard :: (HasGame m, CardGen m) => CardDef -> m Card
+getOrGenCampaignStoryCard def = getMaybeCampaignStoryCard def >>= maybe (genCard def) pure
+
 getMaybeCampaignStoryCard :: (HasGame m, HasCardCode def) => def -> m (Maybe Card)
 getMaybeCampaignStoryCard (toCardCode -> cardCode) = do
   cards <- concat . Map.elems <$> getCampaignStoryCards
