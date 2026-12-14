@@ -64,6 +64,7 @@ behaviors =
       , ("sitd-corben", lieutenant Sheldon)
       , ("sitd-siobhan", lieutenant OBannion)
       , ("sitd-break-hold", breakHold)
+      , ("sitd-break-hold-move", breakHoldMove)
       , ("sitd-hostile-reckoning", hostileReckoning)
       , ("sitd-angle-settle", angleSettle)
       , ("sitd-angle-balance", angleBalance)
@@ -769,9 +770,31 @@ hasGangAsset iid g = do
   anyOf <- filterM (fmap (maybe False named) . assetDef) i.assets
   pure (not (null anyOf))
 
--- | "Move a number of clues up to your test result from the sheet to a stronghold."
+{- | "You may move a number of clues up to your test result from the scenario sheet to
+a stronghold in your space." How many is the investigator's to say: a stronghold only
+needs its fourth clue, so moving the maximum throws the rest away.
+-}
 breakHold :: EffectCtx -> GameM ()
 breakHold ctx = do
+  msid <- investigatorSpace ctx.investigator
+  gangs <- filterM (fmap (== msid) . strongholdOf) [minBound .. maxBound]
+  clues <- use #sheetClues
+  let most = min clues (fromMaybe 0 ctx.testResult)
+  unless (null gangs || most <= 0)
+    $ chooseFor
+      ctx.investigator
+      "Move how many clues to the stronghold?"
+      ( Choice (DoneLabel "Move none") []
+          : [ Choice
+                (AmountLabel k)
+                [ResolveEffect ctx {testResult = Just k} (Custom "sitd-break-hold-move")]
+            | k <- [1 .. most]
+            ]
+      )
+
+-- | The move itself, once the investigator has said how many.
+breakHoldMove :: EffectCtx -> GameM ()
+breakHoldMove ctx = do
   msid <- investigatorSpace ctx.investigator
   gangs <- filterM (fmap (== msid) . strongholdOf) [minBound .. maxBound]
   clues <- use #sheetClues
