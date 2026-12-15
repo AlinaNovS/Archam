@@ -1066,28 +1066,45 @@ instance RunMessage EnemyAttrs where
           InThreatArea iid -> push $ DisengageEnemy iid enemyId
           _ -> pure ()
       pure a
+    -- A broadcast: every predator answers this one message, so each only queues
+    -- its own attack here and picks its prey when that attack resolves. Picking
+    -- now would read one snapshot for all of them, and the first predator's
+    -- damage can defeat the prey the next one was about to choose.
     PredatorsAttack | not enemyExhausted && not enemyDefeated && isInPlayPlacement a.placement -> do
       keywords <- getModifiedKeywords a
       unengaged <- matches enemyId UnengagedEnemy
-      mfight <- field EnemyFight enemyId
-      for_ (guard (Keyword.Predator `elem` keywords && unengaged) *> mfight) \predatorFight -> do
-        candidates <-
-          filter (/= enemyId)
-            <$> select
-              ( EnemyAt (locationWithEnemy enemyId)
-                  <> EnemyWithoutTrait Elite
-                  <> EnemyCanBeDamagedBySource (toSource a)
-              )
-        weaker <- filterM (fieldMap EnemyFight (maybe False (< predatorFight))) candidates
-        prey <- mapMaybe (\(x, y) -> (x,) <$> y) <$> forToSnd weaker (field EnemyRemainingHealth)
-        -- prefers the weakest prey, damaging every enemy tied for lowest
-        for_ (minimumMay $ map snd prey) \lowest ->
-          pushAll
-            [ nonAttackEnemyDamage Nothing (toSource a) 1 eid
-            | (eid, health) <- prey
-            , health == lowest
-            ]
+      pushWhen (Keyword.Predator `elem` keywords && unengaged)
+        $ ForTarget (toTarget a) (Do PredatorsAttack)
       pure a
+    -- One predator's attack, resolving against the state it finds. Must stay
+    -- above the generic ForTarget unwrap, which would otherwise hand a bare
+    -- 'Do PredatorsAttack' to 'liftRunMessage' and drop it.
+    ForTarget (isTarget a -> True) (Do PredatorsAttack)
+      | not enemyExhausted && not enemyDefeated && isInPlayPlacement a.placement -> do
+          keywords <- getModifiedKeywords a
+          unengaged <- matches enemyId UnengagedEnemy
+          mfight <- field EnemyFight enemyId
+          for_ (guard (Keyword.Predator `elem` keywords && unengaged) *> mfight) \predatorFight -> do
+            candidates <-
+              filter (/= enemyId)
+                <$> select
+                  ( EnemyAt (locationWithEnemy enemyId)
+                      <> EnemyWithoutTrait Elite
+                      <> EnemyCanBeDamagedBySource (toSource a)
+                  )
+            weaker <- filterM (fieldMap EnemyFight (maybe False (< predatorFight))) candidates
+            prey <- mapMaybe (\(x, y) -> (x,) <$> y) <$> forToSnd weaker (field EnemyRemainingHealth)
+            -- Exactly ONE enemy takes the damage: the lowest remaining health,
+            -- the lead choosing between any tied for lowest (grimoire/glossary
+            -- predator, Children of Blood Additional Rules).
+            for_ (minimumMay $ map snd prey) \lowest -> do
+              lead <- getLeadPlayer
+              push
+                $ chooseOrRunOne lead
+                $ targetLabels
+                  [eid | (eid, health) <- prey, health == lowest]
+                  (only . nonAttackEnemyDamage Nothing (toSource a) 1)
+          pure a
     HuntersMove | not enemyExhausted && not (isSwarm a) && isInPlayPlacement a.placement -> do
       let isAttached = isJust a.placement.attachedTo
       unless isAttached do
