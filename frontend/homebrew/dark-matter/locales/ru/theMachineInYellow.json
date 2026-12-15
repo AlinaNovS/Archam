@@ -1,6 +1,49 @@
 {
   "theMachineInYellow": {
+    "theManInThePallidMask": {
+      "label": {
+        "gainClueAndHeal": "Gain 1 clue from the token bank and heal up to 2 damage and 2 horror",
+        "addMemory": "Add 1 tally mark next to your “Memories”"
+      }
+    },
+    "intro": {
+      "title": "Сценарий IV: Машина в жёлтом",
+      "body": "<p>Вы резко просыпаетесь, будто вас встряхнула невидимая сила. В зале всего несколько зрителей, а на сцене нет ни одного артиста. Свет приглушён, занавес сорван и изорван. В воздухе витает неприятный, но неузнаваемый запах. Вы снова в Театре Уорда — там, где всё началось. Неужели это артефакт вашей памяти? Или всё это время вам снился сон? Стряхнув сонливость, вы вызываете в сознании K2-PS187. К вашему облегчению (и лёгкому разочарованию) оцифрованные голоса отвечают, подтверждая, что процедура прошла по плану. Вы оказались внутри собственного разума…</p>"
+    },
+    "setup": {
+      "gatherSets": "Соберите все карты из следующих наборов контактов: «Дайте занавес», «Машина в жёлтом», «Тёмное прошлое», «Галлюцинации» и «Крысы». («Дайте занавес» и «Галлюцинации» входят в состав «Путь в Каркозу».) Эти наборы отмечены следующими символами:<section class='encounter-sets'><img src='{setImgPath}/curtain-call.png' /><img src='{imgPath}/homebrew/dark-matter/sets/the-machine-in-yellow.png' /><img src='{imgPath}/homebrew/dark-matter/sets/dark-past.png' /><img src='{setImgPath}/delusions.png' /><img src='{setImgPath}/rats.png' /></section>Собирая набор контактов «Дайте занавес», возьмите только локации.",
+      "maddeningDelusions": "Сыщики могут использовать вместо набора «Галлюцинации» набор «Невыносимые галлюцинации» (из «Возвращение в Каркозу»). В этом случае каждый сыщик сможет добавить 1 отметку рядом со своими «Воспоминаниями». Этот набор отмечен следующим символом:<section class='encounter-sets'><img src='{setImgPath}/maddening-delusions.png' /></section>",
+      "placeLocations": "Введите в игру локации «Зрительный зал», «Фойе», «Балкон» и «За кулисами». Все сыщики начинают игру в «Зрительном зале».",
+      "startAt": "Каждый сыщик начинает игру в «Зрительном зале».",
+      "setAsideDoorways": "Отложите в сторону все экземпляры локаций «Дверь в фойе» и «Дверь за кулисами», вне игры.",
+      "setAsideYourOtherSelf": "Отложите в сторону все экземпляры врага «Твоё второе Я», вне игры."
+    },
+    "maddeningDelusions": {
+      "label": {
+        "useMaddeningDelusions": "Use the <i>Maddening Delusions</i> encounter set",
+        "useDelusions": "Use the <i>Delusions</i> encounter set",
+        "addMemory": "Add 1 tally mark next to your “Memories”",
+        "doNotAddMemory": "Do not add a tally mark"
+      }
+    },
+    "tokens": {
+      "easyStandard": {
+        "skull": "-X. X is half of your “Memories” (rounded down).",
+        "cultist": "-X. X is the number of hidden cards in your hand.",
+        "tablet": "Reveal another token. Double that token's modifier.",
+        "elderThing": "-4. You may choose to cross out a tally mark next to your investigator's “Memories” to automatically succeed."
+      },
+      "hardExpert": {
+        "skull": "-X. X is your “Memories”.",
+        "cultist": "-X. X is the number of hidden cards in your hand.",
+        "tablet": "Reveal another token. Double that token's modifier.",
+        "elderThing": "-6. You may choose to cross out a tally mark next to your investigator's “Memories” to automatically succeed."
+      }
+    },
     "resolutions": {
+      "xp": {
+        "resolution1": "Заново пережил свои прошлые воспоминания"
+      },
       "noResolution": {
         "title": "Нет развязки",
         "body": "<p><b>Если развязка не была достигнута (каждый сыщик сдался или был уничтожен):</b> Переходите к <b>Развязке 1</b>.</p>"

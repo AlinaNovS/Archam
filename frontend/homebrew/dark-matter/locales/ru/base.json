@@ -1,5 +1,44 @@
 {
+  "difficulty": {
+    "Easy": "Лёгкий (я хочу на Луну)",
+    "Standard": "Обычный (я хочу на Марс)",
+    "Hard": "Сложный (я хочу совершить межзвёздное путешествие)",
+    "Expert": "Экстремальный (я хочу отправиться туда, куда не ступала нога человека)"
+  },
   "name": "Тёмная материя",
+  "about": {
+    "sections": [
+      {
+        "rows": [
+          {
+            "role": "Designed by",
+            "names": "Axolotl"
+          },
+          {
+            "role": "Особая благодарность (в произвольном порядке)",
+            "names": "MJ Grenier, bluehg (Pat), Ekthelion, Jaxtraxi, Eole, Syndicateassassin, The Beard, Zow Martinez, Spencer Wilkinson, Goober, Knot_I, Serpentine, DerBK, Dr. Jack Science, ZinjanthrOpus, LordHypnos, toastsushi, HarrisonF, Tofu Mushroom (который играл в незавершённую версию более 10 раз!), CuddlyZombie, dantrolene, zyloemm, Gold, Curtis, Thoth, Tranman, lados_Kairon, zzorba, Pax Cecilia, SpiritReacher, Jam, Lew, ArtemisHarp и их стрим на twitch, Kodab Games и их стрим на twitch, PlayingBoardGames и их канал на youtube, the MythosBusters, the SCED developers, Jefferson, bigstupidgrin, TerranChef, Serendipigans, Pugtato, brandonglee 123, mnBroncos, AnJoPeC, Argus, hunterSa, socraticmethod, TheBudiez, Bires, Sycopath, Antimarkovnikov, PuertoMateo, BMac, ElseWhere (почитайте блог «Сила в цифрах»!), LuChu, etc. (Надеюсь, я никого не забыл.)"
+          }
+        ],
+        "text": [
+          "Спасибо тем, кто был упомянут выше, за неоценимую помощь, оказываемую намеренно или в ходе обсуждения — без них эта кампания была бы невозможна.",
+          "Спасибо потрясающему дизайну, созданному MJ Newman, Nate French и всеми, кто причастен к Arkham Horror: The Card Game от FFG."
+        ]
+      },
+      {
+        "title": "Design Notes",
+        "spoiler": true,
+        "text": [
+          "Hope you enjoyed this campaign! Creating it was quite a journey! This campaign originally began as a 3-part campaign, consisting of The Tatterdemalion, Electric Nightmare and Starfall, but I quickly realized, along with a few playtesters, that the setting and story was too interesting to leave so quickly.",
+          "The framework of Arkham Horror LCG is really a medium to tell stories in — and I knew that deep space sci-fi horror is a genre deeply connected to Lovecraftian themes and would have to be explored by custom scenarios eventually. I originally did not want to make it because it would have been very simple for a sci-fi themed campaign to stray in tone from the Arkham Files universe, but when I finally figured out a way to bring the investigators into the future that wasn't too ridiculous, and how to incorporate the mythos in a way that fits the universe without being too obvious, I just had to create the campaign. The King in Yellow is my favourite Ancient One, with the way it plays with psychological horror and perception of reality, with a certain theatrical flare, and the Path to Carcosa is my favourite campaign released so far, so it was only natural for a virtual reality-bending memory-involved campaign to become a loose sequel to the Path to Carcosa. Hastur is not the Ancient One most would associate with deep space, which is precisely why it fits so well.",
+          "I hope this campaign satisfies the need for a deep space sci-fi campaign. I tried to incorporate as many sci-fi tropes that are to be expected from a “sci-fi” campaign organically as possible while keeping the tone and writing style of FFG's stories. I do hope more people will explore the story space of sci-fi with the Arkham framework, perhaps even further in the future than I have, maybe something closer to a space-opera? Or even a pure adaptation of the Alien series. But for now, that will be it from me in this grim future setting.",
+          "Anyways, I do hope you all enjoyed this campaign. Alas, it's time to work on the next one, whenever I have free time, in these dark ages."
+        ]
+      }
+    ],
+    "notes": [
+      "Данная кампания является неофициальным творением фанатов и никоим образом не поддерживается компанией Fantasy Flight Games. Все права на иллюстрации принадлежат соответствующим художникам."
+    ]
+  },
   "xp": {
     "heirToCarcosa": "Наследница Каркозы"
   },
@@ -32,6 +71,12 @@
     "body": "<p>Вы переворачиваете сложенную программку в руках, читая её, кажется, уже в сотый раз. «Мискатоникский театр представляет: „Король в Жёлтом“», — гласит она. «Специальный показ на один вечер в собственном театре Аркхема — „Уорд“. Неотразимая драма в двух актах. Постановка и режиссура — Найджел Энграм». Актёрский состав невелик, с одной неподписанной ролью в конце: «Незнакомец».</p><p>Приезд столь ожидаемой пьесы в Аркхем прямиком из Парижа — событие незаурядное, даже если это всего на один вечер. Последние несколько недель перед показом только об этом и говорили в городе. Казалось бы, ничего особенного… и всё же у вас есть основания полагать, что происходит нечто зловещее. Всё началось с исчезновения одного из рабочих сцены театра — семнадцатилетнего юноши, который однажды не явился на репетицию и больше не появлялся. Затем, менее чем за две недели до представления, был найден труп музыканта с пистолетом во рту. Но, пожалуй, наиболее пугающим оказался безумец, которого полиция задержала на площади Независимости, — он бредил и кричал о «возвращении Короля». Его доставили в лечебницу Аркхема, и вы с удивлением обнаружили, что он не единственный, кто одержим подобными бредовыми идеями.</p><p>Сочтя эти события подозрительными, вы и ваши товарищи погрузились в это дело глубже. Хотя доказать какую-либо связь невозможно, эти происшествия не единственные странные события, окружавшие набирающую популярность пьесу. Вслед за ней последовали случаи самоубийства и безумия, и вы твёрдо намерены выяснить причину.</p><p>Свет в зале гаснет, и прожектор освещает сцену. То, что разворачивается перед вами, — совсем не то, чего вы ожидали. Медленный и однообразный, первый акт «Короля в Жёлтом» оказывается утомительно скучным. Декорации и персонажи впечатляют, но блуждающий и бессвязный сюжет мало чем развлекает или просвещает. Вы начинаете задумываться, а не связаны ли вообще ужасные события вокруг «Короля в Жёлтом» с самой пьесой. Возможно, всё дело в вашем разыгравшемся воображении; как такое тривиальное и неприметное представление могло вызвать подобный переполох? Вы удивлены, когда первый акт заканчивается без какого-либо развития действия или откровения. Свет включается на антракт, и вы, подавляя зевоту, подумываете уйти пораньше. Но прежде чем вы успеваете принять решение, вы обнаруживаете, что погружаетесь… погружаетесь… в сон.</p><p class='basic right'>Переходите к <b>Сценарию I: Таттердемалион</b>.</p>"
   },
   "label": {
+    "alienAid": {
+      "readyAndMoveMiGoScientist": "Ready Mi-Go Scientist and move it to any location"
+    },
+    "arrivalOfTheKing": {
+      "memoriesToCrossOut": "Зачеркните любое количество отметок в графе «Воспоминания»"
+    },
     "biologyLab": {
       "healDamage": "Излечите 1 урон у каждого сыщика в вашей локации",
       "healHorror": "Излечите 1 ужас у каждого сыщика в вашей локации"
@@ -69,6 +114,11 @@
       "damageMiGoScientist": "Нанесите 2 урона «Учёному Ми-го»",
       "take2DirectDamage": "Получите 2 прямого урона"
     },
+    "internationalCollaboration": {
+      "gainResources": "Gain those resources instead",
+      "drawCards": "Draw those cards instead",
+      "decline": "Decline"
+    },
     "jv7Hyades": {
       "trefoil": "Сканируйте на значок трилистника",
       "t": "Сканируйте на значок Т"
@@ -93,9 +143,16 @@
     "radiationTablets": {
       "doNotPutIntoPlay": "Не вводите Радиационные таблетки в игру"
     },
+    "scan": {
+      "atYourLocation": "Scan at your own location"
+    },
     "sceneShifting": {
       "placeDoom": "Поместите 1 жетон Гибели на текущий замысел",
       "moveEnemies": "Переместите каждого врага на 1 локацию по направлению к вам. Каждый враг в вашей локации немедленно атакует вас"
+    },
+    "scienceExpansion": {
+      "purchase": "Purchase a Researched Science story asset",
+      "donePurchasing": "Do not purchase anything"
     },
     "solarEclipse": {
       "take1Horror": "Получите 1 ужас",
@@ -153,5 +210,21 @@
     "hasturAndTassildaAreImprisonedInCarcosaOnceMore": "Хастур и Тассильда снова заточены в Каркозе, и вселенная одолела неизбежное… Пока что.",
     "impendingDoom": "Надвигающаяся Гибель",
     "memories": "Воспоминания"
+  },
+  "electricNightmare": {
+    "label": {
+      "noInvestigatorAddsK2": "No investigator adds it to their deck"
+    }
+  },
+  "scienceExpansion": {
+    "title": "Science Expansion",
+    "description": "Include the Dark Matter Science Expansion: ten purchasable “Researched” Science story assets, buyable between any scenario for experience and “Memories”, and five extra scanning cards shuffled into Starfall's scanning deck. Kate Winthrop is not included.",
+    "purchase": "Purchase Science Cards",
+    "shuffleIn": "Shuffle the 5 Science Expansion scanning cards into the scanning deck",
+    "instructions": "Purchase a Researched Science story asset, or stop. Each one costs the experience and “Memories” printed on its face.",
+    "waiting": "Waiting for {investigator} to purchase Science cards…",
+    "experienceRemaining": "Experience: {count}",
+    "memoriesRemaining": "“Memories”: {count}",
+    "donePurchasing": "Done purchasing"
   }
 }

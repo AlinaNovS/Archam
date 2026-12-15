@@ -1,5 +1,19 @@
 {
   "lostQuantum": {
+    "tokens": {
+      "easyStandard": {
+        "skull": "-X. X is the number of face-down encounter cards in your threat area.",
+        "cultist": "-X. X is half the number of locations in play (rounded down).",
+        "tablet": "-1. Reveal another token. If you fail, put the top card of the encounter deck into your threat area, face-down.",
+        "elderThing": "-3. Randomly draw a face-down encounter card in your threat area."
+      },
+      "hardExpert": {
+        "skull": "-X. X is the number of face-down encounter cards in your threat area.",
+        "cultist": "-X. X is the number of locations in play.",
+        "tablet": "-2. Reveal another token. If you fail, put the top card of the encounter deck into your threat area, face-down.",
+        "elderThing": "-4. Randomly draw a face-down encounter card in your threat area."
+      }
+    },
     "resolutions": {
       "noResolution": {
         "title": "Нет развязки",
