@@ -92,17 +92,23 @@ cavernEntranceDarkestDepths =
 
 descendingTunnel :: CardDef
 descendingTunnel =
-  locationWithUnrevealed
-    "13051"
-    "Descending Tunnel"
-    [Cave, Central]
-    Diamond
-    [Plus]
-    "Zburamoarte's Lair"
-    [Cave, Lair]
-    Diamond
-    [Plus]
-    NewHorizons
+  ( locationWithUnrevealed
+      "13051"
+      "Descending Tunnel"
+      [Cave, Central]
+      Diamond
+      [Plus]
+      "Zburamoarte's Lair"
+      [Cave, Lair]
+      Diamond
+      [Plus]
+      NewHorizons
+  )
+    { -- Zburamoarte's Lair, the revealed face
+      cdErrata =
+        Just
+          "This card’s {action} ability should read “…Fight ({combat}). You attack Zburamoarte…”"
+    }
 
 hiddenLaboratoryShallowTunnels :: CardDef
 hiddenLaboratoryShallowTunnels =
