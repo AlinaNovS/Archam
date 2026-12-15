@@ -64,6 +64,7 @@ import Arkham.Investigator.Types (
   investigatorHealthDamage,
   investigatorSanityDamage,
  )
+import Arkham.Keyword qualified as Keyword
 import Arkham.Matcher qualified as Matcher
 import Arkham.Message
 import Arkham.Message.Lifted (
@@ -205,6 +206,18 @@ instance HasModifiersFor Ultimatum where
             source
             (Matcher.EnemyWithTrait Enraged)
             [HealthModifier (rage * (playerCount - 1))]
+      -- Ultimatum of Bloodlust: "each Child of Blood enemy gains the predator keyword."
+      UltimatumOfBloodlust -> whenM ((== Just "13") <$> selectOne Matcher.TheCampaign) do
+        modifySelect source childOfBlood [AddKeyword Keyword.Predator]
+      {- Ultimatum of the Social Contract: "Priscilla Thomas cannot be damaged except via
+      the predator keyword." The empty whitelist still admits EncounterCardSource, which
+      is what predator damage (a bare EnemySource) arrives as and a basic fight
+      (UseAbilitySource _ (EnemySource _) 100) deliberately does not. -}
+      UltimatumOfTheSocialContract -> whenM (selectAny $ Matcher.ScenarioWithId "13068") do
+        modifySelect
+          source
+          priscillaThomas
+          [CannotBeDamagedByPlayerSourcesExcept $ Matcher.NotSource Matcher.AnySource]
       UltimatumOfTheScream -> do
         screamed <- settingsScreamedAllies . gameSettings <$> getGame
         unless (null screamed) do
@@ -218,6 +231,8 @@ instance HasModifiersFor Ultimatum where
       Matcher.oneOf
         [Matcher.SourceIsAbility Matcher.BasicAbility, Matcher.SourceIsAsset (Matcher.AssetIs "02254")]
     theMan = Matcher.EnemyWithTitle "The Man in the Pallid Mask"
+    childOfBlood = Matcher.EnemyWithTitle "Child of Blood"
+    priscillaThomas = Matcher.EnemyWithTitle "Priscilla Thomas"
 
 instance HasModifiersFor Boon where
   getModifiersFor b = do

@@ -64,6 +64,8 @@ data Ultimatum
   | UltimatumOfDeath
   | UltimatumOfMultiplication
   | UltimatumOfTheDrowned
+  | UltimatumOfBloodlust
+  | UltimatumOfTheSocialContract
   | {- | A homebrew campaign's ultimatum. The door for content outside core: the
     'Text' is the full wire name @":\<campaign-id\>:\<Key\>"@, so the campaign
     it belongs to is read off the name. Campaigns declare their lists in their
@@ -135,6 +137,8 @@ refractionScope = \case
   Ultimatum UltimatumOfDeath -> thePathToCarcosa
   Ultimatum UltimatumOfMultiplication -> theDunwichLegacy
   Ultimatum UltimatumOfTheDrowned -> ["07"]
+  Ultimatum UltimatumOfBloodlust -> childrenOfBlood
+  Ultimatum UltimatumOfTheSocialContract -> childrenOfBlood
   Boon BoonOfTheDreamer -> ["06"]
   Boon BoonOfAtonement -> ["09"]
   Boon BoonOfBliss -> ["10"]
@@ -146,6 +150,7 @@ refractionScope = \case
   theForgottenAge = ["04", "53"]
   thePathToCarcosa = ["03", "52"]
   theDunwichLegacy = ["02", "51"]
+  childrenOfBlood = ["13"]
 
 isRefraction :: UltimatumOrBoon -> Bool
 isRefraction = notNull . refractionScope

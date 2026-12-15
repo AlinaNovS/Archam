@@ -205,6 +205,14 @@
       "name": "Boon of The Miners",
       "text": "Fate of the Vale (The Feast of Hemlock Vale). Fate of the Vale (v.III)'s first ability now reads “{'{'}action{'}'} Spend X clues: Place X resources on your location, as kindling…” and its second ability instead reads “{'{'}fast{'}'} If your location has 1 {'{'}perPlayer{'}'} kindling on it, remove all kindling from it: Draw 1 set-aside Fire! treachery. (Group limit once per location.)”"
     },
+    "UltimatumOfBloodlust": {
+      "name": "Ultimatum of Bloodlust",
+      "text": "Children of Blood Campaign. Each Child of Blood enemy gains the predator keyword."
+    },
+    "UltimatumOfTheSocialContract": {
+      "name": "Ultimatum of the Social Contract",
+      "text": "Blood Money (Children of Blood Campaign). Priscilla Thomas cannot be damaged except via the predator keyword. Note: Priscilla Thomas is _Elite_, and the predator keyword only damages non-_Elite_ enemies, so with this Ultimatum active she cannot be damaged at all."
+    },
     "BoonOfTheDance": {
       "name": "Boon of The Dance",
       "text": "The Feast of Hemlock Vale. When choosing residents to share a dance with during Prelude: The Second Evening, players may check the Relationship Level requirements of a codex entry before resolving it."

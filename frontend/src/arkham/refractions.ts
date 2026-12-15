@@ -25,6 +25,8 @@ export const REFRACTION_CAMPAIGNS: Record<string, string[]> = {
   UltimatumOfTheMan: ['03', '52'],
   UltimatumOfSpoilage: ['11'],
   UltimatumOfDeath: ['03', '52'],
+  UltimatumOfBloodlust: ['13'],
+  UltimatumOfTheSocialContract: ['13'],
   BoonOfTheDreamer: ['06'],
   BoonOfAtonement: ['09'],
   BoonOfBliss: ['10'],
