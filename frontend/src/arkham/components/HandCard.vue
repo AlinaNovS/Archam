@@ -309,6 +309,7 @@ function oilPaintEffect(canvas, radius, intensity) {
       :src="image"
       :data-customizations="JSON.stringify(cardContents.customizations)"
       :data-chained="cardContents.chained || undefined"
+      :data-taboo-list="cardContents.tabooList || undefined"
       :data-playability-game-id="cardAction === -1 ? game.id : undefined"
       :data-playability-investigator-id="cardAction === -1 ? investigatorId : undefined"
       :data-playability-card-id="cardAction === -1 ? id : undefined"

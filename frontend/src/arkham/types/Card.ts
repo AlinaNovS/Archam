@@ -2,6 +2,7 @@ import * as JsonDecoder from 'ts.data.json';
 import { cardImgPath } from '@/arkham/helpers';
 import { Tokens } from '@/arkham/types/Token';
 import { customizationsDecoder, Customization } from '@/arkham/types/Customization';
+import { TabooList, tabooListDecoder } from '@/arkham/types/TabooList';
 import { v2Optional } from '@/arkham/parser';
 
 export type Card = PlayerCard | EncounterCard | VengeanceCard;
@@ -111,6 +112,11 @@ export type CardContents = {
   customizations?: Customization[]
   mutated?: string
   chained?: string
+  /* The taboo list this copy is played under, if any. `mutated`/`chained` say
+   * *that* a taboo touches the card (and name its alternate art, where art
+   * exists); this says which list, which is what decides whether a `CardDef`'s
+   * `taboo` entry applies. */
+  tabooList?: TabooList
   meta?: Record<string, any>
   // owner === searching investigator => their own zone; another id => that
   // investigator's zone; null/absent => the scenario "Abyss" deck (owner-less).
@@ -145,6 +151,7 @@ export const cardContentsDecoder = JsonDecoder.object<CardContents>(
     customizations: v2Optional(customizationsDecoder),
     mutated: v2Optional(JsonDecoder.string()),
     chained: v2Optional(JsonDecoder.string()),
+    tabooList: v2Optional(tabooListDecoder),
     meta: v2Optional(JsonDecoder.succeed()),
     owner: v2Optional(JsonDecoder.string()),
   },

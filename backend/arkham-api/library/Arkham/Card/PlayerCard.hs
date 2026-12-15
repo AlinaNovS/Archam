@@ -129,6 +129,7 @@ tabooMutated jtbl pc = asum $ map (tabooMutated' jtbl) (toCardDef pc).cardCodes
 
 tabooChained :: Maybe TabooList -> PlayerCard -> Maybe Text
 tabooChained (Just tbl) pc
+  | tbl >= TabooListGrimoire12 && "12082" `elem` (toCardDef pc).cardCodes = Just "ChainedGrimoire12"
   | tbl >= TabooList21 && "09022" `elem` (toCardDef pc).cardCodes = Just "Chained21"
 tabooChained _ _ = Nothing
 
@@ -144,6 +145,7 @@ tabooMutated' = \case
   Just TabooList23 -> tabooMutated23
   Just TabooList24 -> tabooMutated24
   Just TabooList25 -> tabooMutated25
+  Just TabooListGrimoire12 -> tabooMutatedGrimoire12
   _ -> const Nothing
 
 tabooMutated15 :: CardCode -> Maybe Text
@@ -257,6 +259,27 @@ tabooMutated25 = \case
   "11118" -> Just "Mutated25"
   "11120" -> Just "Mutated25"
   pc -> tabooMutated24 pc
+
+{- | The Grimoire v1.2 list. These tags mark the card as mutated; unlike every
+list before it they do /not/ name a piece of alternate art, because none was
+printed for Chapter Two. The client shows the printed wording from
+'tabooEntryFor' instead -- see @tabooArtSuffix@ in @frontend/src/arkham/cardImages.ts@
+for the art side of that rule.
+
+The tag is named for the document rather than numbered: the old @\<n\>@ came from
+the FAQ's 2.5/2.6 versioning, which the Grimoire restarted. @tabooArtSuffix@
+treats any tag that is not a number as one with no art, so the two agree.
+-}
+tabooMutatedGrimoire12 :: CardCode -> Maybe Text
+tabooMutatedGrimoire12 = \case
+  "13093a" -> Just "MutatedGrimoire12"
+  "13093b" -> Just "MutatedGrimoire12"
+  "60362" -> Just "MutatedGrimoire12"
+  "60370" -> Just "MutatedGrimoire12"
+  "60373" -> Just "MutatedGrimoire12"
+  "60375" -> Just "MutatedGrimoire12"
+  "60563" -> Just "MutatedGrimoire12"
+  pc -> tabooMutated25 pc
 
 instance ToJSON PlayerCard where
   toJSON pc =

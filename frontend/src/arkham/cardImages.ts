@@ -11,8 +11,38 @@ import type { CardDef } from '@/arkham/types/CardDef'
 import type { Game } from '@/arkham/types/Game'
 import type { Source } from '@/arkham/types/Source'
 
+/* A `Mutated<n>` / `Chained<n>` tag at the end of an art suffix, and the last
+ * taboo list FFG printed alternate art for.
+ *
+ * Lists 1.5 - 2.5 each shipped a redrawn face per mutated card, so the tag
+ * doubles as an art variant: `60318_Mutated21`. The Grimoire v1.2 list ships
+ * none, so appending its tag asks the CDN for a picture that does not exist --
+ * and a 404 blanks the whole magnifier, not just the variant (see `imgBroken`
+ * in CardOverlay.vue). Those taboos are shown as a text panel instead.
+ *
+ * Matched at the end so a combined suffix keeps its other parts: an
+ * investigator's art is `<code>_<class>_Mutated20`. */
+const TABOO_ART_TAG = /_(?:Mutated|Chained)([^_]+)$/
+const LAST_TABOO_LIST_WITH_ART = 25
+
+/* Strip a taboo tag from `suffix` when no art was printed for that list; any
+ * other suffix (a side letter, a class variant) passes through untouched. */
+export function tabooSafeSuffix(suffix: string): string {
+  const m = suffix.match(TABOO_ART_TAG)
+  if (!m) return suffix
+  const list = Number(m[1])
+  const hasArt = Number.isInteger(list) && list <= LAST_TABOO_LIST_WITH_ART
+  return hasArt ? suffix : suffix.slice(0, -m[0].length)
+}
+
+/* The art suffix for a `mutated`/`chained` tag off the wire, '' when it has no
+ * art. Use this instead of concatenating the tag by hand. */
+export function tabooArtSuffix(tag: string | null | undefined): string {
+  return tag ? tabooSafeSuffix(`_${tag}`) : ''
+}
+
 export function cardArt(cardCode: string, suffix: string = ''): string {
-  return `${cardCode.replace(/^c/, '')}${suffix}`
+  return `${cardCode.replace(/^c/, '')}${tabooSafeSuffix(suffix)}`
 }
 
 export function cardImage(cardCode: string, suffix: string = ''): string {
@@ -153,8 +183,7 @@ export function sourceCardCode(source: Source, game: Game): string | null {
       if (asset.cardCode === 'c90052') return '90052b'
       return null
     }
-    const mutated = asset.mutated ? `_${asset.mutated}` : ''
-    return cardArt(asset.cardCode, mutated)
+    return cardArt(asset.cardCode, tabooArtSuffix(asset.mutated))
   }
 
   if (source.tag === 'TreacherySource') {
@@ -171,8 +200,7 @@ export function sourceCardCode(source: Source, game: Game): string | null {
   if (source.tag === 'EventSource') {
     const event = game.events[source.contents as string]
     if (!event) return null
-    const mutated = event.mutated ? `_${event.mutated}` : ''
-    return cardArt(event.cardCode, mutated)
+    return cardArt(event.cardCode, tabooArtSuffix(event.mutated))
   }
 
   if (source.tag === 'InvestigatorSource') {

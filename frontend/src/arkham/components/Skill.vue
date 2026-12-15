@@ -8,7 +8,7 @@ import { Game } from '@/arkham/types/Game';
 import Token from '@/arkham/components/Token.vue';
 import * as ArkhamGame from '@/arkham/types/Game';
 import { AbilityLabel, AbilityMessage, Message, MessageType } from '@/arkham/types/Message';
-import { cardImg } from '@/arkham/helpers';
+import { cardImage, tabooArtSuffix } from '@/arkham/cardImages';
 import AbilityButton from '@/arkham/components/AbilityButton.vue'
 import * as Arkham from '@/arkham/types/Skill';
 
@@ -30,10 +30,7 @@ const debug = useDebug()
 const debugging = ref(false)
 
 const cardCode = computed(() => props.skill.cardCode)
-const image = computed(() => {
-  const mutated = props.skill.mutated ? `_${props.skill.mutated}` : ''
-  return cardImg(`${cardCode.value.replace(/^c/, '')}${mutated}`)
-})
+const image = computed(() => cardImage(cardCode.value, tabooArtSuffix(props.skill.mutated)))
 const choices = computed(() => ArkhamGame.choices(props.game, props.playerId))
 
 function canInteract(c: Message): boolean {
@@ -120,6 +117,7 @@ const choose = (index: number) => emits('choose', index)
       @dragstart="startDrag"
       @click="choose(cardAction)"
       :data-customizations="JSON.stringify(skill.customizations)"
+      :data-taboo-list="skill.taboo || undefined"
     />
     <div v-if="hasPool" class="pool">
       <Token v-for="(sealedToken, index) in skill.sealedChaosTokens" :key="index" :token="sealedToken" :playerId="playerId" :game="game" @choose="choose" />

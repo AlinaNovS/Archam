@@ -6,7 +6,7 @@ import { useDebug } from '@/arkham/debug';
 import { CARD_FLIGHT_ATTR, useCardFlight } from '@/arkham/cardFlight'
 import { TokenType } from '@/arkham/types/Token';
 import { imgsrc } from '@/arkham/helpers';
-import { cardArt, cardImage } from '@/arkham/cardImages';
+import { cardArt, cardImage, tabooArtSuffix } from '@/arkham/cardImages';
 import { cardImage as cardToImage, asCardCode, toCardContents, type Card as ArkhamCard } from '@/arkham/types/Card';
 import { keyToId } from '@/arkham/types/Key'
 import type { Game } from '@/arkham/types/Game';
@@ -152,14 +152,12 @@ const image = computed(() => {
       ? cardImage(cardCode.value, 'b')
       : imgsrc(`backs/back_player.jpg`)
   }
-  const mutated = props.asset.mutated ? `_${props.asset.mutated}` : ''
-  return cardImage(cardCode.value, mutated)
+  return cardImage(cardCode.value, tabooArtSuffix(props.asset.mutated))
 })
 
 const dataImage = computed(() => {
-  const mutated = props.asset.mutated ? `_${props.asset.mutated}` : ''
   if (props.asset.flipped && hasBackArt.value) return `${cardArt(cardCode.value)}b`
-  return cardCode.value.replace(/^c/, '') + mutated
+  return cardArt(cardCode.value, tabooArtSuffix(props.asset.mutated))
 })
 const choices = useGameChoices(() => props.game, () => props.playerId)
 
@@ -511,6 +509,7 @@ const wireStats = computed(() => (statRows.value.length ? JSON.stringify(statRow
             @click="clicked"
             :data-customizations="JSON.stringify(asset.customizations)"
             :data-chained="asset.chained || undefined"
+            :data-taboo-list="asset.taboo || undefined"
           />
           <span v-if="showDiscardMark" class="discard-mark" aria-hidden="true" @click="clicked">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">

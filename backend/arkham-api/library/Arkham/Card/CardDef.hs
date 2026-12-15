@@ -29,6 +29,7 @@ import Arkham.Name
 import Arkham.Prelude
 import Arkham.SkillType
 import Arkham.Slot
+import Arkham.Taboo.Types (tabooEntry)
 import Arkham.Trait
 import Data.Aeson.TH
 import GHC.Records
@@ -710,6 +711,9 @@ cardDefKeyValues CardDef {..} =
     , pairWhen (not $ null cdAlternateSkills) "alternateSkills" cdAlternateSkills
     , pairWhen (not $ null cdAlternateErrata) "alternateErrata" cdAlternateErrata
     , pairJust "errata" cdErrata
+    , -- Derived from the card code rather than stored (see 'TabooEntry'), so it
+      -- is written here and has no field, no default and no FromJSON counterpart.
+      pairJust "taboo" (tabooEntry (cdCardCode : cdAlternateCardCodes))
     ]
  where
   pairWhen :: (KeyValue e kv, ToJSON v) => Bool -> Key -> v -> [kv]

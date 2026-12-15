@@ -18,7 +18,9 @@ import { hasEngineCardDef } from '@/arkham/customCards'
 import { BugAntIcon } from '@heroicons/vue/20/solid'
 import { useDebug } from '@/arkham/debug'
 import { fetchCard, fetchPlayability, type PlayabilityResponse } from '@/arkham/api'
+import { tabooApplies } from '@/arkham/taboo'
 import type { CardDef } from '@/arkham/types/CardDef'
+import type { TabooList } from '@/arkham/types/TabooList'
 import KeyToken from '@/arkham/components/Key.vue'
 import { type ArkhamKey, keyToId } from '@/arkham/types/Key'
 import PoolItem from '@/arkham/components/PoolItem.vue'
@@ -480,7 +482,7 @@ watch(hoveredElement, (el) => {
   hoveredObserver = new MutationObserver(() => { hoveredVersion.value++ })
   hoveredObserver.observe(el, {
     attributes: true,
-    attributeFilter: ['src', 'style', 'class', 'data-image', 'data-image-id', 'data-card-code', 'data-errata', 'data-sideways'],
+    attributeFilter: ['src', 'style', 'class', 'data-image', 'data-image-id', 'data-card-code', 'data-errata', 'data-taboo-list', 'data-sideways'],
   })
 })
 onUnmounted(() => { hoveredObserver?.disconnect(); hoveredObserver = null })
@@ -516,6 +518,23 @@ const overlayCardCode = computed<string | null>(() => {
 const cardErrata = computed<string | null>(() => {
   void hoveredVersion.value
   return hoveredElement.value?.dataset.errata ?? overlayCardDef.value?.errata ?? null
+})
+
+/* The List of Taboos entry for the hovered card, when the copy under the cursor
+ * is actually playing under it.
+ *
+ * The wording is static per card code, so it rides on the card def. Whether it
+ * applies is not: a game is played under one list or none, and only that copy
+ * knows which. `data-taboo-list` carries it -- every component that renders a
+ * card already has the field -- and the lists being cumulative is what
+ * `tabooApplies` checks. No attribute means no taboo, which is the common case
+ * and shows nothing. */
+const cardTaboo = computed<string | null>(() => {
+  void hoveredVersion.value
+  const entry = overlayCardDef.value?.taboo
+  if (!entry) return null
+  const playing = hoveredElement.value?.dataset.tabooList as TabooList | undefined
+  return tabooApplies(playing, entry.list) ? entry.text : null
 })
 
 watch(overlayCardCode, async (code) => {
@@ -1641,6 +1660,7 @@ watchEffect(() => {
       <div v-for="entry in crossedOff" :key="entry" class="crossed-off" :class="{ [toCamelCase(entry)]: true }"></div>
 
       <p v-if="cardErrata" class="card-errata" v-html="`Errata: ${formatContent(cardErrata)}`"></p>
+      <p v-if="cardTaboo" class="card-taboo" v-html="`Taboo: ${formatContent(cardTaboo)}`"></p>
     </div>
 
     <div
@@ -1967,18 +1987,27 @@ watchEffect(() => {
 
 .card-image { position: relative; }
 
-.card-errata {
+.card-errata, .card-taboo {
   width: 300px;
   margin: 8px 0 0;
   padding: 10px 12px;
   border-radius: 8px;
   background: #111827;
-  color: #fff7d6;
   font-size: 0.8rem;
   font-weight: 600;
   line-height: 1.3;
   box-shadow: 0 3px 10px #000;
 }
+
+.card-errata { color: #fff7d6; }
+
+/* Errata is what the card always said; a taboo is an optional house rule the
+   deck opted into, so the two panels must never be mistaken for each other.
+   Purple is the one hue the board does not already spend: #6fd3bf reads as a
+   buff, #e8a33d as a nerf, #fff7d6 as errata and #f0f0f0 as body text, and this
+   sits far from all four at ~265deg. 8.8:1 on #111827 (WCAG AAA), with enough
+   chroma not to pass for off-white at 0.8rem. */
+.card-taboo { color: #cba6ff; }
 
 .spirit-icon {
   position: absolute;

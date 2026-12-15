@@ -389,6 +389,7 @@ watch(choices, async (newChoices) => {
         :src="topOfDeck"
         :data-customizations="topOfDeckCard ? JSON.stringify(topOfDeckCard.customizations) : undefined"
         :data-chained="topOfDeckCard?.chained || undefined"
+        :data-taboo-list="topOfDeckCard?.tabooList || undefined"
         width="150px"
         @click="emit('choose', drawCardsAction)"
       />

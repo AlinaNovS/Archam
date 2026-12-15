@@ -3,6 +3,7 @@ import { TabooList } from '@/arkham/types/TabooList'
 /* Newest first: picking a taboo list almost always means picking the current
  * one, and the engine only ever compares with >=, so order is presentation. */
 export const allTabooLists: TabooList[] = [
+  "TabooListGrimoire12",
   "TabooList25",
   "TabooList24",
   "TabooList23",
@@ -27,6 +28,7 @@ export function displayTabooList(taboo: TabooList): string {
     case "TabooList23": return "2.3 (Oct 24, 2024)"
     case "TabooList24": return "2.4 (Jul 11, 2025)"
     case "TabooList25": return "2.5 (Feb 21, 2026)"
+    case "TabooListGrimoire12": return "Arkham Grimoire v1.2"
     default: return "Unknown Taboo List"
   }
 }
@@ -43,6 +45,9 @@ function tabooListIdToTabooList(tabooId: number): TabooList | null {
     case 8: return "TabooList23"
     case 9: return "TabooList24"
     case 10: return "TabooList25"
+    /* Unconfirmed: the Grimoire v1.2 list had no upstream id when it was added, so 11 is the next
+     * unused number. Must match `fromTabooId` in Arkham/Taboo/Types.hs. */
+    case 11: return "TabooListGrimoire12"
     default: return null
   }
 }
@@ -50,4 +55,15 @@ function tabooListIdToTabooList(tabooId: number): TabooList | null {
 export function displayTabooId(tabooId: number): string {
   const taboo = tabooListIdToTabooList(tabooId)
   return taboo ? displayTabooList(taboo) : "Unknown Taboo List"
+}
+
+/* Whether a card playing under `playing` is subject to an entry printed on
+ * `printedOn`. The lists are cumulative -- each one restates the previous --
+ * which the engine expresses as `playing >= printedOn`; `allTabooLists` is
+ * newest first, so the indices run the other way. */
+export function tabooApplies(playing: TabooList | null | undefined, printedOn: TabooList): boolean {
+  if (!playing) return false
+  const a = allTabooLists.indexOf(playing)
+  const b = allTabooLists.indexOf(printedOn)
+  return a !== -1 && b !== -1 && a <= b
 }

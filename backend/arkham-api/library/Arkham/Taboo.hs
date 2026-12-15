@@ -21,6 +21,7 @@ tabooListModify = \case
   TabooList23 -> tabooList23Modify
   TabooList24 -> tabooList24Modify
   TabooList25 -> tabooList25Modify
+  TabooListGrimoire12 -> tabooListGrimoire12Modify
 
 tabooList15Modify :: CardDef -> CardDef
 tabooList15Modify cdef = case toCardCode cdef of
@@ -83,6 +84,31 @@ tabooList25Modify :: CardDef -> CardDef
 tabooList25Modify cdef = case toCardCode cdef of
   "11075" -> cdef {cdFastWindow = Just $ DuringTurn You} -- Spiritual Echo
   _ -> tabooList24Modify cdef
+
+{- | The Chapter Two list, printed in Arkham Grimoire v1.2.
+
+Entries whose whole content is a @CardDef@ change live here; the rest are carried
+by the card's own implementation, gated on @tabooed TabooListGrimoire12@:
+
+  * Marcus Sengstacke (60362, 60375) -- 'Arkham.Asset.Assets.MarcusSengstacke'
+  * Chosen of Zburamoarte (13093a, 13093b) -- 'Arkham.Asset.Assets.ChosenOfZburamoarte'
+
+Scrape By (12082) is Chained for +2 experience and has no entry at all: the engine
+never charges experience to buy a card (decks are built upstream and imported, and
+@Card.experienceCost@ exists only for the two scenario effects that ask which card
+in a deck cost the most), so there is nothing here to change. It is carried as a
+'tabooChained' tag plus the printed wording in 'tabooEntryFor'.
+-}
+tabooListGrimoire12Modify :: CardDef -> CardDef
+tabooListGrimoire12Modify cdef = case toCardCode cdef of
+  -- Out the Door, and the level 1 version: loses the wild icon, keeps agility.
+  "60370" -> cdef {cdSkills = [#agility]}
+  "60373" -> cdef {cdSkills = [#agility]}
+  -- Glassing: no longer fast. `fast` is exactly `cdFastWindow = Just
+  -- FastPlayerWindow` for an event, so dropping the window is dropping the
+  -- keyword; everything else about the card is untouched.
+  "60563" -> cdef {cdFastWindow = Nothing}
+  _ -> tabooList25Modify cdef
 
 tabooed :: HasField "taboo" a (Maybe TabooList) => TabooList -> a -> Bool
 tabooed tbl = maybe False (>= tbl) . getField @"taboo"

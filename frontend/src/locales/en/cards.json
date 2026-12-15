@@ -800,6 +800,10 @@
       "willpower": "Add your {'{'}willpower{'}'}",
       "agility": "Add your {'{'}agility{'}'}"
     },
+    "marcusSengstacke": {
+      "exhaust": "Exhaust Marcus Sengstacke",
+      "dealHorror": "Deal 1 horror to Marcus Sengstacke"
+    },
     "marieLambeau": {
       "addDoom": "Add 1 doom"
     },

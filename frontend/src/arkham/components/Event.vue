@@ -136,6 +136,7 @@ const choose = (index: number) => emits('choose', index)
       @dragstart="startDrag"
       @click="$emit('choose', cardAction)"
       :data-customizations="JSON.stringify(event.customizations)"
+      :data-taboo-list="event.taboo || undefined"
     />
     <div v-if="hasPool" class="pool">
       <TokenPool :tokens="event.tokens" :target="{ tag: 'EventTarget', contents: event.id }" />

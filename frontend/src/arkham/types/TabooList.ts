@@ -11,6 +11,7 @@ export type TabooList =
   | "TabooList23"
   | "TabooList24"
   | "TabooList25"
+  | "TabooListGrimoire12"
 
 export const tabooListDecoder = JsonDecoder.oneOf<TabooList>([
   JsonDecoder.literal("TabooList15"),
@@ -23,4 +24,5 @@ export const tabooListDecoder = JsonDecoder.oneOf<TabooList>([
   JsonDecoder.literal("TabooList23"),
   JsonDecoder.literal("TabooList24"),
   JsonDecoder.literal("TabooList25"),
+  JsonDecoder.literal("TabooListGrimoire12"),
 ], 'TabooList')

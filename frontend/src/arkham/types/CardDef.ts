@@ -1,6 +1,17 @@
 import * as JsonDecoder from 'ts.data.json';
 import { v2Optional, withDefault } from '@/arkham/parser';
 import { Name, nameDecoder } from '@/arkham/types/Name';
+import { TabooList, tabooListDecoder } from '@/arkham/types/TabooList';
+
+export type TabooEntry = {
+  list: TabooList
+  text: string
+}
+
+const tabooEntryDecoder = JsonDecoder.object<TabooEntry>({
+  list: tabooListDecoder,
+  text: JsonDecoder.string(),
+}, 'TabooEntry')
 
 type CardCost
   = { contents: number, tag: "StaticCost" }
@@ -52,6 +63,11 @@ export type CardDef = {
   otherSide: string | null;
   meta: Record<string, any>;
   errata: string | null;
+  /* What The List of Taboos prints about this card, and the list it is printed
+   * on. Static per card code -- whether it *applies* belongs to the card in
+   * hand or in play, which carries the list the deck is played under. Gate on
+   * `tabooApplies(instanceList, taboo.list)` before showing `taboo.text`. */
+  taboo?: TabooEntry | null;
   encounterSet?: any;
   customizations?: CustomizationDef[];
   options?: CardOption[];
@@ -113,6 +129,7 @@ export const cardDefDecoder = JsonDecoder.object<CardDef>(
     cost: withDefault(null, cardCostDecoder),
     meta: withDefault<Record<string, any>>({}, JsonDecoder.record(JsonDecoder.succeed(), 'CardDef.meta')),
     errata: withDefault(null, JsonDecoder.string()),
+    taboo: v2Optional(tabooEntryDecoder),
     encounterSet: v2Optional(JsonDecoder.succeed()),
     uses: v2Optional(JsonDecoder.object({ type: JsonDecoder.string() }, 'Uses')),
     customizations: withDefault<CustomizationDef[]>([], JsonDecoder.array(JsonDecoder.tuple([JsonDecoder.string(), JsonDecoder.number()], 'CustomizationDef'), 'CustomizationDef[]')),

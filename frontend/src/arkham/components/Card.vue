@@ -283,6 +283,7 @@ function startDrag(event: DragEvent) {
       :src="image"
       :data-customizations="JSON.stringify(cardContents.customizations)"
       :data-chained="cardContents.chained || undefined"
+      :data-taboo-list="cardContents.tabooList || undefined"
       :data-pc="modifiedPlayingCard ? modifiedPlayingCard : null"
       :data-playability-game-id="playabilityTarget?.gameId"
       :data-playability-investigator-id="playabilityTarget?.investigatorId"
