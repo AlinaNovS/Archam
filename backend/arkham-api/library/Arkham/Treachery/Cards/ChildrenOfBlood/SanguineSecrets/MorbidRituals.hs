@@ -1,5 +1,6 @@
 module Arkham.Treachery.Cards.ChildrenOfBlood.SanguineSecrets.MorbidRituals (morbidRituals) where
 
+import Arkham.Campaigns.ChildrenOfBlood.Helpers (sealBloodOn)
 import Arkham.Matcher
 import Arkham.Message.Lifted.Choose
 import Arkham.Trait (Trait (Cultist))
@@ -22,7 +23,7 @@ instance RunMessage MorbidRituals where
           then pure []
           else select $ NearestEnemyToFallback iid $ EnemyWithTrait Cultist <> CanPlaceDoomOnEnemy
       if null cultists
-        then selectOne (OnlyInBag #blood) >>= traverse_ (sealChaosToken iid iid)
+        then selectOne (OnlyInBag #blood) >>= traverse_ (sealBloodOn iid)
         else chooseTargetM iid cultists $ placeDoomOn attrs n
       pure t
     _ -> MorbidRituals <$> liftRunMessage msg attrs

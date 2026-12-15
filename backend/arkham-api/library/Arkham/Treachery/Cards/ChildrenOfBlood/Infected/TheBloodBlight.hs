@@ -1,6 +1,7 @@
 module Arkham.Treachery.Cards.ChildrenOfBlood.Infected.TheBloodBlight (theBloodBlight) where
 
 import Arkham.Ability
+import Arkham.Campaigns.ChildrenOfBlood.Helpers (sealBloodOn)
 import Arkham.I18n
 import Arkham.Matcher
 import Arkham.Message.Lifted.Choose
@@ -26,7 +27,7 @@ instance RunMessage TheBloodBlight where
       placeInThreatArea attrs iid
       pure t
     UseThisAbility iid (isSource attrs -> True) 1 -> do
-      selectOne (chaosToken_ #blood) >>= traverse_ (sealChaosToken iid iid)
+      selectOne (chaosToken_ #blood) >>= traverse_ (sealBloodOn iid)
       pure t
     UseThisAbility iid (isSource attrs -> True) 2 -> do
       blood <- select $ SealedOnInvestigator (InvestigatorWithId iid) #blood
