@@ -22,7 +22,7 @@ instance HasAbilities Nasht where
   getAbilities (Nasht x) =
     withBaseAbilities
       x
-      [ skillTestAbility $ mkAbility x 1 parleyAction_
+      [ skillTestAbility $ restricted x 1 OnSameLocation parleyAction_
       , mkAbility x 2 $ forced $ EnemyDefeated #after You ByAny $ be x
       ]
 
