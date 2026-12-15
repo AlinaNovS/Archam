@@ -1735,16 +1735,7 @@ getInvestigatorsMatching MatcherFunc {..} matcher = do
           gameValueMatches skillTestCount valueMatcher
     HealableInvestigator source damageType matcher' -> do
       sourceBlocked <- case damageType of
-        DamageType ->
-          getSourceController source >>= \case
-            Just performerId -> hasModifier performerId CannotHealDamage
-            -- During a playability check `ThisCard` becomes a `CardCostSource`, which
-            -- has no controller; fall back to the active investigator (the would-be
-            -- performer) so cards like Infuse Life are unplayable when the performer
-            -- cannot heal.
-            Nothing -> case source of
-              CardCostSource _ -> elem CannotHealDamage <$> getActiveInvestigatorModifiers
-              _ -> pure False
+        DamageType -> sourcePerformerCannotHealDamage source
         HorrorType -> pure False
       if sourceBlocked
         then pure noMatch
@@ -3886,10 +3877,10 @@ getAssetsMatching' matcher = do
       flip filterM as
         $ fieldMapM AssetCardsUnderneath (`cardListMatches` cardListMatcher)
         . toId
-    HealableAsset _source damageType matcher' -> case damageType of
+    HealableAsset source damageType matcher' -> case damageType of
       DamageType -> do
-        modifiers' <- getActiveInvestigatorModifiers
-        if CannotHealDamage `elem` modifiers'
+        sourceBlocked <- sourcePerformerCannotHealDamage source
+        if sourceBlocked
           then pure []
           else filterMatcher as (matcher' <> AssetWithDamage <> AssetWithoutModifier CannotHaveDamageHealed)
       HorrorType -> do
@@ -3911,6 +3902,21 @@ getAssetsMatching' matcher = do
 
 getActiveInvestigatorModifiers :: HasGame m => m [ModifierType]
 getActiveInvestigatorModifiers = getModifiers . toTarget =<< getActiveInvestigator
+
+{- | The performer gate for 'CannotHealDamage': the investigator who *triggers* the
+healing, never the active investigator. See
+@mcp/references/engine-gotchas/project_cannot_heal_gates_on_the_trigger_not_the_turn.md@.
+-}
+sourcePerformerCannotHealDamage :: HasGame m => Source -> m Bool
+sourcePerformerCannotHealDamage source =
+  getSourceController source >>= \case
+    Just performerId -> hasModifier performerId CannotHealDamage
+    -- A playability check rewrites `ThisCard` to a `CardCostSource`, which has no
+    -- controller, but that pass runs under `asActive iid`, so the active investigator is
+    -- the would-be performer there.
+    Nothing -> case source of
+      CardCostSource _ -> elem CannotHealDamage <$> getActiveInvestigatorModifiers
+      _ -> pure False
 
 getEventsMatching :: HasGame m => EventMatcher -> m [Event]
 getEventsMatching matcher = case matcher of
