@@ -1,6 +1,6 @@
 ---
 title: May
-source: Arkham Grimoire v1.0 (2026)
+source: Arkham Grimoire v1.2 (2026)
 ---
 
 # May

@@ -1,12 +1,12 @@
 ---
 title: Chaos Tokens
-source: Arkham Grimoire v1.0 (2026)
+source: Arkham Grimoire v1.2 (2026)
 ---
 
 # Chaos Tokens
 
 Chaos tokens are revealed from the chaos bag during skill tests to modify
-or influence the results of a skill test. (See “Skill Tests” on page 21.)
+or influence the results of a skill test. (See “Skill Tests” on page 22.)
 • Skull (), Cultist (), Tablet (), Elder Thing ()—If any of these
     tokens are revealed for a skill test, resolve the effect for that symbol as
     indicated on the scenario reference card for the current scenario.

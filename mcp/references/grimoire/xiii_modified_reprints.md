@@ -1,6 +1,6 @@
 ---
 title: XIII. Modified Reprints
-source: Arkham Grimoire v1.0 (2026)
+source: Arkham Grimoire v1.2 (2026)
 ---
 
 # XIII. Modified Reprints
@@ -23,4 +23,4 @@ Some cards from previous releases may reappear in future products. Most
  • Ward of Protection ( 65)               • Perception ( 93)
  • Meat Cleaver ( 77)
 
-44                                                                    ARKHAM
+46                                                                    ARKHAM

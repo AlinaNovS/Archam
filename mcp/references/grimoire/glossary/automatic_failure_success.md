@@ -1,6 +1,6 @@
 ---
 title: Automatic Failure/Success
-source: Arkham Grimoire v1.0 (2026)
+source: Arkham Grimoire v1.2 (2026)
 ---
 
 # Automatic Failure/Success
@@ -8,7 +8,7 @@ source: Arkham Grimoire v1.0 (2026)
 Some card or token abilities may cause a skill test to automatically fail or
   to automatically succeed. If a skill test automatically fails or automatically
   succeeds, it does so during step “ST.6” of the “Skill Test Timing” process
-  outlined on page 30.
+  outlined on page 31.
   • If a skill test automatically fails, the investigator’s total skill value for
       that test is considered 0, and they fail ties during this skill test.
   • If a skill test automatically succeeds, the total difficulty of that test is

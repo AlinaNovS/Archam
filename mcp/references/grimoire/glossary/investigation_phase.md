@@ -1,6 +1,6 @@
 ---
 title: Investigation Phase
-source: Arkham Grimoire v1.0 (2026)
+source: Arkham Grimoire v1.2 (2026)
 ---
 
 # Investigation Phase
@@ -11,4 +11,4 @@ to 3 actions (by default).
 • If a card effect causes an investigator to gain or lose actions outside
     of the investigation phase, those actions are gained or lost when that
     investigator’s turn begins during the investigation phase.
-See “Investigation phase” on page 28.
+See “Investigation phase” on page 29.

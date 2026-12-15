@@ -1,6 +1,6 @@
 ---
 title: Enemy Phase
-source: Arkham Grimoire v1.0 (2026)
+source: Arkham Grimoire v1.2 (2026)
 ---
 
 # Enemy Phase
@@ -10,4 +10,4 @@ moves once toward the nearest investigator, and each ready enemy with the
 patrol keyword moves once toward its designated target.
 Each enemy engaged with an investigator attacks that investigator, then
 exhausts.
-See “Enemy Phase” on page 29.
+See “Enemy Phase” on page 30.

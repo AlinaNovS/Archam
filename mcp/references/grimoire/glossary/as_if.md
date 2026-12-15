@@ -1,6 +1,6 @@
 ---
 title: "As If"
-source: Arkham Grimoire v1.0 (2026)
+source: Arkham Grimoire v1.2 (2026)
 ---
 
 # "As If"
@@ -41,7 +41,8 @@ Some card abilities allow an investigator to resolve that ability or another
         the location where Trish is considered to be under the actual, un-altered
         game state (in other words, the location at which her mini-card or
         investigator token is physically present).
-  • Unless otherwise stated, resolving an “as if ” ability does not inherently
-      alter the contents of an investigator’s threat area.
-  See “Threat Area” on page 23, “Triggering Condition” on page 23, and
-  “Initiation Sequence” on page 31.
+
+• Unless otherwise stated, resolving an “as if ” ability does not inherently
+     alter the contents of an investigator’s threat area.
+See “Threat Area” on page 23, “Triggering Condition” on page 24, and
+“Initiation Sequence” on page 32.

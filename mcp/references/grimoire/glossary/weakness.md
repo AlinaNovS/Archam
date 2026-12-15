@@ -1,6 +1,6 @@
 ---
 title: Weakness
-source: Arkham Grimoire v1.0 (2026)
+source: Arkham Grimoire v1.2 (2026)
 ---
 
 # Weakness
@@ -27,9 +27,8 @@ Weakness is a unique subtype of player cards. Weaknesses represent
       scenario resolution.
   • A player cannot choose to discard a weakness card from hand, unless a
       card explicitly specifies otherwise.
+  • Some effects reference a “basic weakness.” A basic weakness can be
+      identified by the presence of the words “Basic Weakness” and the
+      following symbol:
 
-• Some effects reference a “basic weakness.” A basic weakness can be
-    identified by the presence of the words “Basic Weakness” and the
-    following symbol:
-
-See “Bearer” on page 6.
+  See “Bearer” on page 6.

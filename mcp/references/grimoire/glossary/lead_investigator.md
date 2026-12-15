@@ -1,6 +1,6 @@
 ---
 title: Lead Investigator
-source: Arkham Grimoire v1.0 (2026)
+source: Arkham Grimoire v1.2 (2026)
 ---
 
 # Lead Investigator
@@ -13,5 +13,5 @@ The lead investigator is sometimes required to make important scenario
       must be made (for example, a hunter enemy that could move in
       two different directions), the lead investigator is the final arbiter in
       choosing among those options.
-  • If the lead investigator is eliminated, the remaining players (if any)
-      choose a new lead investigator.
+  • If the lead investigator is eliminated, the remaining players (if
+      any) choose a new lead investigator.

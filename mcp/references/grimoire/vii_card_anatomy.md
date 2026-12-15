@@ -1,72 +1,68 @@
 ---
 title: VII. Card Anatomy
-source: Arkham Grimoire v1.0 (2026)
+source: Arkham Grimoire v1.2 (2026)
 ---
 
 # VII. Card Anatomy
 
-This section presents a detailed anatomy of each cardtype. Pages
- 32–33 detail scenario cards, and pages 34–35 detail investigator
- and player cards.
- Scenario cards include act cards, agenda cards, location cards, treachery
- cards, enemy cards, and scenario reference cards.
- Player cards include investigator cards, investigator mini cards, asset cards,
- event cards, and skill cards.
+This section presents a detailed anatomy of each cardtype. Ppage 33–
+page 34 detail scenario cards, and page 35–page 36 detail
+investigator and player cards.
+Scenario cards include act cards, agenda cards, location cards, treachery
+cards, enemy cards, and scenario reference cards.
+Player cards include investigator cards, investigator mini cards, asset cards,
+event cards, and skill cards.
 
-                   Scenario Card Anatomy Key
-       1. Encounter Set Symbol:           11. Shroud: The difficulty of
-          The symbol indicating the           a skill test to investigate
-          encounter set this card             this location.
-          belongs to.                     12. Clue Value: The number
-       2. Cardtype: This card’s               of clues placed on this
-          type, which determines              location when it is first
-          how it is used in the game.         revealed.
-       3. Title: This card’s name.        13. Connection Icons:
-                                              Symbols used to show
-       4. Traits: Flavorful
-                                              which locations are
-          attributes that may
-                                              connected to which.
-          be referenced by
-          card abilities.                 14. Act/Agenda Sequence:
-                                              Numbering indicating the
-       5. Ability: This card’s text
-                                              act/agenda deck order.
-          box, which may contain
-          keywords or other effects       15. Clue Threshold: The
-          that impact the game.               number of clues that
-                                              must be spent to advance
-       6. Enemy Fight Value: The
-                                              this act.
-          difficulty of a skill test to
-          attack this enemy.              16. Doom Threshold: The
-                                              amount of doom in play
-       7. Enemy Health Value:
-                                              required to advance
-          This enemy’s health value,
-                                              this agenda during the
-          which determines how
-                                              mythos phase.
-          much damage it can take
-          before being defeated.          17. Product Set
-                                              Information: This card’s
-       8. Enemy Evade Value: The
-                                              unique ID, paired with its
-          difficulty of a skill test to
-                                              expansion symbol.
-          evade this enemy.
-                                          18. Encounter Set Number:
-       9. Damage: The amount of
-                                              The numerical ID of
-          damage this enemy deals
-                                              the current card in the
-          when it attacks.
-                                              specific encounter set
-       10. Horror: The amount of              it belongs to and the
-           horror this enemy deals            total number of cards in
-           when it attacks.                   that set.
-
-32                                                                          ARKHAM
+                  Scenario Card Anatomy Key
+      1. Encounter Set Symbol:           11. Shroud: The difficulty of
+         The symbol indicating the           a skill test to investigate
+         encounter set this card             this location.
+         belongs to.
+                                         12. Clue Value: The number
+      2. Cardtype: This card’s               of clues placed on this
+         type, which determines              location when it is first
+         how it is used in the game.         revealed.
+      3. Title: This card’s name.        13. Connection Icons:
+                                             Symbols used to show
+      4. Traits: Flavorful
+                                             which locations are
+         attributes that may
+                                             connected to which.
+         be referenced by
+         card abilities.                 14. Act/Agenda Sequence:
+      5. Ability: This card’s text           Numbering indicating the
+         box, which may contain              act/agenda deck order.
+         keywords or other effects       15. Clue Threshold: The
+         that impact the game.               number of clues that
+      6. Enemy Fight Value: The              must be spent to advance
+                                             this act.
+         difficulty of a skill test to
+         attack this enemy.              16. Doom Threshold: The
+                                             amount of doom in play
+      7. Enemy Health Value:
+                                             required to advance
+         This enemy’s health value,
+                                             this agenda during the
+         which determines how
+                                             mythos phase.
+         much damage it can take
+         before being defeated.          17. Product Set
+                                             Information: This card’s
+      8. Enemy Evade Value: The
+                                             unique ID, paired with its
+         difficulty of a skill test to
+                                             expansion symbol.
+         evade this enemy.
+                                         18. Encounter Set Number:
+      9. Damage: The amount of
+                                             The numerical ID of
+         damage this enemy deals
+                                             the current card in the
+         when it attacks.
+                                             specific encounter set
+      10. Horror: The amount of              it belongs to and the
+          horror this enemy deals            total number of cards in
+          when it attacks.                   that set.
 
            Unrevealed Location
                                  Your Friend’s Room
@@ -94,46 +90,48 @@ This section presents a detailed anatomy of each cardtype. Pages
 
            Illus. Pixoloid Studios         © 2026 FFG            9/11   113b
 
-    3                                 Agenda (side “a”)                                                    1
-                                                                               Agenda 1a
+         3                                 Agenda (side “a”)                                                    1
+                                                                                    Agenda 1a
 
-                                                                             Past Curfew
-                                                             The campus is strangely quiet, and there
-                                                             is no sign of your friend. Hooded figures
-                                                             cross the quad as nervous students scurry
-                                                             under painfully bright streetlamps.
-                                                             : Parley. Test  (2). If you
-                                                             succeed, discard a Bystander enemy at
-                                                             your location.
+                                                                                  Past Curfew
+                                                                  The campus is strangely quiet, and there
+                                                                  is no sign of your friend. Hooded figures
+                                                                  cross the quad as nervous students scurry
+                                                                  under painfully bright streetlamps.
+                                                                  : Parley. Test  (2). If you
+                                                                  succeed, discard a Bystander enemy at
+                                                                  your location.
 
-16                                                          3
-                                                    Illus. Nele Diel             © 2026 FFG   2/11   106
+     16                                                          3
+                                                         Illus. Nele Diel             © 2026 FFG   2/11   106
 
-     14                               Agenda (side “b”)                                                    1
-          AGENDA
-            1b
-                                     The wind carries the scent of smoke from across campus.
-                                     A plume of flame rises from a nearby building.
-                                  In player order, each investigator tests  (3).
-                                  Each investigator who fails takes 1 horror.
+          14                               Agenda (side “b”)                                                    1
+               AGENDA
+                 1b
+                                          The wind carries the scent of smoke from across campus.
+                                          A plume of flame rises from a nearby building.
+                                       In player order, each investigator tests  (3).
+                                       Each investigator who fails takes 1 horror.
 
-          Smoke on the Wind
+               Smoke on the Wind
 
-                                      Treachery
+                                           Treachery
 
-                                           TR E ACHERY
+                                                TR E ACHERY
 
-                                         Cosmic Evils
-                                              Omen.
-                      Peril.
+                                              Cosmic Evils
+                                                   Omen.
+                           Peril.
 
-                      Revelation – You must either (choose one):
-                      = Place 1 doom on the current agenda. This
-                        effect can cause the agenda to advance.
-                      = Take 1 direct damage and 1 direct horror.
-                        Cosmic Evils gains surge.
+                           Revelation – You must either (choose one):
+                           = Place 1 doom on the current agenda. This
+                             effect can cause the agenda to advance.
+                           = Take 1 direct damage and 1 direct horror.
+                             Cosmic Evils gains surge.
 
-5              Illus. Walter Brocca          © 2026 FFG                1/3      124
+     5              Illus. Walter Brocca          © 2026 FFG                1/3      124
+
+34                                                                                                   ARKHAM
 
 14                                  Act (side “a”)
                             Act 1a
@@ -178,49 +176,45 @@ This section presents a detailed anatomy of each cardtype. Pages
 
                                  Illus. Peter Polach           © 2026 FFG         10/11   114
 
-                  Player Card Anatomy Key
-     1. Cost: The number of           9. Ability: This card’s text
-        resources required to play       box, which may contain
-        this card.                       keywords or other effects
-                                         that impact the game.
-     2. Level: The experience
-        cost to purchase this card    10. Elder Sign Ability: The
-        when deckbuilding.                modifier and ability used
-                                          when this investigator
-     3. Cardtype: This card’s
-                                          draws the  token.
-        type, which determines
-        how it is used in the game.   11. Health: This card’s
-                                          health value, which
-     4. Class Symbol: The
-                                          determines how much
-        class to which this card
-                                          damage it can take before
-        belongs. Neutral cards
-                                          being defeated.
-        have no class symbol.
-                                      12. Sanity: This card’s
-     5. Title: This card’s name.
-                                          sanity value, which
-     6. Subtitle: A secondary             determines how much
-        identifier for a card.            horror it can take before
-     7. Skills: This investigator’s       being defeated.
-        skill values, in order:       13. Skill Test Icons:
-        Willpower (), Intellect          Icons which modify
-        (), Combat (),                  an investigator’s skill
-        Agility ().                      value while this card is
-     8. Traits: Flavorful                 committed to a matching
-        attributes that may               skill test.
-        be referenced by              14. Product Set
-        card abilities.                   Information: This card’s
-                                          unique ID, paired with its
-                                          expansion symbol.
+             Player Card Anatomy Key
+1. Cost: The number of           9. Ability: This card’s text
+   resources required to play       box, which may contain
+   this card.                       keywords or other effects
+                                    that impact the game.
+2. Level: The experience
+   cost to purchase this card    10. Elder Sign Ability: The
+   when deckbuilding.                modifier and ability used
+                                     when this investigator
+3. Cardtype: This card’s
+                                     draws the  token.
+   type, which determines
+   how it is used in the game.   11. Health: This card’s
+                                     health value, which
+4. Class Symbol: The
+   class to which this card          determines how much
+                                     damage it can take before
+   belongs. Neutral cards
+   have no class symbol.             being defeated.
+                                 12. Sanity: This card’s
+5. Title: This card’s name.
+                                     sanity value, which
+6. Subtitle: A secondary             determines how much
+   identifier for a card.            horror it can take before
+7. Skills: This investigator’s       being defeated.
+   skill values, in order:       13. Skill Test Icons:
+   Willpower (), Intellect          Icons which modify
+   (), Combat (),                  an investigator’s skill
+   Agility ().                      value while this card is
+8. Traits: Flavorful                 committed to a matching
+   attributes that may               skill test.
+   be referenced by              14. Product Set
+   card abilities.                   Information: This card’s
+                                     unique ID, paired with its
+                                     expansion symbol.
 
-                              Investigator
-                        4                       Joe Diamond
-                                                 The Private Investigator
-
-34                                                            ARKHAM
+                         Investigator
+                   4                       Joe Diamond
+                                            The Private Investigator
 
 s
 
@@ -253,34 +247,36 @@ s
 
 11                                                                       12
 
-        1                               Asset
-               4                      Logan Hastings
-                                          Bounty Hunter
-             ASSET
+             1                               Asset
+                    4                      Logan Hastings
+                                               Bounty Hunter
+                  ASSET
 
-                                          Ally. Hunter.
-            You get +1 .
-             After you defeat an enemy, exhaust Logan
-            Hastings: Gain 1 resource.
-                            “Preparing for Armageddon seems insane
-                                 until it’s the end of the world!”
+                                               Ally. Hunter.
+                 You get +1 .
+                  After you defeat an enemy, exhaust Logan
+                 Hastings: Gain 1 resource.
+                                 “Preparing for Armageddon seems insane
+                                      until it’s the end of the world!”
 
-                                           2             1
-            Illus. Elijah Ring              © 2026 FFG               18
+                                                2             1
+                 Illus. Elijah Ring              © 2026 FFG               18
 
-                          11                                 12
+                               11                                 12
 
-                                        Event
-3            EVENT
+                                             Event
+     3            EVENT
 
-                                      Ward of Protection
-                                          Spell. Spirit.
-               Fast. Play when you draw a non-weakness
-               treachery card.
-               Cancel that card’s revelation effect and take
-               1 horror.
+                                           Ward of Protection
+                                               Spell. Spirit.
+                    Fast. Play when you draw a non-weakness
+                    treachery card.
+                    Cancel that card’s revelation effect and take
+                    1 horror.
 
-            Illus. Alexandr Elichev         © 2026 FFG               65
+                 Illus. Alexandr Elichev         © 2026 FFG               65
+
+36                                                                         ARKHAM
 
             5                         Skill
                            Slippery

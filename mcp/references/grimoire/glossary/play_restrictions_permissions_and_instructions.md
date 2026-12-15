@@ -1,6 +1,6 @@
 ---
 title: Play Restrictions, Permissions, and Instructions
-source: Arkham Grimoire v1.0 (2026)
+source: Arkham Grimoire v1.2 (2026)
 ---
 
 # Play Restrictions, Permissions, and Instructions
@@ -13,4 +13,4 @@ A permission allows a player to play a card or use an ability outside the
 timing specifications provided by the game rules.
 A play instruction describes the timing point at which, and/or time period
 during which, an event card may be played.
-See “Initiation Sequence” on page 31.
+See “Initiation Sequence” on page 32.

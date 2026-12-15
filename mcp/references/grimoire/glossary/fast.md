@@ -1,6 +1,6 @@
 ---
 title: Fast
-source: Arkham Grimoire v1.0 (2026)
+source: Arkham Grimoire v1.2 (2026)
 ---
 
 # Fast
@@ -19,8 +19,9 @@ Fast is a keyword ability. A fast card does not cost an action to be played
   • If a card’s play instructions specify that it is played during a specific
       duration or period of time, it may be played during any player window
       within that period.
-  • If a card’s instructions specify both a “when/after” timing point and
-      a specific duration or period of time, it may be played in reference to
-      any instance of the specified triggering condition during any player
-      window within that time period.
-  See “Keywords” on page 15.
+
+• If a card’s instructions specify both a “when/after” timing point and
+    a specific duration or period of time, it may be played in reference to
+    any instance of the specified triggering condition during any player
+    window within that time period.
+See “Keywords” on page 15.

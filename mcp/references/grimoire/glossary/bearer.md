@@ -1,6 +1,6 @@
 ---
 title: Bearer
-source: Arkham Grimoire v1.0 (2026)
+source: Arkham Grimoire v1.2 (2026)
 ---
 
 # Bearer
@@ -14,4 +14,4 @@ that card.
 • The bearer of a weakness is the investigator who started the game with
     that weakness in their deck or play area, or who became its bearer (thus
     adding it to their deck) during the game.
-See “Weakness” on page 24.
+See “Weakness” on page 25.

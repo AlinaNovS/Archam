@@ -1,6 +1,6 @@
 ---
 title: At
-source: Arkham Grimoire v1.0 (2026)
+source: Arkham Grimoire v1.2 (2026)
 ---
 
 # At
@@ -16,4 +16,4 @@ resolves simultaneously to the round ending, whereas an ability that reads “If
 you reveal a  token” initiates and resolves simultaneously to a chaos token
 being revealed, but only if its specific triggering condition was met.)
 See “Ability” on page 3, “Priority of Simultaneous Resolution” on page
-19, and “Triggering Condition” on page 23.
+19, and “Triggering Condition” on page 24.

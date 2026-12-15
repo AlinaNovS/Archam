@@ -1,6 +1,6 @@
 ---
 title: Ability
-source: Arkham Grimoire v1.0 (2026)
+source: Arkham Grimoire v1.2 (2026)
 ---
 
 # Ability
@@ -17,6 +17,6 @@ enemy instructions such as spawn.
     interaction with cards in an out-of-play area.
 • If multiple instances of the same ability are in play, each instance
     interacts with (or may interact with) its target individually.
-See “Constant Ability” on page 7, “Forced Ability” on page 12,
+See “Constant Ability” on page 8, “Forced Ability” on page 13,
 “Keywords” on page 15, “Revelation” on page 20, and “Triggered
-Abilities” on page 23.
+Abilities” on page 24.

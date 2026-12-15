@@ -1,6 +1,6 @@
 ---
 title: After
-source: Arkham Grimoire v1.0 (2026)
+source: Arkham Grimoire v1.2 (2026)
 ---
 
 # After
@@ -12,4 +12,4 @@ on to the next game step.
 immediately after resolving all of the steps for drawing an enemy—resolving its
 revelation ability, spawning it, etc.)
 See “Ability” on page 3, “Priority of Simultaneous Resolution” on page
-19, and “Triggering Condition” on page 23.
+19, and “Triggering Condition” on page 24.

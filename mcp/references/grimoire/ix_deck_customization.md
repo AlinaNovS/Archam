@@ -1,60 +1,62 @@
 ---
 title: IX. Deck Customization
-source: Arkham Grimoire v1.0 (2026)
+source: Arkham Grimoire v1.2 (2026)
 ---
 
 # IX. Deck Customization
 
 The Arkham Horror: The Card Game core set is designed to be a complete
-game experience with significant replayability. After learning the basics of
-the game, players may wish to explore customizing their own decks.
+ game experience with significant replayability. After learning the basics of
+ the game, players may wish to explore customizing their own decks.
 
-Why Create a Custom Deck?
-Using this process, a player may customize their deck to take on the
-scenarios using original strategies and ideas. This allows a player to
-approach the game in new ways, using a deck that suits their preferred
-playstyle. When a player creates an original deck, that player doesn’t just
-participate in the game, they actively shape who their investigator is.
+ Why Create a Custom Deck?
+ Using this process, a player may customize their deck to take on the
+ scenarios using original strategies and ideas. This allows a player to
+ approach the game in new ways, using a deck that suits their preferred
+ playstyle. When a player creates an original deck, that player doesn’t just
+ participate in the game, they actively shape who their investigator is.
 
-Deck Customization Rules
-Note that for more deckbuilding options, players may want to obtain
-expansion sets containing new cards. The following are the deck
-customization rules for Arkham Horror: The Card Game investigator decks.
-• Each player must choose exactly one investigator card.
- = Players must choose different investigators when deckbuilding to
-      play together.
-• Each player’s investigator deck must include the exact number of
-    standard player cards indicated on the back of the investigator card as
-    its “Deck Size.” Weaknesses, investigator signature cards, permanent
-    cards, and scenario cards that are added to a player’s deck do not count
-    toward this number.
-   = If, for any reason, an investigator ends up with fewer standard player
-      cards than their deckbuilding requirements specify, that investigator
-      may purchase level 0 cards from the collection, at no cost, until they
-      have reached the their legal deck size.
-• Each standard player card in an investigator deck must be chosen
-    according to the “Deckbuilding Options” available on the back of the
-    investigator card.
-• Each investigator deck cannot include more than 2 copies (by title)
-    of any given player card (unless otherwise specified by deckbuilding
-    requirements or cards with the myriad keyword).
-• Each player must observe any other “Deckbuilding Requirements” on
-    the back of their investigator card.
-• Each investigator is required to add 1 random basic weakness to their
-    deck when deckbuilding.
-   = Each required random basic weakness is added to a player’s deck at
-      the end of the deckbuilding process.
-• Most investigators have 0 experience to spend at the beginning of a
-  campaign, which means that they may only include level 0 cards in
-  their decks.
-   = Some investigators, and/or some campaigns, may provide a player
-      with additional experience at the beginning of a campaign, which
-      can be used immediately to purchase higher level cards.
+ Deck Customization Rules
+ Note that for more deckbuilding options, players may want to obtain
+ expansion sets containing new cards. The following are the deck
+ customization rules for Arkham Horror: The Card Game investigator decks.
+ • Each player must choose exactly one investigator card.
+  = Players must choose different investigators when deckbuilding to
+        play together.
+ • Each player’s investigator deck must include the exact number of
+     standard player cards indicated on the back of the investigator card as
+     its “Deck Size.” Weaknesses, investigator signature cards, permanent
+     cards, and scenario cards that are added to a player’s deck do not count
+     toward this number.
+     = If, for any reason, an investigator ends up with fewer standard player
+        cards than their deckbuilding requirements specify, that investigator
+        may purchase level 0 cards from the collection, at no cost, until they
+        have reached the their legal deck size.
+ • Each standard player card in an investigator deck must be chosen
+     according to the “Deckbuilding Options” available on the back of the
+     investigator card.
+ • Each investigator deck cannot include more than 2 copies (by title)
+     of any given player card (unless otherwise specified by deckbuilding
+     requirements or cards with the myriad keyword).
+ • Each player must observe any other “Deckbuilding Requirements” on
+     the back of their investigator card.
+ • Each investigator is required to add 1 random basic weakness to their
+     deck when deckbuilding.
+     = Each required random basic weakness is added to a player’s deck at
+        the end of the deckbuilding process.
+ • Most investigators have 0 experience to spend at the beginning of a
+   campaign, which means that they may only include level 0 cards in
+   their decks.
+     = Some investigators, and/or some campaigns, may provide a player
+        with additional experience at the beginning of a campaign, which
+        can be used immediately to purchase higher level cards.
 
-Upgrading Your Deck
-During a campaign, players build a deck before playing the first scenario. In
-between scenarios, players can purchase new cards or upgrade cards in their
-deck following the rules found under “Campaign Play” on page 36.
+ Upgrading Your Deck
+ During a campaign, players build a deck before playing the first scenario. In
+ between scenarios, players can purchase new cards or upgrade cards in their
+ deck following the rules found under “Campaign Play” on page 37.
+
+40                                                                      ARKHAM
 
   Card Levels
   A card’s level is indicated by the presence of white pips beneath its cost. The
@@ -79,12 +81,13 @@ deck following the rules found under “Campaign Play” on page 36.
                                           using     only level 0 cards.
                                               at your location.
                                                                    “I’m not here to help you shop;
-  • Some investigator cards, notably investigator      signature
-                                            I’m here to keep you alive.” cards, do not
+  • Some player cards, such as investigator I’m here
+                                            signature         cards,
+                                                     to keep you alive.” do not have
 
-      have a level.
+      a level.
                                                                             3          2
-  See “Earning and Spending Experience” on page 36.
+  See “Earning and Spending Experience” on page 37.
                                              Illus. Billy Norrby              © 2026 FFG             27
 
   Investigator Signature Cards
@@ -117,47 +120,45 @@ deck following the rules found under “Campaign Play” on page 36.
   allow players to create new decks and explore the game in different ways by
   varying their cardpool.
   Instructions for deckbuilding using the three environments can be found
-  under “Optional Rules” on page 42.
+  under “Optional Rules” on page 43.
 
- Random Basic Weaknesses
- Most investigators have a deckbuilding requirement that instructs the
- player to add a random basic weakness to their deck.
- Unlike investigator-specific weaknesses, basic weaknesses are identified by
- this symbol:
+Random Basic Weaknesses
+Most investigators have a deckbuilding requirement that instructs the
+player to add a random basic weakness to their deck.
+Unlike investigator-specific weaknesses, basic weaknesses are identified by
+this symbol:
 
-                                                            TR E ACHERY
+                                                           TR E ACHERY
 
-                                                             Amnesia
-                                                           BASIC WEAKNESS
-                                                             Madness.
-                                        Revelation – Choose and discard all but 1 card
-                                        from your hand.
- To select a random basic weakness, take the 10 basic weaknesses in the
- core set, shuffle them together, and drawWait…where
-                                            one atamrandom
-                                                     I? What was I doing?
-                                                                  to add to each
- investigator deck. Some Arkham Horror: The Card Game expansions
-                                     Illus. Chris Peuler      © 2026 FFG            97
- add additional basic weakness cards to the collection. Simply add these
- basic weaknesses to the ten basic weaknesses found in the core set when
- selecting random basic weaknesses in the future.
- For example: Sarah owns one copy of the core set, two copies of the first
- deckbuilding expansion, and one copy of an investigator deck. To create a single
- set of basic weaknesses, she takes all the basic weaknesses from a single core
- set, all the basic weaknesses from one copy of the first deckbuilding expansion,
- and the basic weakness from her copy of an investigator deck. She shuffles them
- together and draws her basic weakness at random from this pool.
- Do not select an investigator’s basic weakness until all other cards in that
- investigator’s deck have been chosen. In campaign mode, the selected
- weakness remains a part of that investigator’s deck for the entire campaign,
- unless it is removed by a card ability. In addition, scenario instructions and
- card abilities may direct an investigator to become the bearer of additional
- basic weaknesses and/or campaign-specific weaknesses.
- Remember: An investigator’s signature weaknesses are never added to the pool
- of random basic weaknesses.
-
-40                                                                                       ARKHAM
+                                                            Amnesia
+                                                          BASIC WEAKNESS
+                                                            Madness.
+                                       Revelation – Choose and discard all but 1 card
+                                       from your hand.
+To select a random basic weakness, take the 10 basic weaknesses in the
+core set, shuffle them together, and drawWait…where
+                                           one atamrandom
+                                                    I? What was I doing?
+                                                                 to add to each
+investigator deck. Some Arkham Horror: The Card Game expansions
+                                    Illus. Chris Peuler      © 2026 FFG            97
+add additional basic weakness cards to the collection. Simply add these
+basic weaknesses to the ten basic weaknesses found in the core set when
+selecting random basic weaknesses in the future.
+For example: Sarah owns one copy of the core set, two copies of the first
+deckbuilding expansion, and one copy of an investigator deck. To create a single
+set of basic weaknesses, she takes all the basic weaknesses from a single core
+set, all the basic weaknesses from one copy of the first deckbuilding expansion,
+and the basic weakness from her copy of an investigator deck. She shuffles them
+together and draws her basic weakness at random from this pool.
+Do not select an investigator’s basic weakness until all other cards in that
+investigator’s deck have been chosen. In campaign mode, the selected
+weakness remains a part of that investigator’s deck for the entire campaign,
+unless it is removed by a card ability. In addition, scenario instructions and
+card abilities may direct an investigator to become the bearer of additional
+basic weaknesses and/or campaign-specific weaknesses.
+Remember: An investigator’s signature weaknesses are never added to the pool
+of random basic weaknesses.
 
   Classes
   Most player cards, including investigators, belong to one of five classes.

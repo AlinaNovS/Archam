@@ -32,7 +32,7 @@ CARDS = ROOT / "data/cards.json"
 SOURCE_ORDER = ["local-faq", "grimoire", "faq", "rules", "engine-gotchas"]
 SOURCE_NOTES = {
     "local-faq": "this project's own rulings -- highest priority over everything",
-    "grimoire": "Arkham Grimoire v1.0 (2026); above the FAQ for Chapter 2 cards only",
+    "grimoire": "Arkham Grimoire v1.2 (2026); above the FAQ for Chapter 2 cards only",
     "faq": "FAQ v2.5 February 2026 (Legacy Edition)",
     "rules": "ArkhamDB Rules Reference",
     "engine-gotchas": "hard-won facts about this engine, not about the rules",

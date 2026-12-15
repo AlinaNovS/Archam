@@ -1,6 +1,6 @@
 ---
 title: XV. Encounter Set Icon Reference
-source: Arkham Grimoire v1.0 (2026)
+source: Arkham Grimoire v1.2 (2026)
 ---
 
 # XV. Encounter Set Icon Reference
@@ -42,6 +42,40 @@ The Card Game Core Set.
 
                       Torment                        Whippoorwills
 
+  Children of Blood Campaign
+  The following are a list of encounter set icons used in the Children of Blood
+  small campaign expansion.
+
+                                                         Agents of
+                       Afflicted
+                                                        Zburamoarte
+
+                     Blood Blight                       Blood Money
+
+                     Blood Moon                          Bloodthirst
+
+                                                       Friends in Low
+                  Children of Blood
+                                                           Places
+
+                       Hunted                              Infected
+
+                   Misinformation                         Mongrels
+
+                    New Horizons                        Preyed Upon
+
+                    River of Blood                    Sanguine Secrets
+
+                       Stalked                             Vermin
+
+  Standalone Scenarios
+  The following are a list of encounter set icons used in standalone scenarios.
+
+         Traces to Nowhere Encounter Set Symbols
+                     Dimensional
+                                                      Traces to Nowhere
+                      Madness
+
  Encounter Set Variation: Using the New Core
  Set to Play Legacy Scenarios
  While the intended experience of legacy Arkham Horror: The Card Game
@@ -81,7 +115,7 @@ The Card Game Core Set.
  original core set, the Chapter One core encounter sets are available as
  print-and-play content here:
 
-46                                                                         ARKHAM
+48                                                                         ARKHAM
 
    Core Encounter Set Substitution Table
             Agents of Cthulhu               Reeking Decay
@@ -168,22 +202,16 @@ Reaction Trigger (): Does not cost an action, but this ability can only
 be used once when its triggering condition is met.
 
 Action Types
-Fight (). Fight an engaged enemy        Move. Move to a connecting
-at your location, using .               location.
-Evade (). Evade an engaged              Resource. Gain 1 resource.
-enemy at your location, using .
-                                         Activate. Activate an  ability.
-Investigate (). Investigate your
-                                         Play. Play a card from your hand,
-location using .
-                                         paying its cost.
-Engage. Engage an enemy at your
-                                         Parley. Parley an enemy at your
-current location.
-                                         location using a card ability.
-Draw. Draw 1 card.
+Fight (). Fight an enemy at your        Move. Move to a connecting
+location, using .                       location.
+Evade (). Attempt to evade an           Resource. Gain 1 resource.
+enemy engaged with you, using .         Activate. Activate an  ability.
+Investigate (). Investigate your        Play. Play a card from your hand,
+location using .                        paying its cost.
+Engage. Engage an enemy at your          Parley. Parley using a card ability.
+location.
                                          Resign. Remove your investigator
-                                         from the game using a card ability.
+Draw. Draw 1 card.                       from the game using a card ability.
 
   Symbols and Icons
 
@@ -219,146 +247,149 @@ Draw. Draw 1 card.
      Elder Thing                                          
 
  Index                                                                     Deckbuilding Requirements
-                                                                           (see Deck Customization).....................39
-                                                                           Deck Size (see Deckbuilding). .............39
+                                                                           (see Deck Customization).....................40
+                                                                           Deck Size (see Deckbuilding)...............40
                                                                            Delayed Effects. .......................................... 9
  A                                                                         Difficulty (level)......................................... 9
  Act Deck. ...................................................... 3        Difficulty (skill tests). ............................... 9
  Action............................................................ 3      Discard Piles................................................ 9
- Action costed triggered abilities ()                                     Doom............................................................. 9
- (see Ability). ................................................ 3         Draw Action................................................. 9
- Action Designators                                                        Drawing Cards............................................ 9
- (see Ability). ................................................ 3
+ Action costed triggered abilities ()                                     Doom...........................................................10
+ (see Ability). ................................................ 3         Draw Action...............................................10
+ Action Designators                                                        Drawing Cards..........................................10
+ (see Ability). ................................................ 4
  Activate Action........................................... 4              E
  Active Player................................................ 4           Effects..........................................................10
  Advancing the act/agenda                                                  Elimination................................................10
- (see Act Deck and                                                         Empty Location........................................10
- Agenda Deck).............................................. 3              Encounter Deck........................................10
- Advancing to Next Scenario                                                Encounter Set............................................10
- (see Campaign Play). ..............................36                     Enemy Cards. ............................................10
- After. .............................................................. 4   Enemy Engagement.................................10
- Agenda Deck. .............................................. 3             Enemy phase..............................................29
+ (see Act Deck and                                                         Empty Location........................................11
+ Agenda Deck).............................................. 3              Encounter Deck........................................11
+ Advancing to Next Scenario                                                Encounter Set............................................11
+ (see Campaign Play). ..............................37                     Enemy Cards. ............................................11
+ After. .............................................................. 4   Enemy Engagement.................................11
+ Agenda Deck. .............................................. 3             Enemy phase..............................................30
  Aloof. ............................................................. 4    Engage Action. ..........................................11
- Ammo (see Uses). ....................................24                   Enters Play..................................................11
+ Ammo (see Uses)......................................25                   Enters Play..................................................11
  Asset Cards. ................................................. 5          Evade Action. ............................................11
  Attach to. ...................................................... 5       Event Cards.................................................. 6
- Attack, against an enemy                                                  Exceptional. ...............................................11
- (see Fight Action). ...................................12                 Exhaust, Exhausted. ................................11
+ Attack, against an enemy                                                  Exceptional.................................................12
+ (see Fight Action). ...................................13                 Exhaust, Exhausted..................................12
  Attacker, Attacked...................................... 5                Experience
- Attack of Opportunity.............................. 5                     (see Campaign Play). ..............................36
+ Attack of Opportunity.............................. 5                     (see Campaign Play)................................37
  Automatic Failure/Success. .................... 5
                                                                            F
  B
                                                                            Fast...............................................................12
- Base Value. ................................................... 5         Fight Action...............................................12
- Bearer. ........................................................... 6     Forced Abilities. .......................................12
- Below zero (see Modifiers)....................16                          Free triggered ability ()
+ Base Value. ................................................... 5         Fight Action...............................................13
+ Bearer. ........................................................... 6     Forced Abilities. .......................................13
+ Below zero (see Modifiers)....................17                          Free triggered ability ()
  Blank.............................................................. 6     (see Ability). ................................................ 3
-
- C                                                                         G
- Campaign Play..........................................36                 Gains............................................................13
- Cancel............................................................ 6      Game. ..........................................................13
- Cannot. ......................................................... 6       Group Limits/Maximums
- Card level                                                                (see Limits and Maximums). ................15
- (see Campaign Play). ..............................36                     Guardian (see Classes)...........................40
- Cardtypes..................................................... 6
- Chaos Tokens.............................................. 7              H
- Charges (see Uses)...................................24
- Classes (see                                                              Hand size
- Deck Customization)..............................39                       (see Upkeep Phase). ................................29
- Clues. ............................................................. 7    Heal..............................................................13
- Collection..................................................... 7         Health and Damage.................................13
- Committing cards to a skill test (see                                     Horror
- Skill Test Timing)....................................30                  (see Sanity and Horror)..........................20
- Constant Abilities                                                        Hunter.........................................................14
- (see Ability). ................................................ 3
- Control                                                                   I
- (see Ownership and Control)...............17                              Immune. .....................................................14
- Copy............................................................... 7     In Play and Out of Play. ..........................14
- Costs. ............................................................. 7    In Player Order. ........................................14
-                                                                           Instead.........................................................14
- D                                                                         Investigate Action....................................14
- Damage (see                                                               Investigation phase..................................28
- Health and Damage). ..............................13                      Investigator Deck.....................................15
- Dealing Damage/Horror......................... 8
- Deckbuilding.............................................39               J
- Deckbuilding Options                                                      Joining or Leaving a Campaign (see
- (see Deck Customization).....................39                           Campaign Play). .......................................36
+ Blood Tokens............................................... 6
+                                                                           G
+ C
+                                                                           Gains............................................................13
+ Campaign Play..........................................37                 Game............................................................13
+ Cancel............................................................ 6      Group Limits/Maximums
+ Cannot. ......................................................... 6       (see Limits and Maximums). ................16
+ Card level                                                                Guardian (see Classes)...........................41
+ (see Campaign Play). ..............................37
+ Cardtypes..................................................... 6          H
+ Chaos Tokens.............................................. 7
+ Charges (see Uses)...................................25                   Hand size
+ Classes (see                                                              (see Upkeep Phase)..................................30
+ Deck Customization)..............................40                       Heal..............................................................13
+ Clues. ............................................................. 7    Health and Damage.................................14
+ Collection..................................................... 8         Horror
+ Committing cards to a skill test (see                                     (see Sanity and Horror)..........................21
+ Skill Test Timing)....................................31                  Hunter.........................................................14
+ Constant Abilities
+ (see Ability). ................................................ 3         I
+ Control                                                                   Immune. .....................................................14
+ (see Ownership and Control)...............18                              In Play and Out of Play. ..........................14
+ Copy............................................................... 8     In Player Order..........................................15
+ Costs. ............................................................. 8    Instead.........................................................15
+                                                                           Investigate Action....................................15
+ D                                                                         Investigation phase..................................29
+ Damage (see                                                               Investigator Deck.....................................15
+ Health and Damage). ..............................14
+ Dealing Damage/Horror......................... 8                          J
+ Deckbuilding.............................................40               Joining or Leaving a Campaign (see
+ Deckbuilding Options                                                      Campaign Play). .......................................37
+ (see Deck Customization).....................40
 
                                                                    ® & © 2026 Fantasy Flight Games. Arkham Horror
                                                                    Fantasy Flight Games. Fantasy Flight Games is loc
                                                                    Actual components may vary from those shown.
 
-48                                                                                                                               ARKHAM
+50                                                                                                                               ARKHAM
 
   K                                                                       Ready...........................................................19
-                                                                          Removed from Game. .............................19
+                                                                          Removed from Game...............................20
   Keywords....................................................15          Replacement Effects
-                                                                          (see Instead). .............................................14
-  L                                                                       Resign..........................................................19
-  Lasting Effects. .........................................15            Resource Action. ......................................19
+                                                                          (see Instead). .............................................15
+  L                                                                       Resign..........................................................20
+  Lasting Effects. .........................................15            Resource Action. ......................................20
   Lead Investigator. ....................................15               Resources. ..................................................20
-  Leaves Play.................................................15          Retaliate......................................................20
+  Leaves Play.................................................16          Retaliate......................................................20
   Level (of a card)                                                       Revealing a location
-  (see Campaign Play). ..............................36                   (see Location Cards)...............................16
-  Limits and Maximums. ..........................15                       Revelation. .................................................20
-  Limit X per...                                                          Rogue (see Classes).................................40
-  (see Limits and Maximums). ................15
+  (see Campaign Play). ..............................37                   (see Location Cards)...............................16
+  Limits and Maximums............................16                       Revelation...................................................20
+  Limit X per...                                                          Rogue (see Classes).................................41
+  (see Limits and Maximums). ................16
   Location Cards. ........................................16              S
-                                                                          Sanity and Horror. ...................................20
-  M                                                                       Scenario Card Anatomy.........................32
-  Massive. ......................................................16       Secrets (see Uses).....................................24
-  Max X per...                                                            Seeker (see Classes).................................40
-  (see Limits and Maximums). ................15                           Self-Referential Text. ..............................20
-  May...............................................................16    Skill Cards..................................................21
-  Modifiers. ...................................................16        Skill Tests. ..................................................21
-  Move. ...........................................................16     Skill Test Timing (in detail). ................30
-  Move Action. .............................................17            Slots..............................................................21
-  Mulligan. ....................................................17        Spawn. .........................................................21
-  Mystic (see Classes). ...............................40                 Standalone Mode. ....................................22
-  Mythos phase. ...........................................27             Story Rewards...........................................38
-                                                                          Supplies (see Uses). .................................24
-  N                                                                       Surge. ...........................................................22
-                                                                          Survivor (see Classes).............................40
-  Nearest........................................................17
+                                                                          Sanity and Horror. ...................................21
+  M                                                                       Scenario Card Anatomy.........................33
+  Massive. ......................................................16       Search. .........................................................21
+  Max X per...                                                            Secrets (see Uses).....................................25
+  (see Limits and Maximums). ................16                           Seeker (see Classes).................................41
+  May...............................................................16    Self-Referential Text. ..............................21
+  Modifiers. ...................................................17        Skill Cards..................................................21
+  Move. ...........................................................17     Skill Tests. ..................................................22
+  Move Action. .............................................17            Skill Test Timing (in detail). ................31
+  Mulligan......................................................17        Slots..............................................................22
+  Mystic (see Classes). ...............................41                 Spawn...........................................................22
+  Mythos phase. ...........................................28             Standalone Mode. ....................................22
+                                                                          Story Rewards...........................................39
+  N                                                                       Supplies (see Uses)...................................25
+                                                                          Surge. ...........................................................23
+  Nearest........................................................17       Survivor (see Classes).............................41
   Negative values
-  (see Modifiers)..........................................16
+  (see Modifiers)..........................................17
+  Neutral (see Classes)...............................41
                                                                           T
-  Neutral (see Classes)...............................40                  Taking Damage/Horror........................... 8
-                                                                          Target. .........................................................22
-  O                                                                       Tests (see Skill Tests)..............................21
-                                                                          Threat Area. ...............................................23
-  Out of Play (see In Play                                                Tokens, Running out of..........................23
-  and Out of Play)........................................14              Traits............................................................23
-  Ownership and Control. ........................17                       Trauma........................................................37
-                                                                          Treachery Cards.......................................23
-  P                                                                       Triggering Condition..............................23
-  Parley...........................................................18
-  Peril..............................................................18   U
-  Per Investigator (). ..............................18                  Unique ()..................................................24
-  Permanent..................................................18           Unrevealed Locations
-  Play...............................................................18   (see Location Cards)...............................16
-  Play Action.................................................18          Upgrading a card
-  Player Card Anatomy..............................32                     (see Campaign Play). ..............................36
-  Player Order                                                            Upkeep phase. ...........................................29
-  (see In Player Order)...............................14                  Uses (X “type”).........................................24
-  Player Windows........................................27
+                                                                          Taking Damage/Horror........................... 8
+  O                                                                       Target. .........................................................23
+                                                                          Tests (see Skill Tests)..............................22
+  Out of Play (see In Play                                                Threat Area.................................................23
+  and Out of Play)........................................14              Tokens, Running out of..........................23
+  Ownership and Control..........................18                       Traits............................................................23
+                                                                          Trauma........................................................38
+  P                                                                       Treachery Cards.......................................24
+  Parley...........................................................18     Triggering Condition..............................24
+  Peril..............................................................18
+  Per Investigator (). ..............................18                  U
+  Permanent..................................................18           Unique ()..................................................24
+  Play...............................................................18   Unrevealed Locations
+  Play Action.................................................19          (see Location Cards)...............................16
+  Player Card Anatomy..............................33                     Upgrading a card
+  Player Order                                                            (see Campaign Play). ..............................37
+  (see In Player Order)...............................15                  Upkeep phase. ...........................................30
+  Player Windows........................................28                Uses (X “type”).........................................25
   Play Restrictions, Permissions, and
   Instructions. ..............................................19
+  Predator. .....................................................19
                                                                           V
   Prey. .............................................................19   Victory Display,
-  Printed. .......................................................19      Victory Points. ..........................................24
+  Printed. .......................................................19      Victory Points. ..........................................25
   Priority of Simultaneous
-  Resolution. .................................................19         W
-  Purchasing new cards                                                    Weakness....................................................24
-  (see Campaign Play). ..............................36                   Winning and Losing................................48
-  Put into Play...............................................19          Would (see Instead). ...............................14
+  Resolution...................................................19         W
+  Purchasing new cards                                                    Weakness..........................................page 25
+  (see Campaign Play). ..............................37                   Winning and Losing................................50
+  Put into Play...............................................19          Would (see Instead). ...............................15
 
   Q                                                                       X
-  Qualifiers....................................................19        “X,” The Letter...........................................25
+  Qualifiers....................................................19        “X,” The Letter...........................................26
 
   R                                                                       Y
-  Reaction triggered abilities ()                                        You/Your....................................................25
+  Reaction triggered abilities ()                                        You/Your....................................................26
   (see Ability). ................................................ 3
 
 r, Fantasy Flight Games, the FFG logo, Living Card Game, LCG, and the LCG logo are ®

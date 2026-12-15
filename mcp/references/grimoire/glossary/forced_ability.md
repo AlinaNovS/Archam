@@ -1,18 +1,17 @@
 ---
 title: Forced Ability
-source: Arkham Grimoire v1.0 (2026)
+source: Arkham Grimoire v1.2 (2026)
 ---
 
 # Forced Ability
 
 A forced ability is a type of card ability.
-  Forced abilities are identified by a bold “Forced –” instruction. Forced
-  abilities trigger at a specific timing point. Such a timing point is usually
-  indicated by words such as: “when,” “after,” “if,” or “at.”
-  • A forced ability with a target does not trigger if it cannot affect its
-      target.
-  • A forced ability must trigger each time its specified timing point is met.
-
+Forced abilities are identified by a bold “Forced –” instruction. Forced
+abilities trigger at a specific timing point. Such a timing point is usually
+indicated by words such as: “when,” “after,” “if,” or “at.”
+• A forced ability with a target does not trigger if it cannot affect its
+    target.
+• A forced ability must trigger each time its specified timing point is met.
 • A forced ability that triggers “when” its timing point occurs is triggered
     as soon as the specified timing point is met, but before its impact upon
     the game resolves. (For example, an effect that states “Forced – When you

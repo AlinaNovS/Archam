@@ -1,6 +1,6 @@
 ---
 title: Aloof
-source: Arkham Grimoire v1.0 (2026)
+source: Arkham Grimoire v1.2 (2026)
 ---
 
 # Aloof
@@ -13,4 +13,4 @@ Aloof is a keyword ability.
       aloof enemy.
   • An investigator cannot attack an aloof enemy while that enemy is not
       engaged with an investigator.
-  See “Evade, Evade Action” on page 11 and “Fight Action” on page 12.
+  See “Evade, Evade Action” on page 11 and “Fight Action” on page 13.

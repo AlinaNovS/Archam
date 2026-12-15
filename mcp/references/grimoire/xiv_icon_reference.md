@@ -1,6 +1,6 @@
 ---
 title: XIV. Icon Reference
-source: Arkham Grimoire v1.0 (2026)
+source: Arkham Grimoire v1.2 (2026)
 ---
 
 # XIV. Icon Reference
@@ -14,6 +14,7 @@ The following is a list of set icons used to identify each previously released
   This section lists each campaign along with their associated icon so players
   can tell, at a glance, what campaign a particular card is from.
       AHC100 Core Set (Brethren of Ash)
+     AHC106 Children of Blood
 
   Investigator Deck Product Icons
   This section lists each investigator deck along with their associated icon so
@@ -35,3 +36,4 @@ The following is a list of set icons used to identify each previously released
   Scenario Pack Icons
   This section lists each scenario pack along with its associated icon so
   players can tell, at a glance, which product a particular card is from.
+     AHC107 Traces to Nowhere

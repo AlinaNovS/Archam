@@ -1,6 +1,6 @@
 ---
 title: Blank
-source: Arkham Grimoire v1.0 (2026)
+source: Arkham Grimoire v1.2 (2026)
 ---
 
 # Blank
@@ -11,6 +11,3 @@ gained from another source are not blanked.
 A card’s text box includes: traits, keywords, card text and abilities.
 • Cards with the permanent keyword do not lose the permanent keyword
     if their text box is blanked.
-
-Campaign Play
-See “Campaign Play” on page 36.

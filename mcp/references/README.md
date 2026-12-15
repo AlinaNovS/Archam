@@ -71,7 +71,7 @@ Add new entries via the `/add-faq-entry` slash command — never hand-edit unles
 For cards whose `CardCode` is in Chapter 2 — see `Arkham.Card.CardCode.isChapterTwo` (prefix `12*` for the 2026 Core cycle, plus the upper half of standalone decks 60X5y–60X9y):
 
 1. **Local FAQ** (`references/local-faq/`) — always first.
-2. **Grimoire** (`references/grimoire/`) — v1.0 (2026) authoritative rules.
+2. **Grimoire** (`references/grimoire/`) — v1.2 (2026) authoritative rules.
 3. **FAQ** (`references/faq/`) — v2.5 February 2026, Legacy Edition. Use for clarifications and rulings not in the Grimoire.
 4. **ArkhamDB Rules** (`references/rules/`) — last resort; community-curated structure and cross-references.
 
