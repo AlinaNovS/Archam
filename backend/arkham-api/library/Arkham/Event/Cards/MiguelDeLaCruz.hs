@@ -56,6 +56,7 @@ hiddenShelter =
   (event "60565" "Hidden Shelter" 1 Survivor)
     { cdCardTraits = setFromList [Supply, Trick]
     , cdCriteria = Just $ exists $ YourLocation <> LocationCanHaveAttachments
+    , cdErrata = Just "This card’s {reaction} ability should be Forced."
     }
 
 lieInWait :: CardDef

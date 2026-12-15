@@ -18,7 +18,7 @@ hiddenShelter = event HiddenShelter Cards.hiddenShelter
 instance HasAbilities HiddenShelter where
   getAbilities (HiddenShelter a) = case a.attachedTo of
     Just (LocationTarget lid) ->
-      [ restricted a 1 OwnsThis $ triggered_ $ RoundEnds #when
+      [ restricted a 1 OwnsThis $ forced $ RoundEnds #when
       , mkAbility a 2 $ forced $ EnemyEnters #after (LocationWithId lid) AnyEnemy
       ]
     _ -> []
@@ -41,6 +41,9 @@ instance RunMessage HiddenShelter where
             labeledValidate resourceOk "gainResources" $ gainResources iid' source 1
             labeledValidate canHealDamage "healDamage" $ healDamage iid' source 1
             labeledValidate canHealHorror "healHorror" $ healHorror iid' source 1
+            -- forced: no skip button, so the printed "may" lives here
+            when (or [drawOk, resourceOk, canHealDamage, canHealHorror])
+              $ labeled "doNothing" nothing
       pure e
     UseThisAbility iid (isSource attrs -> True) 2 -> do
       toDiscardBy iid (attrs.ability 2) attrs
