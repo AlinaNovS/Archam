@@ -5,12 +5,14 @@ module Arkham.Asset.Assets.ChosenOfZburamoarteFightingTheHunger (
 import Arkham.Ability
 import Arkham.Asset.Cards.ChildrenOfBlood qualified as Cards
 import Arkham.Asset.Import.Lifted
+import Arkham.Campaigns.ChildrenOfBlood.Helpers (ownerTabooed, sealBloodOn)
 import Arkham.ChaosToken
 import Arkham.Helpers.ChaosBag (getRemainingBloodTokens)
 import Arkham.Helpers.ChaosToken (getModifiedChaosTokenFace)
 import Arkham.Helpers.Modifiers
 import Arkham.Helpers.SkillTest (withSkillTestSource)
 import Arkham.Matcher hiding (RevealChaosToken)
+import Arkham.Taboo
 
 newtype ChosenOfZburamoarteFightingTheHunger = ChosenOfZburamoarteFightingTheHunger AssetAttrs
   deriving anyclass IsAsset
@@ -21,8 +23,11 @@ chosenOfZburamoarteFightingTheHunger =
   asset ChosenOfZburamoarteFightingTheHunger Cards.chosenOfZburamoarteFightingTheHunger
 
 instance HasModifiersFor ChosenOfZburamoarteFightingTheHunger where
-  getModifiersFor (ChosenOfZburamoarteFightingTheHunger a) =
-    modifyEach a [toTarget BloodToken] [RevealAnotherChaosToken]
+  getModifiersFor (ChosenOfZburamoarteFightingTheHunger a) = do
+    isTaboo <- ownerTabooed TabooListGrimoire12 a.owner
+    modifyEach a [toTarget BloodToken]
+      $ RevealAnotherChaosToken
+      : [ChangeChaosTokenModifier (NegativeModifier 2) | isTaboo]
 
 instance HasAbilities ChosenOfZburamoarteFightingTheHunger where
   getAbilities (ChosenOfZburamoarteFightingTheHunger a) =
@@ -39,7 +44,7 @@ instance RunMessage ChosenOfZburamoarteFightingTheHunger where
         faces <- getModifiedChaosTokenFace token
         when (BloodToken `elem` faces) $ afterSkillTestQuiet do
           flipOver iid attrs
-          sealChaosToken iid attrs token
+          for_ attrs.owner (`sealBloodOn` token)
       pure a
     Flip _ _ (isTarget attrs -> True) -> do
       push $ ReplaceAsset attrs.id Cards.chosenOfZburamoarteCompelledToFeed

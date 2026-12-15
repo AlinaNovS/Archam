@@ -132,6 +132,4 @@ re-checks the token instead of assuming it runs once.
 sealBloodOnFailure :: ReverseQueue m => InvestigatorId -> m ()
 sealBloodOnFailure iid = do
   bloods <- filter ((== #blood) . (.face)) <$> getSkillTestRevealedChaosTokens
-  for_ (headMay bloods) \token -> do
-    sealed <- select $ SealedOnInvestigator (InvestigatorWithId iid) #blood
-    when (token `notElem` sealed && length sealed < 3) $ sealChaosToken iid iid token
+  for_ (headMay bloods) $ sealBloodOn iid
