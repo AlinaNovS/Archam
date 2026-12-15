@@ -1,28 +1,25 @@
 import base from '@/locales/ru/base.json'
-import { homebrewMessages } from '@/locales/homebrew'
 import event from '@/locales/ru/event.json'
 import log from '@/locales/ru/log.json'
 import cards from '@/locales/ru/cards.json'
 import label from '@/locales/ru/label.json'
 import investigators from '@/locales/ru/investigators.json'
 import campaignLog from '@/locales/ru/campaignLog.json'
-import nightOfTheZealot from '@/locales/ru/nightOfTheZealot'
-import theDunwichLegacy from '@/locales/ru/theDunwichLegacy'
-import thePathToCarcosa from '@/locales/ru/thePathToCarcosa'
-import theForgottenAge from '@/locales/ru/theForgottenAge'
-import theCircleUndone from '@/locales/ru/theCircleUndone'
-import theDreamEaters from '@/locales/ru/theDreamEaters'
-import theInnsmouthConspiracy from '@/locales/ru/theInnsmouthConspiracy'
-import edgeOfTheEarth from '@/locales/ru/edgeOfTheEarth'
-import theScarletKeys from '@/locales/ru/theScarletKeys'
-import theFeastOfHemlockVale from '@/locales/ru/theFeastOfHemlockVale'
-import theDrownedCity from '@/locales/ru/theDrownedCity'
-import brethrenOfAsh from '@/locales/ru/brethrenOfAsh'
-import standalone from '@/locales/ru/standalone'
-import theLabyrinthsOfLunacyLog from '@/locales/ru/theLabyrinthsOfLunacy.json'
 import gameBoard from '@/locales/ru/gameBoard/gameBoard'
 import xp from '@/locales/ru/xp.json'
+import theLabyrinthsOfLunacyLog from '@/locales/ru/theLabyrinthsOfLunacy.json'
+// Display-only names, looked up with te() and falling back to the engine's
+// English (see arkham/scenarioNames.ts).
+import scenarioNames from '@/locales/ru/scenarioNames.json'
+import campaignNames from '@/locales/ru/campaignNames.json'
 
+/* Per-campaign narrative scopes (nightOfTheZealot through theDrownedCity,
+ * standalone, homebrew campaigns) are no longer listed here -- they are
+ * discovered and lazy-loaded by locales/campaigns.ts when a game of that
+ * campaign is opened, same as en.ts. Every ru/<scope>.ts and
+ * ru/<scope>/index.ts file, plus every homebrew/*\/locales/ru/*.json file,
+ * is picked up automatically; nothing here needs editing when one is added
+ * or translated. */
 export default {
   ...base,
   ...event,
@@ -33,20 +30,7 @@ export default {
   label: { ...label, cards: cards['label'] },
   log,
   xp,
-  nightOfTheZealot,
-  theDunwichLegacy,
-  thePathToCarcosa,
-  theForgottenAge,
-  returnToTheForgottenAge: theForgottenAge,
-  theCircleUndone,
-  theDreamEaters,
-  theInnsmouthConspiracy,
-  edgeOfTheEarth,
-  theScarletKeys,
-  theFeastOfHemlockVale,
-  theDrownedCity,
-  brethrenOfAsh,
-  ...homebrewMessages('ru'),
-  standalone,
+  scenarioNames,
+  campaignNames,
   theLabyrinthsOfLunacy: theLabyrinthsOfLunacyLog,
 }
