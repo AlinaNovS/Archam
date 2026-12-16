@@ -36,6 +36,16 @@ export function localizeTitle(title: string): string {
   return global.te(key) ? `${base}: ${global.t(key)}` : `${base}: ${m[1]}`
 }
 
+/** `t`/`te` for the few places outside a component that need to look up a
+ * message directly, same reasoning as `localizeTitle` above. Null before the
+ * app has started. */
+export function globalT(): { t: (key: string) => string; te: (key: string) => boolean } | null {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const global = instance?.global as any
+  if (!global?.t || !global?.te) return null
+  return { t: global.t, te: global.te }
+}
+
 /** The locale the UI is showing right now ('en' before the app has started). */
 export function currentLocale(): string {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any

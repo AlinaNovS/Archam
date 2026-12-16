@@ -1,5 +1,8 @@
 import { cardArt } from '@/arkham/cardImages'
+import { cardName } from '@/arkham/cardDetails'
 import { customCardDef, isCustomCardCode } from '@/arkham/customCards'
+import { localizedScenarioName } from '@/arkham/scenarioNames'
+import { globalT } from '@/locales/i18n'
 import type { useDbCardStore } from '@/stores/dbCards'
 import type { LogRef } from '@/arkham/types/GameLog'
 
@@ -24,13 +27,28 @@ export function logRefName(
   ref: Pick<LogRef, 'cardCode' | 'name'> & Partial<LogRef>,
   dbCards: DbCards,
 ): string {
+  /* A scenario ref's `cardCode` is actually the scenario's own id (see
+   * `entityRef`/`scenarioRef` on the backend, which repurpose the field to
+   * carry the live entity's id alongside its display name) -- not a real
+   * card code, so the generic card-database lookup below would never match
+   * it and always fall through to the raw English `ref.name` it was built
+   * from. Resolve it through the same scenarioNames.json the rest of the
+   * UI uses instead. */
+  if (ref.kind === 'RefScenario' && ref.cardCode) {
+    const i18n = globalT()
+    if (i18n) return localizedScenarioName(ref.cardCode, ref.name, i18n.t, i18n.te)
+  }
   if (ref.cardCode) {
     /* A custom card is in nobody's ArkhamDB index — look it up in the local
      * registry instead, or a custom investigator renders as its '*'-prefixed
      * code. */
     if (isCustomCardCode(ref.cardCode)) {
+      /* `cardName` checks the box's own `cardNames.json` override (and the
+       * official DB for a homebrew card official content later translated)
+       * before falling back to the English CardDef -- a bare `def.name.title`
+       * read skipped all of that and always printed English. */
       const def = customCardDef(ref.cardCode)
-      if (def?.name?.title) return def.name.title
+      if (def) return cardName(def)
     } else {
       /* cardArt() strips the 'c' the engine prefixes onto a card code; the
        * store is keyed without it, as Question.vue and useCardOptions do. */
