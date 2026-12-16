@@ -2,6 +2,7 @@ module Arkham.Homebrew.BloodborneCityOfTheUnseen.Tokens where
 
 import Arkham.ChaosToken.Types
 import Arkham.Homebrew.TokenDefs
+import Arkham.Prelude
 
 {- | The insight (eye) token. Campaign guide p.1 (downloaded and read directly
 this session, not guessed): "This expansion introduces a new type of chaos
@@ -27,10 +28,14 @@ customTokens =
   [ CustomTokenDef
       { tokenSlug = ":bloodborne-city-of-the-unseen:insight"
       , tokenRevealEffect = RevealAnother
+      , tokenPool = Nothing
       }
   ]
 
 data BloodborneCityOfTheUnseenTokens
 
-instance IsHomebrewTokens BloodborneCityOfTheUnseenTokens where
-  homebrewTokens = customTokens
+-- TEMPORARILY DISABLED 2026-12-15: see the matching note in Defs.hs --
+-- unplugs this campaign from the engine's TH discovery (reproducible
+-- link-time "undefined reference" bug) without touching its game logic.
+-- instance IsHomebrewTokens BloodborneCityOfTheUnseenTokens where
+--   homebrewTokens = customTokens

@@ -13,6 +13,8 @@
 **/*.hie
 **/dist-newstyle
 **/public/img
+frontend/dist
+frontend/dist.backup.*
 backend/foo
 backend/tags
 backend/hls.log

@@ -18,9 +18,12 @@ campaigns = [(":bloodborne-city-of-the-unseen", HomebrewCampaign bloodborneCityO
 
 data BloodborneCityOfTheUnseenContent
 
-instance IsHomebrewContent BloodborneCityOfTheUnseenContent where
-  homebrewContent =
-    $(generateHomebrew)
-      { scenarios = scenarios
-      , campaigns = campaigns
-      }
+-- TEMPORARILY DISABLED 2026-12-15: see the matching note in Defs.hs --
+-- unplugs this campaign from the engine's TH discovery (reproducible
+-- link-time "undefined reference" bug) without touching its game logic.
+-- instance IsHomebrewContent BloodborneCityOfTheUnseenContent where
+--   homebrewContent =
+--     $(generateHomebrew)
+--       { scenarios = scenarios
+--       , campaigns = campaigns
+--       }

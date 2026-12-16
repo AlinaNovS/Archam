@@ -16,5 +16,13 @@ so 'hdTraits'/'hdActions'/'hdActionAffordability' are left at their
 was the real root cause of "missing card def for location" at runtime --
 2026-10-08, found live.
 -}
-instance IsHomebrewDefs BloodborneCityOfTheUnseenDefs where
-  homebrewDefs = discoveredDefs $(generateHomebrewCardDefs)
+-- TEMPORARILY DISABLED 2026-12-15: linking this campaign's discovered
+-- instances (IsHomebrewDefs/IsHomebrewTokens/IsHomebrewContent) hits a
+-- reproducible "undefined reference to ...closure" at final link time,
+-- the same unresolved bug class documented in project memory from
+-- 2026-10-15 (7 rebuild attempts, never root-caused). Commenting out the
+-- instance here (and in Tokens.hs/Content.hs) unplugs this campaign from
+-- the engine's TH discovery without touching any of its game logic, so
+-- the rest of the backend builds. Re-enable once the link bug is solved.
+-- instance IsHomebrewDefs BloodborneCityOfTheUnseenDefs where
+--   homebrewDefs = discoveredDefs $(generateHomebrewCardDefs)

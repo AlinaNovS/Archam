@@ -37,10 +37,7 @@ instance RunMessage SlakeTheThirst where
     UseThisAbility iid (isSource attrs -> True) 2 | not (toResultDefault False attrs.meta) -> do
       others <- select $ colocatedWith iid <> not_ (InvestigatorWithId iid)
       case others of
-        [] -> do
-          chooseOneM iid do
-            labeled "Take 2 damage" $ assignDamage iid attrs 2
-            labeled "Take 2 horror" $ assignHorror iid attrs 2
+        [] -> assignDamageOrHorror iid attrs 2 2
         _ -> chooseOrRunOneM iid $ targets others \iid' -> do
           assignDamage iid' attrs 1
           assignHorror iid' attrs 1
